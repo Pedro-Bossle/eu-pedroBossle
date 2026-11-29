@@ -40,6 +40,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/pedro",
+      "destination": "https://raw.githubusercontent.com/Pedro-Bossle/pedro-cli/main/install.ps1",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/webhooks/pluggy",
