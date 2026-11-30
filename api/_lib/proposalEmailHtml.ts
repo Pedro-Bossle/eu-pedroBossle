@@ -5,7 +5,7 @@ import type {
   OrcamentoProposal,
 } from "../../src/types/orcamentos.js";
 
-const SITE = "https://dev-bossle.vercel.app";
+const SITE = "https://www.devbossle.com.br";
 const LOGO = `${SITE}/email/logo-devbossle.png`;
 const FONT = "Montserrat, Arial, Helvetica, sans-serif";
 
@@ -47,7 +47,7 @@ export function buildProposalEmailHtml(input: {
   const portfolio = (profile.portfolio || SITE).trim();
   const portfolioHref = isHttpUrl(portfolio) ? portfolio : SITE;
   const portfolioLabel = escapeHtml(
-    portfolio.replace(/^https?:\/\//i, "").replace(/\/$/, "") || "dev-bossle.vercel.app",
+    portfolio.replace(/^https?:\/\//i, "").replace(/\/$/, "") || "devbossle.com.br",
   );
   const linkedin = (profile.linkedin || "").trim();
   const validityDays = Number(proposal.validity || 7);

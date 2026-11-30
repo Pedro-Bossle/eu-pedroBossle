@@ -1,6 +1,6 @@
 import { appPathPrefix, resolvePublicBaseUrl } from "./publicUrl.js";
 
-const SITE = "https://dev-bossle.vercel.app";
+const SITE = "https://www.devbossle.com.br";
 const LOGO = `${SITE}/email/logo-devbossle.png`;
 const FONT = "Montserrat, Arial, Helvetica, sans-serif";
 
