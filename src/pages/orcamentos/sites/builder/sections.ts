@@ -31,6 +31,18 @@ export const SECTIONS: SectionDef[] = [
 </div></header>`,
   },
   {
+    id: "free-grid",
+    name: "Grade livre",
+    group: "Estrutura",
+    hint: "Grade de 4 colunas: arraste itens para qualquer célula e estique pelas bordas",
+    html: () => `<section class="b-section"><div class="b-wrap"><div data-grid style="--cols:4;--row-h:150px;--gap:20px">
+  <article class="b-card" style="grid-column:1 / span 2;grid-row:1 / span 2" data-anim="fade-up"><span class="b-eyebrow">Destaque</span><h2 class="b-title">Monte do seu jeito</h2><p class="b-lead">Arraste os blocos para qualquer célula da grade e estique pelas bordas.</p></article>
+  <div class="b-img" style="grid-column:3 / span 2;grid-row:1 / span 1" data-anim="zoom-in">${img("Foto", "Foto", 1200, 600)}</div>
+  <article class="b-card" style="grid-column:3 / span 1;grid-row:2 / span 1" data-anim="fade-up"><h3>Item</h3><p class="b-muted">Texto curto.</p></article>
+  <article class="b-card" style="grid-column:4 / span 1;grid-row:2 / span 1" data-anim="fade-up"><h3>Item</h3><p class="b-muted">Texto curto.</p></article>
+</div></div></section>`,
+  },
+  {
     id: "hero-split",
     name: "Topo com foto",
     group: "Topo",

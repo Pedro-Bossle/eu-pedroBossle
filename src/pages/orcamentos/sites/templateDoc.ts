@@ -214,6 +214,7 @@ export function replaceEverywhere(doc: Document, find: string, repl: string): nu
 // ---------- Prévia e exportação ----------
 
 const EDITOR_CSS = `
+html,body{overflow-x:clip!important}
 [data-de-hover]{outline:2px dashed #2f8f6a!important;outline-offset:2px!important;cursor:pointer}
 [data-de-sel]{outline:2px solid #2f8f6a!important;outline-offset:2px!important}
 [contenteditable=true]{outline:2px solid #2f8f6a!important;outline-offset:2px!important;cursor:text}

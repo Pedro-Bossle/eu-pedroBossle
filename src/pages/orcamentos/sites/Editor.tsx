@@ -41,11 +41,12 @@ import {
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
 import { BlocksPanel, MotionControls } from "./builder/BuilderPanels";
-import { createOverlay, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
+import { createOverlay, placement, type GridCell, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
 import StructurePanel from "./panels/StructurePanel";
+import GridControls from "./panels/GridControls";
 import { readOutline, type OutlineItem } from "./panels/outline";
 import QuickMenu from "../ui/QuickMenu";
-import { ensureBuilderKit } from "./builder/kit";
+import { ensureBuilderKit, refreshBuilderKit } from "./builder/kit";
 import { iconSvg } from "./builder/icons";
 import {
   EDIT_ATTR,
@@ -92,6 +93,11 @@ type Sel = {
   textual: boolean;
   /** Seção (filha do body) que contém o item, para a Estrutura. */
   topId: string;
+  /** É uma grade (data-grid)? Colunas, altura mínima da linha e espaço. */
+  grid: { cols: number; rowH: number; gap: number } | null;
+  /** Está dentro de uma grade? Posição atual. */
+  inGrid: GridCell | null;
+  container: boolean;
 };
 
 /** Painéis da coluna da direita: o que cada um faz, em uma linha. */
@@ -103,7 +109,7 @@ const PANELS: { id: PanelTab; label: string; icon: string; hint: string }[] = [
   { id: "dados", label: "Dados", icon: "M4 7h16M4 12h16M4 17h7", hint: "WhatsApp, nome do negócio e textos em todo o site, logo e fotos." },
 ];
 
-const SIZE_PROPS = ["width", "max-width", "height", "min-height", "font-size", "object-fit", "margin-left", "margin-right", "text-align"];
+const SIZE_PROPS = ["grid-column", "grid-row", "width", "max-width", "height", "min-height", "font-size", "object-fit", "margin-left", "margin-right", "text-align"];
 
 const toHex = (v: string) => {
   const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -224,9 +230,10 @@ export default function Editor({
   const [tab, setTab] = useState<PanelTab>("adicionar");
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [viewMenu, setViewMenu] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const overlayRef = useRef<Overlay | null>(null);
   const reloadRef = useRef(0);
-  const actionsRef = useRef<{ act: (a: OverlayAction) => void; move: (a: string, b: string, w: "before" | "after") => void; resize: (id: string, p: StyleProps) => void }>({ act: () => {}, move: () => {}, resize: () => {} });
+  const actionsRef = useRef<{ act: (a: OverlayAction) => void; move: (a: string, b: string, w: "before" | "after") => void; resize: (id: string, p: StyleProps) => void; gridDrop: (a: string, g: string, c: GridCell) => void }>({ act: () => {}, move: () => {}, resize: () => {}, gridDrop: () => {} });
   const [vars, setVars] = useState<CssVar[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [images, setImages] = useState<string[]>([]);
@@ -322,6 +329,7 @@ export default function Editor({
         if (!alive) return;
         if (!d) return showToast("Site não encontrado neste navegador");
         const doc = parseHtml(d.html);
+        refreshBuilderKit(doc);
         annotate(doc);
         srcRef.current = doc;
         history.current = { list: [serialize(doc)], at: 0 };
@@ -388,6 +396,15 @@ export default function Editor({
         height: Math.round(el.getBoundingClientRect().height),
         align: el.style.textAlign || (el.style.marginLeft === "auto" && el.style.marginRight === "auto" ? "center" : el.style.marginLeft === "auto" ? "right" : ""),
         textual: hasOwnText(el) && !el.querySelector("img,svg"),
+        grid: el.hasAttribute("data-grid")
+          ? {
+              cols: parseInt(el.style.getPropertyValue("--cols"), 10) || 3,
+              rowH: parseInt(el.style.getPropertyValue("--row-h"), 10) || 80,
+              gap: parseInt(el.style.getPropertyValue("--gap"), 10) || 24,
+            }
+          : null,
+        inGrid: el.parentElement?.hasAttribute("data-grid") ? placement(el) : null,
+        container: el.children.length > 0 && !["a", "button", "p", "h1", "h2", "h3", "h4", "span", "li", "svg", "img", "label", "summary"].includes(tag),
         topId: (() => {
           let t: Element | null = el;
           while (t?.parentElement && t.parentElement !== el.ownerDocument.body) t = t.parentElement;
@@ -460,6 +477,7 @@ export default function Editor({
     overlayRef.current = createOverlay(d, w, {
       onAction: (a) => actionsRef.current.act(a),
       onMove: (a, b, where) => actionsRef.current.move(a, b, where),
+      onGridDrop: (a, g, cell) => actionsRef.current.gridDrop(a, g, cell),
       onResize: (id, p) => actionsRef.current.resize(id, p),
       label: (el) => TAG_LABEL[el.tagName.toLowerCase()] ?? el.tagName.toLowerCase(),
     });
@@ -704,6 +722,69 @@ export default function Editor({
     el.scrollIntoView({ block: "start", behavior: "smooth" });
     if (mode !== "edit") setMode("edit");
     select(el, "keep");
+  };
+
+  // ---------- Grade livre ----------
+
+  /** Soltou um item numa célula de grade: entra na grade (se veio de fora) e fica na célula. */
+  const gridDrop = (dragId: string, gridId: string, cell: GridCell) => {
+    const doc = srcRef.current;
+    if (!doc) return;
+    for (const d of [doc, frameDoc()]) {
+      const a = d ? byId(d, dragId) : null;
+      const g = d ? byId(d, gridId) : null;
+      if (!a || !g || a.contains(g)) continue;
+      if (a.parentElement !== g) g.appendChild(a);
+      a.style.setProperty("grid-column", `${cell.col} / span ${cell.colSpan}`);
+      a.style.setProperty("grid-row", `${cell.row} / span ${cell.rowSpan}`);
+    }
+    commit();
+    const el = frameDoc() ? byId(frameDoc()!, dragId) : null;
+    if (el) select(el, "keep");
+    overlayRef.current?.refresh();
+  };
+
+  /** Transforma o bloco selecionado numa grade (colunas iguais, linhas automáticas). */
+  const makeGrid = () => {
+    const doc = srcRef.current;
+    const el = sel && doc ? byId(doc, sel.id) : null;
+    if (!doc || !el) return;
+    ensureBuilderKit(doc);
+    const cols = Math.min(4, Math.max(2, el.children.length || 3));
+    el.setAttribute("data-grid", "");
+    el.style.setProperty("--cols", String(cols));
+    el.style.setProperty("--row-h", "100px");
+    el.style.setProperty("--gap", "24px");
+    annotate(doc);
+    pendingSel.current = sel!.id;
+    afterStructural();
+    showToast(`Grade de ${cols} colunas criada. Arraste os itens para as células.`);
+  };
+
+  const removeGrid = () => {
+    const doc = srcRef.current;
+    const el = sel && doc ? byId(doc, sel.id) : null;
+    if (!el) return;
+    el.removeAttribute("data-grid");
+    for (const k of ["--cols", "--row-h", "--gap"]) el.style.removeProperty(k);
+    for (const c of Array.from(el.children) as HTMLElement[]) {
+      c.style.removeProperty("grid-column");
+      c.style.removeProperty("grid-row");
+      if (!c.getAttribute("style")?.trim()) c.removeAttribute("style");
+    }
+    if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+    pendingSel.current = sel!.id;
+    afterStructural();
+  };
+
+  const setGridVar = (name: "--cols" | "--row-h" | "--gap", value: number) => {
+    if (!sel?.grid) return;
+    applyStyle(sel.id, { [name]: name === "--cols" ? String(value) : `${value}px` });
+  };
+
+  const setPlacement = (p: GridCell | null) => {
+    if (!sel) return;
+    applyStyle(sel.id, p ? { "grid-column": `${p.col} / span ${p.colSpan}`, "grid-row": `${p.row} / span ${p.rowSpan}` } : { "grid-column": null, "grid-row": null });
   };
 
   // ---------- Construtor: blocos, animação, ícones ----------
@@ -989,6 +1070,7 @@ export default function Editor({
       },
       move: moveTo,
       resize: applyStyle,
+      gridDrop,
     };
   });
 
@@ -1003,29 +1085,76 @@ export default function Editor({
       />
     );
 
-  const frameH = standalone ? "h-[60vh] lg:h-[calc(100dvh-8.5rem)]" : "h-[62vh] lg:h-[calc(100dvh-13.5rem)]";
+  const frameH = standalone ? "h-[70vh] lg:h-[calc(100dvh-5.25rem)]" : "h-[68vh] xl:h-[calc(100dvh-10.5rem)]";
   const panel = PANELS.find((p) => p.id === tab)!;
   const sectionTitle = (t: string) => <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{t}</p>;
 
   return (
     <section className="grid grid-cols-1 gap-3" aria-label={`Editor: ${draft.name}`}>
-      {/* Barra superior: arquivo · histórico · visualizar · baixar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-2 py-2 sm:px-3">
-        <button type="button" className={btnSm} onClick={onClose} title={standalone ? "Fechar esta aba" : "Voltar para os modelos"}>
-          {standalone ? "Fechar" : "← Modelos"}
-        </button>
-        <input
-          className={`${inputClass} !min-h-9 min-w-0 flex-1 !py-1.5 font-medium sm:max-w-xs`}
-          value={draft.name}
-          onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-          aria-label="Nome do site"
-          title="Nome do site (só para você)"
-        />
-        <span className="hidden text-xs text-faint md:inline">
-          {saved ? `Salvo às ${saved}` : "Salva sozinho neste navegador"}
-          {linked ? " · prévia em outra janela conectada" : ""}
-        </span>
-        <span className="ml-auto flex items-center gap-1.5">
+      {/* Barra de ferramentas: arquivo | modo e tela | histórico, visualizar e baixar */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-2 py-1.5">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <button type="button" className={`${btnSm} shrink-0`} onClick={onClose} title={standalone ? "Fechar esta aba" : "Voltar para os modelos"}>
+            {standalone ? "✕ Fechar" : "← Modelos"}
+          </button>
+          <input
+            className={`${inputClass} !min-h-9 min-w-0 flex-1 !py-1.5 font-medium sm:max-w-60`}
+            value={draft.name}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            aria-label="Nome do site"
+            title="Nome do site (só para você)"
+          />
+          <span className="hidden shrink-0 text-xs text-faint xl:inline" title={linked ? "Uma prévia em outra janela está conectada" : undefined}>
+            {saved ? `✓ Salvo ${saved}` : "Salva sozinho"}
+            {linked ? " · 2ª tela" : ""}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <div className={tabList} role="group" aria-label="Modo">
+            <button type="button" className={tabItem(mode === "edit")} aria-pressed={mode === "edit"} onClick={() => setMode("edit")} title="Selecionar, arrastar e redimensionar">
+              ✎ Editar
+            </button>
+            <button type="button" className={tabItem(mode === "browse")} aria-pressed={mode === "browse"} onClick={() => setMode("browse")} title="Usar a página como o cliente">
+              ▶ Testar
+            </button>
+          </div>
+          <div className={`${tabList} hidden sm:flex`} role="group" aria-label="Tamanho da tela">
+            {(
+              [
+                ["desktop", "Computador", "M3 5h18v11H3zM8 20h8M12 16v4"],
+                ["tablet", "Tablet", "M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"],
+                ["mobile", "Celular", "M8 2h8a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 19h2"],
+              ] as const
+            ).map(([dv, label, d]) => (
+              <button key={dv} type="button" className={`${tabItem(device === dv)} !px-2.5`} aria-pressed={device === dv} title={label} aria-label={label} onClick={() => setDevice(dv)}>
+                <Icon d={d} className="size-4" />
+              </button>
+            ))}
+          </div>
+          <span className="relative">
+            <button type="button" className={`${btnSm} !px-2.5`} aria-haspopup="menu" aria-expanded={helpOpen} onClick={() => setHelpOpen((v) => !v)} title="Como usar" aria-label="Como usar">
+              ?
+            </button>
+            {helpOpen ? (
+              <div role="dialog" aria-label="Como usar" className="adm-pop absolute top-[calc(100%+0.5rem)] right-0 z-50 w-72 rounded-2xl border border-line bg-surface p-4 text-sm text-muted shadow-float">
+                <p className="mb-2 font-semibold text-ink">Como usar</p>
+                <ul className="grid gap-1.5">
+                  <li><b className="text-ink">Clique</b> seleciona; <b className="text-ink">clique de novo</b> no texto para escrever.</li>
+                  <li><b className="text-ink">⠿</b> arrasta o item; a linha azul mostra onde ele cai.</li>
+                  <li><b className="text-ink">Bordas</b> redimensionam; o canto do texto muda a letra.</li>
+                  <li><b className="text-ink">Grade</b>: selecione um bloco → Item → Transformar em grade.</li>
+                  <li>Delete apaga · Ctrl+D duplica · Ctrl+Z desfaz · Esc solta.</li>
+                </ul>
+                <button type="button" className={`${btnSm} mt-3`} onClick={() => setHelpOpen(false)}>
+                  Entendi
+                </button>
+              </div>
+            ) : null}
+          </span>
+        </div>
+
+        <div className="ml-auto flex items-center gap-1.5">
           <button type="button" className={`${btnSm} !px-2`} disabled={!hist.undo} onClick={() => undo(-1)} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
             <Icon d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" className="size-4" />
           </button>
@@ -1035,7 +1164,7 @@ export default function Editor({
           <span className="relative">
             <button type="button" className={btnSm} aria-haspopup="menu" aria-expanded={viewMenu} onClick={() => setViewMenu((v) => !v)}>
               <Icon d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" className="size-4" />
-              Visualizar ▾
+              <span className="hidden md:inline">Visualizar</span> ▾
             </button>
             {viewMenu ? (
               <QuickMenu
@@ -1048,69 +1177,37 @@ export default function Editor({
                     icon: "M3 5h18v12H3zM8 21h8M12 17v4",
                     run: () => window.open(previewUrl(id), `site-preview-${id}`, "popup,width=1366,height=900"),
                   },
-                  ...(!standalone ? [{ label: "Editor em aba própria", icon: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", run: () => window.open(editorUrl(id), "_blank", "noopener") }] : []),
+                  ...(!standalone ? [{ label: "Editor em aba própria", hint: "tela cheia", icon: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", run: () => window.open(editorUrl(id), "_blank", "noopener") }] : []),
                 ]}
               />
             ) : null}
           </span>
-          <button type="button" className={btnPrimary} disabled={busy} onClick={() => void doExport(false)} title="Baixa um arquivo .html com tudo dentro, pronto para mandar ao cliente">
+          <button type="button" className={btnPrimary} disabled={busy} onClick={() => void doExport(false)} title="Baixa um .html com tudo dentro, pronto para mandar ao cliente">
             <Icon d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" className="size-4" />
-            {busy ? "Gerando…" : "Baixar .html"}
+            <span className="hidden sm:inline">{busy ? "Gerando…" : "Baixar .html"}</span>
           </button>
-        </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
+      <div className={`grid grid-cols-1 gap-3 ${standalone ? "lg:grid-cols-[minmax(0,1fr)_360px]" : "xl:grid-cols-[minmax(0,1fr)_380px]"}`}>
         {/* Prévia */}
-        <div className="grid min-w-0 grid-cols-1 content-start gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className={tabList} role="group" aria-label="Modo">
-              <button type="button" className={tabItem(mode === "edit")} aria-pressed={mode === "edit"} onClick={() => setMode("edit")} title="Clique para selecionar, arraste e redimensione">
-                ✎ Editar
-              </button>
-              <button type="button" className={tabItem(mode === "browse")} aria-pressed={mode === "browse"} onClick={() => setMode("browse")} title="Use a página como o cliente: botões, abas, carrossel e animações">
-                ▶ Testar
-              </button>
-            </div>
-            <div className={`${tabList} hidden sm:flex`} role="group" aria-label="Tamanho da tela">
-              {(["desktop", "tablet", "mobile"] as Device[]).map((dv) => (
-                <button key={dv} type="button" className={tabItem(device === dv)} aria-pressed={device === dv} onClick={() => setDevice(dv)}>
-                  {dv === "desktop" ? "Computador" : dv === "tablet" ? "Tablet" : "Celular"}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="relative overflow-x-auto rounded-2xl border border-line bg-sunken/50 p-0 sm:p-3">
+        <div className="min-w-0">
+          <div className={`overflow-hidden rounded-2xl border border-line bg-sunken/50 ${device === "desktop" ? "" : "p-3"}`}>
             <iframe
               ref={frameRef}
               title="Prévia do site"
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
               srcDoc={srcdoc}
               onLoad={onFrameLoad}
-              className={`mx-auto block rounded-xl border border-line bg-white shadow-float transition-[width] duration-300 ${frameH}`}
+              className={`mx-auto block bg-white transition-[width] duration-300 ${device === "desktop" ? "" : "rounded-xl border border-line shadow-float"} ${frameH}`}
               style={{ width: DEVICE_W[device], maxWidth: "100%" }}
             />
           </div>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-            {mode === "edit" ? (
-              <>
-                <span>
-                  <b className="font-semibold text-ink">Clique</b> seleciona · <b className="font-semibold text-ink">clique de novo</b> no texto para escrever
-                </span>
-                <span>
-                  <b className="font-semibold text-ink">⠿</b> arrasta · <b className="font-semibold text-ink">bordas</b> redimensionam
-                </span>
-                <span>Delete apaga · Ctrl+D duplica · Esc solta</span>
-              </>
-            ) : (
-              <span>Modo teste: a página funciona como para o cliente (links externos abrem em nova aba).</span>
-            )}
-          </p>
         </div>
 
         {/* Painel: coluna de abas + conteúdo */}
-        <aside className={`${cardClass} !p-0 grid min-w-0 grid-cols-1 self-start overflow-hidden lg:sticky lg:top-3 lg:grid-cols-[76px_minmax(0,1fr)]`}>
-          <nav aria-label="Painéis do editor" className="flex gap-1 overflow-x-auto border-b border-line bg-sunken/40 p-1.5 lg:flex-col lg:border-r lg:border-b-0">
+        <aside className={`${cardClass} !p-0 grid min-w-0 grid-cols-1 self-start overflow-hidden ${standalone ? "lg:sticky lg:top-3 lg:grid-cols-[72px_minmax(0,1fr)]" : "xl:sticky xl:top-3 xl:grid-cols-[72px_minmax(0,1fr)]"}`}>
+          <nav aria-label="Painéis do editor" className={`grid grid-cols-5 gap-1 border-b border-line bg-sunken/40 p-1.5 ${standalone ? "lg:flex lg:flex-col lg:border-r lg:border-b-0" : "xl:flex xl:flex-col xl:border-r xl:border-b-0"}`}>
             {PANELS.map((p) => (
               <button
                 key={p.id}
@@ -1118,7 +1215,7 @@ export default function Editor({
                 aria-current={tab === p.id ? "page" : undefined}
                 onClick={() => setTab(p.id)}
                 title={p.hint}
-                className={`relative grid min-w-16 shrink-0 justify-items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors ${
+                className={`relative grid min-w-0 justify-items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors ${
                   tab === p.id ? "bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.08)]" : "text-muted hover:bg-surface/60 hover:text-ink"
                 }`}
               >
@@ -1129,7 +1226,7 @@ export default function Editor({
             ))}
           </nav>
 
-          <div className="min-w-0 p-4 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+          <div className={`min-w-0 overflow-x-hidden p-4 ${standalone ? "lg:max-h-[calc(100dvh-5.25rem)] lg:overflow-y-auto" : "xl:max-h-[calc(100dvh-10.5rem)] xl:overflow-y-auto"}`}>
             <header className="mb-4">
               <h2 className="text-base font-semibold">{panel.label}</h2>
               <p className="mt-0.5 text-xs text-muted">{panel.hint}</p>
@@ -1191,6 +1288,14 @@ export default function Editor({
                       </button>
                     ) : null}
                   </div>
+
+                  {/* Grade livre */}
+                  {sel.grid || sel.inGrid || sel.container ? (
+                    <div className="grid grid-cols-1 gap-2">
+                      {sectionTitle("Grade")}
+                      <GridControls grid={sel.grid} inGrid={sel.inGrid} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
+                    </div>
+                  ) : null}
 
                   {/* Tamanho e posição */}
                   <div className="grid grid-cols-1 gap-3">
