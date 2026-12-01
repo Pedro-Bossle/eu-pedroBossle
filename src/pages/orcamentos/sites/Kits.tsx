@@ -44,7 +44,8 @@ export function KitSheet({
   const [kit, setKit] = useState<BrandKitDraft>(initial);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"" | "url" | "image" | "save">("");
-  const [result, setResult] = useState<{ how: string; mood?: string; notes?: string; palette?: string[] } | null>(null);
+  const [result, setResult] = useState<{ how: string; failed: boolean; mood?: string; notes?: string; palette?: string[]; fonts?: string; fontsNote?: string } | null>(null);
+  const [last, setLast] = useState<{ url: string } | { file: Blob } | null>(null);
   const set = (patch: Partial<BrandKitDraft>) => setKit((k) => ({ ...k, ...patch }));
   const setColor = (r: keyof KitColors, v: string) => setKit((k) => ({ ...k, colors: { ...k.colors, [r]: v } }));
 
@@ -54,10 +55,14 @@ export function KitSheet({
   const applyAnalysis = (a: BrandAnalysis, palette: { hex: string; count: number }[], source: string) => {
     const local = palette.length ? paletteToKit(palette, a.extracted?.themeColor) : null;
     const colors = a.ai?.colors && Object.keys(a.ai.colors).length ? { ...local, ...a.ai.colors } : (local ?? kit.colors);
+    // Só fontes que existem no Google Fonts (o servidor confere); senão mantém a do modelo
+    const google = a.extracted?.googleFonts ?? [];
+    const siteFont = (f?: string) => (f && google.includes(f) ? f : "");
     const fonts = {
-      display: a.ai?.fonts.display || a.extracted?.fonts[0] || kit.fonts.display,
-      text: a.ai?.fonts.text || a.extracted?.fonts[1] || a.extracted?.fonts[0] || kit.fonts.text,
+      display: a.ai?.fonts.display || siteFont(a.extracted?.displayFont) || kit.fonts.display,
+      text: a.ai?.fonts.text || siteFont(a.extracted?.textFont) || kit.fonts.text,
     };
+    const missing = [a.extracted?.displayFont, a.extracted?.textFont].filter((f): f is string => Boolean(f) && !google.includes(f!));
     const guessedName = a.ai?.name || a.extracted?.title.split(/\s[·|–—-]\s/)[0] || "";
     setKit((k) => ({
       ...k,
@@ -70,19 +75,38 @@ export function KitSheet({
       source,
     }));
     setResult({
-      how: a.ai ? "Kit montado pelo Gemini" : a.aiConfigured ? `Leitura automática (o Gemini falhou: ${a.aiError ?? "sem detalhes"})` : "Leitura automática das cores (sem GEMINI_API_KEY)",
+      how: a.ai
+        ? "Kit montado pelo Gemini"
+        : a.aiConfigured
+          ? `Por enquanto, só a leitura das cores: ${a.aiError ?? "o Gemini não respondeu"}`
+          : "Leitura automática das cores (sem GEMINI_API_KEY)",
+      failed: a.aiConfigured && !a.ai,
       mood: a.ai?.mood,
       notes: a.ai?.notes,
       palette: palette.slice(0, 10).map((p) => p.hex),
+      fonts: [fonts.display, fonts.text].filter(Boolean).join(" + "),
+      fontsNote: missing.length
+        ? `O site usa ${[...new Set(missing)].join(" e ")}, que não ${missing.length > 1 ? "estão" : "está"} no Google Fonts${a.ai ? "; o Gemini escolheu parecidas" : "; escolha uma parecida abaixo"}.`
+        : "",
     });
   };
 
   const analyzeUrl = async () => {
     if (!url.trim()) return;
+    setLast({ url: url.trim() });
     setBusy("url");
     try {
       const a = await orcamentosApi.analyzeBrand({ url: url.trim() });
-      applyAnalysis(a, a.extracted?.colors ?? [], url.trim());
+      let palette = a.extracted?.colors ?? [];
+      // Instagram (ou site sem CSS legível): as cores saem da foto do perfil/logo
+      if (!palette.length && a.logo) {
+        try {
+          palette = await imagePalette(await (await fetch(a.logo)).blob());
+        } catch {
+          /* sem paleta: fica com o que o Gemini trouxer */
+        }
+      }
+      applyAnalysis(a, palette, url.trim());
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Falha ao analisar o site");
     } finally {
@@ -91,6 +115,7 @@ export function KitSheet({
   };
 
   const analyzeImage = async (file: Blob) => {
+    setLast({ file });
     setBusy("image");
     try {
       const palette = await imagePalette(file);
@@ -171,7 +196,7 @@ export function KitSheet({
               void analyzeUrl();
             }}
           >
-            <input className={inputClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="site-do-cliente.com.br ou Instagram" aria-label="Endereço do site" />
+            <input className={inputClass} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="site-do-cliente.com.br ou @perfil do Instagram" aria-label="Endereço do site" />
             <button type="submit" className={btnSm} disabled={Boolean(busy) || !url.trim()}>
               {busy === "url" ? "Lendo…" : "Analisar"}
             </button>
@@ -184,7 +209,17 @@ export function KitSheet({
           </div>
           {result ? (
             <div className="mt-1 grid grid-cols-1 gap-1.5 text-sm">
-              <p className="text-xs font-medium text-accent-text">{result.how}</p>
+              <p className={`text-xs font-medium ${result.failed ? "text-muted" : "text-accent-text"}`}>{result.how}</p>
+              {result.failed && last ? (
+                <button
+                  type="button"
+                  className={`${btnSm} justify-self-start`}
+                  disabled={Boolean(busy)}
+                  onClick={() => ("url" in last ? void analyzeUrl() : void analyzeImage(last.file))}
+                >
+                  {busy ? "Tentando…" : "Tentar o Gemini de novo"}
+                </button>
+              ) : null}
               {result.palette?.length ? (
                 <span className="flex flex-wrap gap-1" title="Cores encontradas">
                   {result.palette.map((c) => (
@@ -192,6 +227,8 @@ export function KitSheet({
                   ))}
                 </span>
               ) : null}
+              {result.fonts ? <p className="text-xs text-muted">Fontes: {result.fonts}</p> : null}
+              {result.fontsNote ? <p className="text-xs text-faint">{result.fontsNote}</p> : null}
               {result.mood ? <p className="text-muted">{result.mood}</p> : null}
             </div>
           ) : null}
