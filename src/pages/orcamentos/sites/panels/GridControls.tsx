@@ -33,6 +33,7 @@ function Stepper({ label, value, min, max, onChange, suffix = "" }: { label: str
 export default function GridControls({
   grid,
   inGrid,
+  parentCols,
   container,
   onMake,
   onRemove,
@@ -41,6 +42,7 @@ export default function GridControls({
 }: {
   grid: GridVars | null;
   inGrid: GridCell | null;
+  parentCols: number;
   container: boolean;
   onMake: () => void;
   onRemove: () => void;
@@ -64,7 +66,7 @@ export default function GridControls({
             Tirar a grade
           </button>
         </>
-      ) : container ? (
+      ) : container && !inGrid ? (
         <>
           <p className="text-xs text-muted">Transforme este bloco numa grade para posicionar os itens em colunas e linhas, com liberdade.</p>
           <button type="button" className={btnPrimary} onClick={onMake}>
@@ -75,9 +77,46 @@ export default function GridControls({
 
       {cell ? (
         <div className="grid grid-cols-1 gap-2 rounded-xl border border-line p-3">
-          <p className="text-xs font-medium text-ink">Posição na grade</p>
-          <Stepper label="Coluna" value={cell.col} min={1} max={12} onChange={(v) => onPlace({ ...cell, col: v })} />
-          <Stepper label="Ocupa colunas" value={cell.colSpan} min={1} max={12} onChange={(v) => onPlace({ ...cell, colSpan: v })} />
+          <p className="text-xs font-medium text-ink">Ocupar na grade</p>
+          <div className="grid grid-cols-4 gap-1">
+            {(
+              [
+                ["⅓", Math.max(1, Math.round(parentCols / 3))],
+                ["Metade", Math.max(1, Math.round(parentCols / 2))],
+                ["⅔", Math.max(1, Math.round((parentCols * 2) / 3))],
+                ["Inteira", parentCols],
+              ] as const
+            ).map(([label, n]) => {
+              const on = cell.colSpan === n;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={on}
+                  title={`${n} de ${parentCols} colunas`}
+                  className={`rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors ${on ? "border-accent bg-accent/10 text-accent-text" : "border-line text-muted hover:border-line-strong hover:text-ink"}`}
+                  onClick={() => onPlace({ ...cell, col: Math.min(cell.col, parentCols - n + 1), colSpan: n })}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-muted">Altura em casas</span>
+            <span className="flex gap-1">
+              <button type="button" className={btnSm} disabled={cell.rowSpan <= 1} onClick={() => onPlace({ ...cell, rowSpan: cell.rowSpan - 1 })}>
+                − 1 linha
+              </button>
+              <button type="button" className={btnSm} onClick={() => onPlace({ ...cell, rowSpan: cell.rowSpan + 1 })}>
+                + 1 linha
+              </button>
+            </span>
+          </div>
+          <p className="text-xs text-faint">Ou arraste as alças em qualquer lado do item para ocupar as casas vizinhas.</p>
+          <p className="mt-1 text-xs font-medium text-ink">Posição exata</p>
+          <Stepper label="Coluna" value={cell.col} min={1} max={parentCols} onChange={(v) => onPlace({ ...cell, col: v })} />
+          <Stepper label="Ocupa colunas" value={cell.colSpan} min={1} max={parentCols} onChange={(v) => onPlace({ ...cell, colSpan: v })} />
           <Stepper label="Linha" value={cell.row} min={1} max={30} onChange={(v) => onPlace({ ...cell, row: v })} />
           <Stepper label="Ocupa linhas" value={cell.rowSpan} min={1} max={12} onChange={(v) => onPlace({ ...cell, rowSpan: v })} />
           <button type="button" className={`${btnSm} justify-self-start`} onClick={() => onPlace(null)}>

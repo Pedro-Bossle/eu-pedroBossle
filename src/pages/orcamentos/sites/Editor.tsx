@@ -95,8 +95,9 @@ type Sel = {
   topId: string;
   /** É uma grade (data-grid)? Colunas, altura mínima da linha e espaço. */
   grid: { cols: number; rowH: number; gap: number } | null;
-  /** Está dentro de uma grade? Posição atual. */
+  /** Está dentro de uma grade? Posição atual e quantas colunas a grade tem. */
   inGrid: GridCell | null;
+  parentCols: number;
   container: boolean;
 };
 
@@ -108,6 +109,36 @@ const PANELS: { id: PanelTab; label: string; icon: string; hint: string }[] = [
   { id: "aparencia", label: "Aparência", icon: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.2-.6-2 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.8-4-9-9-9zM7.5 11h.01M10.5 7h.01M15.5 8h.01", hint: "Kit de marca do cliente, cores e fontes do site inteiro." },
   { id: "dados", label: "Dados", icon: "M4 7h16M4 12h16M4 17h7", hint: "WhatsApp, nome do negócio e textos em todo o site, logo e fotos." },
 ];
+
+/** Posição de um item na grade; se ainda for automática, calcula pela posição na tela. */
+function placementOf(el: HTMLElement): GridCell {
+  const p = placement(el);
+  if (p.col && p.row) return p;
+  const w = el.ownerDocument.defaultView!;
+  const parent = el.parentElement!;
+  const cs = w.getComputedStyle(parent);
+  const r = el.getBoundingClientRect();
+  const pr = parent.getBoundingClientRect();
+  const cols = cs.gridTemplateColumns.split(" ").map(parseFloat);
+  const rows = cs.gridTemplateRows.split(" ").map(parseFloat);
+  const gx = parseFloat(cs.columnGap) || 0;
+  const gy = parseFloat(cs.rowGap) || 0;
+  const idx = (list: number[], gap: number, from: number) => {
+    let at = 0;
+    for (let i = 0; i < list.length; i += 1) {
+      if (from < at + list[i] / 2) return i;
+      at += list[i] + gap;
+    }
+    return list.length - 1;
+  };
+  const x = r.left - pr.left - parseFloat(cs.paddingLeft);
+  const y = r.top - pr.top - parseFloat(cs.paddingTop);
+  const col = idx(cols, gx, x) + 1;
+  const row = idx(rows, gy, y) + 1;
+  const colEnd = idx(cols, gx, x + r.width - 2) + 1;
+  const rowEnd = idx(rows, gy, y + r.height - 2) + 1;
+  return { col, row, colSpan: Math.max(1, colEnd - col + 1), rowSpan: Math.max(1, rowEnd - row + 1) };
+}
 
 const SIZE_PROPS = ["grid-column", "grid-row", "width", "max-width", "height", "min-height", "font-size", "object-fit", "margin-left", "margin-right", "text-align"];
 
@@ -403,7 +434,8 @@ export default function Editor({
               gap: parseInt(el.style.getPropertyValue("--gap"), 10) || 24,
             }
           : null,
-        inGrid: el.parentElement?.hasAttribute("data-grid") ? placement(el) : null,
+        inGrid: el.parentElement?.hasAttribute("data-grid") ? placementOf(el) : null,
+        parentCols: el.parentElement ? (el.ownerDocument.defaultView?.getComputedStyle(el.parentElement).gridTemplateColumns.split(" ").filter(Boolean).length ?? 1) : 1,
         container: el.children.length > 0 && !["a", "button", "p", "h1", "h2", "h3", "h4", "span", "li", "svg", "img", "label", "summary"].includes(tag),
         topId: (() => {
           let t: Element | null = el;
@@ -1069,6 +1101,11 @@ export default function Editor({
         else if (a === "del") removeSelected();
         else if (a === "parent") selectParent();
         else if (a === "more") setTab("item");
+        else if (a === "wide" && sel.inGrid) {
+          // ↔: ocupa a linha inteira da grade; de novo, volta a 1 casa
+          const full = sel.inGrid.colSpan >= sel.parentCols;
+          setPlacement({ ...sel.inGrid, col: full ? sel.inGrid.col : 1, colSpan: full ? 1 : sel.parentCols });
+        }
       },
       move: moveTo,
       resize: applyStyle,
@@ -1295,7 +1332,7 @@ export default function Editor({
                   {sel.grid || sel.inGrid || sel.container ? (
                     <div className="grid grid-cols-1 gap-2">
                       {sectionTitle("Grade")}
-                      <GridControls grid={sel.grid} inGrid={sel.inGrid} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
+                      <GridControls grid={sel.grid} inGrid={sel.inGrid} parentCols={sel.parentCols} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
                     </div>
                   ) : null}
 
