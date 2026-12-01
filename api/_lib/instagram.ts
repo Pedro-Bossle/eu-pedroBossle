@@ -148,33 +148,49 @@ type MeResponse = {
   account_type?: string;
 };
 
+/** Código de token inválido ou expirado na Graph API. */
+const TOKEN_DEAD = new Set([102, 190, 463, 467]);
+
 /**
  * Unified login: descobre o ID da conta do Instagram liberada para o token.
  * META_IG_USER_ID força uma conta (útil se o token enxergar mais de uma).
+ * Tenta, em ordem: contas atribuídas (usuário do sistema), páginas do usuário
+ * e o próprio token como token de página. Token expirado vira um erro claro
+ * em vez de "não enxerga nenhuma conta".
  */
 async function resolveUnifiedIgUserId(token: string): Promise<string> {
   const forced = process.env.META_IG_USER_ID?.trim();
   if (forced && /^\d{5,30}$/.test(forced)) return forced;
-  try {
-    const r = await ig<{ data?: { id?: string; username?: string }[] }>(token, "me/assigned_instagram_accounts", {
-      params: { fields: "id,username" },
-    });
-    const id = r.data?.[0]?.id;
-    if (id) return String(id);
-  } catch {
-    /* tenta pelas páginas (Facebook Login clássico) */
-  }
-  try {
-    const r = await ig<{ data?: { instagram_business_account?: { id?: string } }[] }>(token, "me/accounts", {
-      params: { fields: "instagram_business_account" },
-    });
-    const id = r.data?.find((p) => p.instagram_business_account?.id)?.instagram_business_account?.id;
-    if (id) return String(id);
-  } catch {
-    /* sem páginas */
-  }
+
+  const reasons: string[] = [];
+  const attempt = async <T>(path: string, fields: string, pick: (r: T) => string | undefined) => {
+    try {
+      return pick(await ig<T>(token, path, { params: { fields } }));
+    } catch (e) {
+      if (e instanceof IgError && e.code !== null && TOKEN_DEAD.has(e.code)) {
+        throw new IgError(
+          `O token foi recusado pela Meta (${e.message}). Tokens "EAA…" gerados no painel ou no Graph API Explorer expiram (1 hora a 60 dias); gere um novo ou use um token de usuário do sistema, que não expira.`,
+          e.code,
+        );
+      }
+      if (e instanceof Error) reasons.push(e.message);
+      return undefined;
+    }
+  };
+
+  const id =
+    (await attempt<{ data?: { id?: string }[] }>("me/assigned_instagram_accounts", "id,username", (r) => r.data?.[0]?.id)) ??
+    (await attempt<{ data?: { instagram_business_account?: { id?: string } }[] }>(
+      "me/accounts",
+      "instagram_business_account",
+      (r) => r.data?.find((p) => p.instagram_business_account?.id)?.instagram_business_account?.id,
+    )) ??
+    (await attempt<{ instagram_business_account?: { id?: string } }>("me", "instagram_business_account", (r) => r.instagram_business_account?.id));
+  if (id) return String(id);
+
+  const why = [...new Set(reasons)].slice(0, 2).join(" · ");
   throw new IgError(
-    "Esse token não enxerga nenhuma conta do Instagram. Gere o token na linha do @ da conta (Meta for Developers → Instagram API → Generate token) ou defina META_IG_USER_ID.",
+    `Esse token não enxerga nenhuma conta do Instagram${why ? ` (a Meta respondeu: ${why})` : ""}. Confira se o Instagram é profissional e está ligado a uma Página do Facebook, e se o token tem as permissões instagram_basic e pages_show_list. Ou gere o token na linha do @ da conta (Meta for Developers → Instagram API → Generate token), ou defina META_IG_USER_ID.`,
   );
 }
 
