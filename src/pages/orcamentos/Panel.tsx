@@ -81,6 +81,7 @@ import type { CrmSearchResult, CrmTask, CrmToday } from "../../types/orcamentos"
 const Funnel = lazy(() => import("./Funnel"));
 const Instagram = lazy(() => import("./Instagram"));
 const Finance = lazy(() => import("./Finance"));
+const Sites = lazy(() => import("./sites/Sites"));
 
 type Tab =
   | "today"
@@ -91,6 +92,7 @@ type Tab =
   | "prospects"
   | "instagram"
   | "finance"
+  | "sites"
   | "clients"
   | "proposals"
   | "projects"
@@ -264,6 +266,7 @@ const navIcons: Record<Tab, string[]> = {
     "M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z",
     "M17.5 6.5h.01",
   ],
+  sites: ["M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", "M3 9h18", "M9 21V9"],
   finance: [
     "M3 3v18h18",
     "M7 14l4-4 4 4 5-6",
@@ -906,6 +909,7 @@ function Panel({
     { id: "clients", label: "Clientes", short: "Clientes", group: "Vendas" },
     { id: "proposals", label: "Orçamentos", short: "Orçam.", group: "Vendas" },
     { id: "projects", label: "Projetos", short: "Projetos", group: "Vendas" },
+    { id: "sites", label: "Modelos de site", short: "Sites", group: "Vendas" },
     { id: "dashboard", label: "Resultados", short: "Resultados", group: "Vendas" },
     { id: "instagram", label: "Instagram", short: "Insta", group: "Marketing" },
     { id: "finance", label: "Finanças", short: "Finanças", group: "Pessoal" },
@@ -2250,6 +2254,8 @@ function Panel({
           {!editing && tab === "instagram" ? <Suspense fallback={<TabSkeleton />}><Instagram showToast={showToast} /></Suspense> : null}
 
           {!editing && tab === "finance" ? <Suspense fallback={<TabSkeleton />}><Finance showToast={showToast} /></Suspense> : null}
+
+          {!editing && tab === "sites" ? <Suspense fallback={<TabSkeleton />}><Sites showToast={showToast} /></Suspense> : null}
 
           {!editing && tab === "inbox" ? (
             <section>
