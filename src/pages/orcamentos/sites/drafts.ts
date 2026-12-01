@@ -14,23 +14,25 @@ export type SiteDraft = {
 
 const DB = "devbossle-sites";
 const STORE = "drafts";
+const BLOCKS = "blocks";
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, fail) => {
-    const req = indexedDB.open(DB, 1);
+    const req = indexedDB.open(DB, 2);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: "id" });
+      if (!req.result.objectStoreNames.contains(BLOCKS)) req.result.createObjectStore(BLOCKS, { keyPath: "id" });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => fail(req.error ?? new Error("IndexedDB indisponível"));
   });
 }
 
-async function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+async function tx<T>(mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>, store = STORE): Promise<T> {
   const db = await open();
   try {
     return await new Promise<T>((ok, fail) => {
-      const req = run(db.transaction(STORE, mode).objectStore(STORE));
+      const req = run(db.transaction(store, mode).objectStore(store));
       req.onsuccess = () => ok(req.result);
       req.onerror = () => fail(req.error ?? new Error("Falha no IndexedDB"));
     });
@@ -52,3 +54,14 @@ export const deleteDraft = (id: string) => tx("readwrite", (s) => s.delete(id));
 
 export const newDraftId = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `d-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+// ---------- Meus blocos (seções salvas para reusar) ----------
+
+export type SavedBlock = { id: string; name: string; html: string; createdAt: string };
+
+export async function listBlocks(): Promise<SavedBlock[]> {
+  const all = await tx<SavedBlock[]>("readonly", (s) => s.getAll() as IDBRequest<SavedBlock[]>, BLOCKS);
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export const saveBlock = (b: SavedBlock) => tx("readwrite", (s) => s.put(b), BLOCKS);
+export const deleteBlock = (id: string) => tx("readwrite", (s) => s.delete(id), BLOCKS);

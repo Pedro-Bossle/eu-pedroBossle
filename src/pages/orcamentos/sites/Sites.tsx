@@ -10,11 +10,13 @@ import Editor from "./Editor";
 import { KitList, KitSheet } from "./Kits";
 import { emptyKit } from "./shared";
 import { TEMPLATE_BASE, annotate, parseHtml, serialize } from "./templateDoc";
+import { blankPage } from "./builder/kit";
+import { BLANK_SECTIONS, sectionById } from "./builder/sections";
 
 type Props = { showToast: (msg: string) => void; clients?: OrcamentoClient[] };
 
 const items = pt.models.items as Record<string, { name: string; niche: string }>;
-const modelName = (id: string) => items[id]?.name ?? id;
+const modelName = (id: string) => (id === "zero" ? "Página do zero" : (items[id]?.name ?? id));
 const modelNiche = (id: string) => items[id]?.niche ?? "";
 
 const fmtWhen = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -54,11 +56,17 @@ export default function Sites({ showToast, clients = [] }: Props) {
   const start = async (modelId: string) => {
     setBusy(modelId);
     try {
-      const res = await fetch(`${TEMPLATE_BASE}${modelId}.html`);
-      if (!res.ok) throw new Error("Modelo não encontrado");
-      const doc = parseHtml(await res.text());
+      let html: string;
+      if (modelId === "zero") {
+        html = blankPage(BLANK_SECTIONS.map((id) => sectionById(id)?.html() ?? "").join("\n"));
+      } else {
+        const res = await fetch(`${TEMPLATE_BASE}${modelId}.html`);
+        if (!res.ok) throw new Error("Modelo não encontrado");
+        html = await res.text();
+      }
+      const doc = parseHtml(html);
       annotate(doc);
-      const draft: SiteDraft = { id: newDraftId(), modelId, name: `${modelName(modelId)} (cópia)`, html: serialize(doc), updatedAt: new Date().toISOString() };
+      const draft: SiteDraft = { id: newDraftId(), modelId, name: modelId === "zero" ? "Nova página" : `${modelName(modelId)} (cópia)`, html: serialize(doc), updatedAt: new Date().toISOString() };
       await saveDraft(draft);
       setOpenId(draft.id);
     } catch (e) {
@@ -105,7 +113,13 @@ export default function Sites({ showToast, clients = [] }: Props) {
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
             {drafts.map((d) => (
               <li key={d.id} className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-surface p-3">
-                <img src={MODELS.find((m) => m.id === d.modelId)?.image} alt="" className="size-14 rounded-lg border border-line object-cover object-top" />
+                {MODELS.find((m) => m.id === d.modelId) ? (
+                  <img src={MODELS.find((m) => m.id === d.modelId)?.image} alt="" className="size-14 rounded-lg border border-line object-cover object-top" />
+                ) : (
+                  <span className="grid size-14 place-items-center rounded-lg border border-dashed border-line text-xl text-faint" aria-hidden>
+                    +
+                  </span>
+                )}
                 <button type="button" className="min-w-0 text-left" onClick={() => setOpenId(d.id)}>
                   <span className="block truncate font-medium">{d.name}</span>
                   <span className="block truncate text-xs text-muted">
@@ -181,6 +195,28 @@ export default function Sites({ showToast, clients = [] }: Props) {
           Começar de um modelo
         </h2>
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <li>
+            <button
+              type="button"
+              disabled={Boolean(busy)}
+              onClick={() => void start("zero")}
+              className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border-2 border-dashed border-line bg-surface text-left transition-[border-color,transform] hover:-translate-y-0.5 hover:border-accent disabled:opacity-60"
+            >
+              <span className="grid aspect-[16/10] w-full place-items-center bg-[radial-gradient(60%_60%_at_50%_30%,rgb(47_111_237/0.14),transparent)]">
+                <span className="grid gap-2 text-center">
+                  <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-3xl font-light text-accent-ink transition-transform group-hover:scale-110">+</span>
+                  <span className="text-xs text-muted">Seções prontas · animações · interatividade</span>
+                </span>
+              </span>
+              <span className="flex items-center justify-between gap-3 p-4">
+                <span className="min-w-0">
+                  <span className="block font-semibold">Começar do zero</span>
+                  <span className="block text-xs text-muted">Monte a landing page com blocos</span>
+                </span>
+                <span className="shrink-0 text-sm font-medium text-accent-text">{busy === "zero" ? "Abrindo…" : "Criar"}</span>
+              </span>
+            </button>
+          </li>
           {MODELS.map((m) => (
             <li key={m.id}>
               <button

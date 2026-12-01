@@ -30,7 +30,7 @@ import {
   previewUrl,
   type SiteMsg,
 } from "./channel";
-import { getDraft, saveDraft, type SiteDraft } from "./drafts";
+import { getDraft, newDraftId, saveBlock, saveDraft, type SiteDraft } from "./drafts";
 import { FONT_FALLBACK, fontKind, fontOptions } from "./fonts";
 import {
   cleanInnerHtml,
@@ -42,6 +42,9 @@ import {
 } from "./frame";
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
+import { BlocksPanel, MotionControls } from "./builder/BuilderPanels";
+import { ensureBuilderKit } from "./builder/kit";
+import { iconSvg } from "./builder/icons";
 import {
   EDIT_ATTR,
   SAMPLE_WHATSAPP,
@@ -67,7 +70,7 @@ import {
   type CssVar,
 } from "./templateDoc";
 
-type PanelTab = "marca" | "estilo" | "conteudo" | "item";
+type PanelTab = "marca" | "blocos" | "estilo" | "conteudo" | "item";
 type Sel = {
   id: string;
   tag: string;
@@ -75,6 +78,10 @@ type Sel = {
   src: string;
   alt: string;
   text: boolean;
+  anim: string;
+  delay: string;
+  hover: string;
+  isSvg: boolean;
 };
 
 const toHex = (v: string) => {
@@ -196,6 +203,7 @@ export default function Editor({
   });
   const [kitSheet, setKitSheet] = useState<BrandKitDraft | null>(null);
   const [linked, setLinked] = useState(0);
+  const [blocksVersion, setBlocksVersion] = useState(0);
 
   const frameDoc = () => frameRef.current?.contentDocument ?? null;
   const syncHist = () =>
@@ -315,6 +323,10 @@ export default function Editor({
         src: tag === "img" ? (el.getAttribute("src") ?? "") : "",
         alt: tag === "img" ? (el.getAttribute("alt") ?? "") : "",
         text: hasOwnText(el),
+        anim: el.getAttribute("data-anim") ?? "",
+        delay: el.getAttribute("data-delay") ?? "",
+        hover: el.getAttribute("data-hover") ?? "",
+        isSvg: tag === "svg",
       });
       setTab("item");
       if (from === "local")
@@ -364,6 +376,8 @@ export default function Editor({
     };
   });
 
+  const pendingSel = useRef("");
+
   const onFrameLoad = () => {
     const w = frameRef.current?.contentWindow;
     // Navegou para fora do modelo (link sem tratar): volta para o modelo
@@ -374,6 +388,15 @@ export default function Editor({
     const d = frameDoc();
     if (!d || !w) return;
     if (scrollRef.current) w.scrollTo(0, scrollRef.current);
+    // Seção recém-inserida: rola até ela e seleciona
+    if (pendingSel.current) {
+      const el = byId(d, pendingSel.current);
+      pendingSel.current = "";
+      if (el) {
+        el.scrollIntoView({ block: "start" });
+        window.setTimeout(() => select(el), 50);
+      }
+    }
     wireFrame(d, {
       editing: () => modeRef.current === "edit",
       onSelect: (el) => select(el),
@@ -517,6 +540,108 @@ export default function Editor({
     rerender();
     refreshPanels();
     showToast(`${label}: ${n} troca${n > 1 ? "s" : ""}.`);
+  };
+
+  // ---------- Construtor: blocos, animação, ícones ----------
+
+  /** Seção de topo (filha direta do <body>) que contém o elemento. */
+  const topOf = (doc: Document, id: string) => {
+    let el: Element | null = byId(doc, id);
+    while (el && el.parentElement && el.parentElement !== doc.body) el = el.parentElement;
+    return el && el.parentElement === doc.body ? (el as HTMLElement) : null;
+  };
+
+  const insertSection = (html: string, name: string) => {
+    const doc = srcRef.current;
+    if (!doc) return;
+    ensureBuilderKit(doc);
+    const tpl = doc.createElement("template");
+    tpl.innerHTML = html.trim();
+    const nodes = Array.from(tpl.content.children);
+    if (!nodes.length) return;
+    const after = sel ? topOf(doc, sel.id) : null;
+    const footer = Array.from(doc.body.children).reverse().find((c) => c.tagName === "FOOTER" || c.classList.contains("b-footer"));
+    const script = doc.body.querySelector(":scope > script");
+    if (after) after.after(...nodes);
+    else if (footer && !/^(footer|rodapé)/i.test(name)) footer.before(...nodes);
+    else if (script) script.before(...nodes);
+    else doc.body.append(...nodes);
+    annotate(doc);
+    pendingSel.current = nodes[0].getAttribute(EDIT_ATTR) ?? "";
+    setSel(null);
+    afterStructural();
+    showToast(`${name} adicionada`);
+  };
+
+  /** Animação, atraso ou efeito no item selecionado (fonte e prévia). */
+  const setMotionAttr = (name: "data-anim" | "data-delay" | "data-hover", value: string) => {
+    const doc = srcRef.current;
+    if (!sel || !doc) return;
+    const needsKit = !doc.getElementById("b-kit") || !doc.getElementById("b-runtime");
+    for (const d of [doc, frameDoc()]) {
+      const el = d ? byId(d, sel.id) : null;
+      if (!el) continue;
+      if (value) el.setAttribute(name, value);
+      else el.removeAttribute(name);
+      if (name === "data-delay") el.style.setProperty("--d", `${Number(value) || 0}ms`);
+    }
+    setSel({ ...sel, [name === "data-anim" ? "anim" : name === "data-delay" ? "delay" : "hover"]: value });
+    if (needsKit) {
+      // Modelo sem o kit do construtor: injeta estilo e script e recarrega a prévia
+      ensureBuilderKit(doc);
+      annotate(doc);
+      pendingSel.current = sel.id;
+      commit();
+      rerender();
+      return;
+    }
+    commit();
+    if (name === "data-anim") replayAnim();
+  };
+
+  const replayAnim = () => {
+    const d = frameDoc();
+    const el = sel && d ? byId(d, sel.id) : null;
+    if (!el) return;
+    el.classList.remove("b-in");
+    void el.offsetWidth;
+    window.setTimeout(() => el.classList.add("b-in"), 60);
+  };
+
+  const replaceIcon = (name: string) => {
+    const doc = srcRef.current;
+    if (!sel || !doc) return;
+    const el = byId(doc, sel.id);
+    if (!el || el.tagName.toLowerCase() !== "svg") return;
+    const tpl = doc.createElement("template");
+    tpl.innerHTML = iconSvg(name);
+    const svg = tpl.content.firstElementChild;
+    if (!svg) return;
+    const cls = el.getAttribute("class");
+    if (cls) svg.setAttribute("class", cls);
+    el.replaceWith(svg);
+    annotate(doc);
+    pendingSel.current = svg.getAttribute(EDIT_ATTR) ?? "";
+    afterStructural();
+  };
+
+  const selectSection = () => {
+    const d = frameDoc();
+    const el = sel && d ? topOf(d, sel.id) : null;
+    if (el) select(el);
+  };
+
+  const saveSectionAsBlock = async () => {
+    const doc = srcRef.current;
+    const el = sel && doc ? topOf(doc, sel.id) : null;
+    if (!el) return;
+    const name = window.prompt("Nome do bloco:", el.querySelector("h1,h2,h3")?.textContent?.trim().slice(0, 40) || "Meu bloco")?.trim();
+    if (!name) return;
+    const clone = el.cloneNode(true) as HTMLElement;
+    [clone, ...Array.from(clone.querySelectorAll(`[${EDIT_ATTR}]`))].forEach((n) => n.removeAttribute(EDIT_ATTR));
+    await saveBlock({ id: newDraftId(), name, html: clone.outerHTML, createdAt: new Date().toISOString() });
+    setBlocksVersion((v) => v + 1);
+    showToast(`"${name}" salvo em Meus blocos`);
   };
 
   // ---------- Marca ----------
@@ -843,7 +968,7 @@ export default function Editor({
           </div>
           <p className="text-xs text-muted">
             {mode === "edit"
-              ? "Clique num texto para escrever por cima; clique numa imagem ou bloco para ver as opções na aba Selecionado."
+              ? "Clique num texto para escrever por cima; clique numa imagem ou bloco para ver as opções na aba Item."
               : "Modo navegar: clique e role como o cliente vai ver, com as animações."}
           </p>
         </div>
@@ -856,9 +981,10 @@ export default function Editor({
             {(
               [
                 ["marca", "Marca"],
+                ["blocos", "Blocos"],
                 ["estilo", "Estilo"],
                 ["conteudo", "Conteúdo"],
-                ["item", "Selecionado"],
+                ["item", "Item"],
               ] as const
             ).map(([k, label]) => (
               <button
@@ -873,6 +999,10 @@ export default function Editor({
               </button>
             ))}
           </div>
+
+          {tab === "blocos" ? (
+            <BlocksPanel onInsert={insertSection} hasSelection={Boolean(sel)} showToast={showToast} version={blocksVersion} />
+          ) : null}
 
           {tab === "marca" ? (
             <div className="grid grid-cols-1 gap-5">
@@ -1264,6 +1394,17 @@ export default function Editor({
                 >
                   Remover da página
                 </button>
+                <MotionControls
+                  anim={sel.anim}
+                  delay={sel.delay}
+                  hover={sel.hover}
+                  isSvg={sel.isSvg}
+                  onAttr={setMotionAttr}
+                  onReplay={replayAnim}
+                  onIcon={replaceIcon}
+                  onSelectSection={selectSection}
+                  onSaveBlock={() => void saveSectionAsBlock()}
+                />
               </div>
             ) : (
               <p className="text-sm text-muted">
