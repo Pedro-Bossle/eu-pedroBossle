@@ -2255,7 +2255,7 @@ function Panel({
 
           {!editing && tab === "finance" ? <Suspense fallback={<TabSkeleton />}><Finance showToast={showToast} /></Suspense> : null}
 
-          {!editing && tab === "sites" ? <Suspense fallback={<TabSkeleton />}><Sites showToast={showToast} /></Suspense> : null}
+          {!editing && tab === "sites" ? <Suspense fallback={<TabSkeleton />}><Sites showToast={showToast} clients={clients} /></Suspense> : null}
 
           {!editing && tab === "inbox" ? (
             <section>
