@@ -1,4 +1,7 @@
 import type {
+  BrandAnalysis,
+  BrandKit,
+  BrandKitDraft,
   GuideVersion,
   LearningReportSummary,
   ProspectRules,
@@ -302,6 +305,13 @@ export const orcamentosApi = {
       method: "POST",
       body: JSON.stringify({ action: "save", content }),
     }),
+  siteKits: () => request<{ kits: BrandKit[] }>("/api/orcamentos/sites/kits"),
+  saveSiteKit: (kit: BrandKitDraft) =>
+    request<{ kit: BrandKit }>("/api/orcamentos/sites/kits", { method: "POST", body: JSON.stringify(kit) }),
+  deleteSiteKit: (id: string) =>
+    request<{ ok: boolean }>(`/api/orcamentos/sites/kits?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+  analyzeBrand: (input: { url: string } | { image: string }) =>
+    request<BrandAnalysis>("/api/orcamentos/sites/analyze", { method: "POST", body: JSON.stringify(input) }),
   listBotTokens: () =>
     request<{ tokens: BotToken[] }>("/api/orcamentos/prospects/bot-tokens"),
   createBotToken: (name: string, scopes: BotToken["scopes"]) =>

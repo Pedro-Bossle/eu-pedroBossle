@@ -81,6 +81,7 @@ const sqlFiles = [
   resolve("db/020_meta_webhooks.sql"),
   resolve("db/021_bot_scopes.sql"),
   resolve("db/022_prospect_learning.sql"),
+  resolve("db/023_brand_kits.sql"),
 ];
 const pool = new Pool({ connectionString: url });
 const client = await pool.connect();

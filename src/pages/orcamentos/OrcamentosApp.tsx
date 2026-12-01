@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { orcamentosApi } from "../../lib/orcamentos/api";
 import type {
@@ -11,6 +11,8 @@ import ClientProposal from "./ClientProposal";
 import Login from "./Login";
 import Panel from "./Panel";
 import ResetPassword from "./ResetPassword";
+
+const SiteWindow = lazy(() => import("./sites/SiteWindow"));
 
 function publicTokenFromPath(pathname: string): string | null {
   const match = pathname.match(/\/p\/([^/]+)\/?$/);
@@ -185,6 +187,18 @@ function OrcamentosApp() {
           }
         }}
       />
+    );
+  }
+
+  // Editor de site ou prévia em janela própria (abertos pelo painel)
+  const siteParams = new URLSearchParams(location.search);
+  const siteId = siteParams.get("site");
+  const siteView = siteParams.get("view");
+  if (siteId && (siteView === "editor" || siteView === "preview")) {
+    return (
+      <Suspense fallback={<div className="adm flex min-h-dvh items-center justify-center bg-canvas text-muted">Carregando…</div>}>
+        <SiteWindow id={siteId} view={siteView} clients={clients} />
+      </Suspense>
     );
   }
 
