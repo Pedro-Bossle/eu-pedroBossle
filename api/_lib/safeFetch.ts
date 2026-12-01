@@ -47,7 +47,7 @@ export type SafeResponse = { url: string; status: number; contentType: string; b
 
 export async function safeFetch(
   raw: string,
-  opts: { maxBytes?: number; timeoutMs?: number; accept?: string } = {},
+  opts: { maxBytes?: number; timeoutMs?: number; accept?: string; userAgent?: string } = {},
 ): Promise<SafeResponse> {
   const maxBytes = opts.maxBytes ?? 1_500_000;
   let url = new URL(raw);
@@ -57,7 +57,7 @@ export async function safeFetch(
       redirect: "manual",
       signal: AbortSignal.timeout(opts.timeoutMs ?? 8000),
       headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; DevBossleBrandKit/1.0)",
+        "User-Agent": opts.userAgent ?? "Mozilla/5.0 (compatible; DevBossleBrandKit/1.0)",
         Accept: opts.accept ?? "text/html,application/xhtml+xml,text/css,*/*;q=0.5",
       },
     });
