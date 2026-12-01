@@ -28,7 +28,7 @@ import {
   type SiteMsg,
 } from "./channel";
 import { getDraft, newDraftId, saveBlock, saveDraft, type SiteDraft } from "./drafts";
-import { FONT_FALLBACK, fontKind, fontOptions } from "./fonts";
+import { FONT_FALLBACK, FONTS, fontKind, fontOptions } from "./fonts";
 import {
   cleanInnerHtml,
   clearEditorMarks,
@@ -40,7 +40,10 @@ import {
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
 import { BlocksPanel, IconPicker, MotionControls } from "./builder/BuilderPanels";
-import { createOverlay, placement, type GridCell, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
+import { createOverlay, placement, type DropTarget, type GridCell, type Overlay, type OverlayAction, type StyleProps, type TextCmd } from "./overlay";
+import { ElementsPanel, UploadsPanel, type LibraryPayload } from "./builder/LibraryPanels";
+import { ELEMENTS, wrapInSection } from "./builder/elements";
+import type { LayerAction } from "./panels/StructurePanel";
 import StructurePanel from "./panels/StructurePanel";
 import GridControls from "./panels/GridControls";
 import ItemColors, { type ItemColorValues } from "./panels/ItemColors";
@@ -74,7 +77,7 @@ import {
   type CssVar,
 } from "./templateDoc";
 
-type PanelTab = "adicionar" | "estrutura" | "item" | "aparencia" | "dados";
+type PanelTab = "adicionar" | "elementos" | "uploads" | "estrutura" | "item" | "aparencia" | "dados";
 type Sel = {
   id: string;
   tag: string;
@@ -108,8 +111,10 @@ type Sel = {
 
 /** Painéis da coluna da direita: o que cada um faz, em uma linha. */
 const PANELS: { id: PanelTab; label: string; icon: string; hint: string }[] = [
-  { id: "adicionar", label: "Adicionar", icon: "M12 5v14M5 12h14", hint: "Seções prontas para colocar na página. Entram depois da seção selecionada." },
-  { id: "estrutura", label: "Estrutura", icon: "M4 6h16M4 12h16M4 18h10", hint: "As seções da página em ordem. Clique para ir até ela; arraste para reordenar." },
+  { id: "adicionar", label: "Seções", icon: "M12 5v14M5 12h14", hint: "Seções prontas (e por nicho) para colocar na página. Entram depois da seção selecionada." },
+  { id: "elementos", label: "Elementos", icon: "M4 4h7v7H4zM17.5 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM4 20l3.5-6 3.5 6zM13 13h7v7h-7z", hint: "Textos, botões, formas, ícones, vídeo, mapa e espaço. Arraste para a página ou clique." },
+  { id: "uploads", label: "Uploads", icon: "M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3", hint: "Suas imagens, guardadas neste navegador para usar em qualquer site." },
+  { id: "estrutura", label: "Camadas", icon: "M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5", hint: "Seções e o que tem dentro: clique para selecionar, arraste para reordenar, esconda, trave ou renomeie (duplo clique)." },
   { id: "item", label: "Item", icon: "M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7z", hint: "O que está selecionado na página: conteúdo, tamanho, animação e organização." },
   { id: "aparencia", label: "Aparência", icon: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.2-.6-2 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.8-4-9-9-9zM7.5 11h.01M10.5 7h.01M15.5 8h.01", hint: "Kit de marca do cliente, cores e fontes do site inteiro." },
   { id: "dados", label: "Dados", icon: "M4 7h16M4 12h16M4 17h7", hint: "WhatsApp, nome do negócio e textos em todo o site, logo e fotos." },
@@ -230,11 +235,26 @@ const waDigits = (v: string) => {
   return d.length <= 11 ? `55${d}` : d;
 };
 
+/** Uma amostra por cor na barra de texto. */
+const uniquePalette = (list: { label: string; value: string; raw: string }[]) => {
+  const seen = new Set<string>();
+  return list.filter((p) => !seen.has(p.raw.trim().toLowerCase()) && seen.add(p.raw.trim().toLowerCase())).map(({ label, value }) => ({ label, value }));
+};
+
 /** Famílias de fonte trocadas (para o link do Google Fonts). */
 const familiesOf = (over: Record<string, string>, vars: CssVar[]) =>
   Object.entries(over)
     .filter(([k]) => vars.some((x) => x.name === k && x.kind === "font"))
     .map(([, v]) => firstFamily(v));
+
+/** Fontes escolhidas item a item (barra de texto), para entrarem no link do Google Fonts. */
+const inlineFamilies = (doc: Document) =>
+  Array.from(doc.querySelectorAll<HTMLElement>("[style*='font-family']"))
+    .map((el) => firstFamily(el.style.fontFamily))
+    .filter((f) => FONTS.some((x) => x.family === f));
+
+/** Propriedades copiadas com Ctrl+Alt+C. */
+const STYLE_COPY = ["color", "background-color", "background-image", "border-color", "border-style", "border-width", "border-radius", "overflow", "font-family", "font-size", "font-weight", "font-style", "text-decoration-line", "text-align", "box-shadow", "padding"];
 
 /** Imagem como logo dentro de um elemento (sem innerHTML). */
 function putImage(doc: Document, el: Element, src: string, alt: string) {
@@ -282,7 +302,19 @@ export default function Editor({
   const [helpOpen, setHelpOpen] = useState(false);
   const overlayRef = useRef<Overlay | null>(null);
   const reloadRef = useRef(0);
-  const actionsRef = useRef<{ act: (a: OverlayAction) => void; move: (a: string, b: string, w: "before" | "after") => void; resize: (id: string, p: StyleProps) => void; gridDrop: (a: string, g: string, c: GridCell) => void }>({ act: () => {}, move: () => {}, resize: () => {}, gridDrop: () => {} });
+  const actionsRef = useRef<{
+    act: (a: OverlayAction) => void;
+    move: (a: string, b: string, w: "before" | "after") => void;
+    resize: (id: string, p: StyleProps) => void;
+    gridDrop: (a: string, g: string, c: GridCell) => void;
+    text: (cmd: TextCmd, value?: string) => void;
+    drop: (p: string, t: DropTarget | null, img: string | null) => void;
+    palette: () => { label: string; value: string }[];
+  }>({ act: () => {}, move: () => {}, resize: () => {}, gridDrop: () => {}, text: () => {}, drop: () => {}, palette: () => [] });
+  /** Itens a mais na seleção (Shift+clique). */
+  const multiRef = useRef<string[]>([]);
+  const [multiN, setMultiN] = useState(0);
+  const styleClip = useRef<Record<string, string> | null>(null);
   const [vars, setVars] = useState<CssVar[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [images, setImages] = useState<string[]>([]);
@@ -421,6 +453,11 @@ export default function Editor({
   const select = useCallback(
     (el: HTMLElement | null, from: "local" | "remote" | "keep" = "local") => {
       markSelected(frameDoc(), el);
+      if (from === "local" || !el) {
+        multiRef.current = [];
+        setMultiN(0);
+        overlayRef.current?.setExtras([]);
+      }
       if (!el) {
         setSel(null);
         overlayRef.current?.hide();
@@ -479,6 +516,19 @@ export default function Editor({
     },
     [],
   );
+
+  /** Shift+clique: junta (ou tira) o item da seleção. */
+  const toggleMulti = (el: HTMLElement) => {
+    const id = el.getAttribute(EDIT_ATTR) ?? "";
+    const primary = overlayRef.current?.current();
+    if (!primary || !primary.isConnected) return select(el);
+    if (primary === el || el.contains(primary) || primary.contains(el)) return;
+    const list = multiRef.current.includes(id) ? multiRef.current.filter((x) => x !== id) : [...multiRef.current, id];
+    multiRef.current = list;
+    setMultiN(list.length);
+    const d = frameDoc();
+    overlayRef.current?.setExtras(d ? list.map((x) => byId(d, x)).filter((x): x is HTMLElement => Boolean(x)) : []);
+  };
 
   /** Copia um texto editado na prévia para o fonte. */
   const syncText = (el: HTMLElement) => {
@@ -543,6 +593,10 @@ export default function Editor({
       label: (el) => TAG_LABEL[el.tagName.toLowerCase()] ?? el.tagName.toLowerCase(),
       editing: () => modeRef.current === "edit",
       onPick: (el) => select(el, "keep"),
+      onText: (cmd, value) => actionsRef.current.text(cmd, value),
+      fonts: () => FONTS.map((f) => f.family),
+      palette: () => actionsRef.current.palette(),
+      onExternalDrop: (p, t, img) => actionsRef.current.drop(p, t, img),
     });
     // Seção recém-inserida: rola até ela e seleciona
     if (pendingSel.current) {
@@ -555,7 +609,7 @@ export default function Editor({
     }
     wireFrame(d, {
       editing: () => modeRef.current === "edit",
-      onSelect: (el) => select(el),
+      onSelect: (el, add) => (add ? toggleMulti(el) : select(el)),
       onInput: syncText,
       onCommit: (el) => {
         syncText(el);
@@ -569,7 +623,7 @@ export default function Editor({
   const applyOverrides = (next: Record<string, string>, live = false) => {
     const doc = srcRef.current;
     if (!doc) return;
-    const fams = familiesOf(next, vars);
+    const fams = [...familiesOf(next, vars), ...inlineFamilies(doc)];
     setOverrides(next);
     for (const d of [doc, frameDoc()]) {
       if (!d) continue;
@@ -640,9 +694,19 @@ export default function Editor({
 
   const removeSelected = () => {
     if (!sel || !srcRef.current) return;
-    byId(srcRef.current, sel.id)?.remove();
+    const ids = [sel.id, ...multiRef.current];
     const d = frameDoc();
-    if (d) byId(d, sel.id)?.remove();
+    let locked = 0;
+    for (const id of ids) {
+      if (byId(srcRef.current, id)?.closest("[data-de-lock]")) {
+        locked += 1;
+        continue;
+      }
+      byId(srcRef.current, id)?.remove();
+      if (d) byId(d, id)?.remove();
+    }
+    if (locked) showToast(locked === ids.length ? "Item travado: destrave na aba Camadas para apagar." : `${locked} item(ns) travado(s) ficaram.`);
+    if (locked === ids.length) return;
     select(null);
     refreshPanels();
     commit();
@@ -650,16 +714,21 @@ export default function Editor({
 
   const duplicateSelected = () => {
     if (!sel || !srcRef.current) return;
-    const el = byId(srcRef.current, sel.id);
-    if (!el) return;
-    const copy = el.cloneNode(true) as HTMLElement;
-    [copy, ...Array.from(copy.querySelectorAll(`[${EDIT_ATTR}]`))].forEach(
-      (n) => n.removeAttribute(EDIT_ATTR),
-    );
-    el.after(copy);
+    const copies: HTMLElement[] = [];
+    for (const id of [sel.id, ...multiRef.current]) {
+      const el = byId(srcRef.current, id);
+      if (!el) continue;
+      const copy = el.cloneNode(true) as HTMLElement;
+      [copy, ...Array.from(copy.querySelectorAll(`[${EDIT_ATTR}]`))].forEach((n) => n.removeAttribute(EDIT_ATTR));
+      copy.removeAttribute("data-de-lock");
+      el.after(copy);
+      copies.push(copy);
+    }
+    if (!copies.length) return;
     annotate(srcRef.current);
-    pendingSel.current = copy.getAttribute(EDIT_ATTR) ?? "";
+    pendingSel.current = copies[0].getAttribute(EDIT_ATTR) ?? "";
     afterStructural();
+    if (copies.length > 1) showToast(`${copies.length} itens duplicados`);
   };
 
   const moveSelected = (dir: -1 | 1) => {
@@ -721,17 +790,19 @@ export default function Editor({
   };
 
   /** Grava estilos de tamanho/posição no item (fonte e prévia). */
-  const applyStyle = (id: string, props: StyleProps) => {
+  const applyStyle = (id: string, props: StyleProps, more: string[] = []) => {
     const doc = srcRef.current;
     if (!doc) return;
     for (const d of [doc, frameDoc()]) {
-      const el = d ? byId(d, id) : null;
-      if (!el) continue;
-      for (const [k, v] of Object.entries(props)) {
-        if (v) el.style.setProperty(k, v);
-        else el.style.removeProperty(k);
+      for (const x of [id, ...more]) {
+        const el = d ? byId(d, x) : null;
+        if (!el) continue;
+        for (const [k, v] of Object.entries(props)) {
+          if (v) el.style.setProperty(k, v);
+          else el.style.removeProperty(k);
+        }
+        if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
       }
-      if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
     }
     commit();
     const el = frameDoc() ? byId(frameDoc()!, id) : null;
@@ -820,6 +891,218 @@ export default function Editor({
     el.scrollIntoView({ block: "start", behavior: "smooth" });
     if (mode !== "edit") setMode("edit");
     select(el, "keep");
+  };
+
+  // ---------- Barra de texto, copiar/colar estilo ----------
+
+  /** Comandos da barra de texto. Com um trecho marcado no texto em edição, age só nele. */
+  const textCmd = (cmd: TextCmd, value?: string) => {
+    const d = frameDoc();
+    const doc = srcRef.current;
+    const el = sel && d ? byId(d, sel.id) : null;
+    if (!sel || !d || !doc || !el) return;
+    const range = d.getSelection();
+    const ranged = el.isContentEditable && range && !range.isCollapsed && el.contains(range.anchorNode);
+    const cs = d.defaultView!.getComputedStyle(el);
+    const finishInline = () => {
+      syncText(el);
+      commit();
+    };
+    if (ranged && (cmd === "bold" || cmd === "italic" || cmd === "underline")) {
+      d.execCommand(cmd);
+      return finishInline();
+    }
+    if (ranged && cmd === "color" && value) {
+      d.execCommand("styleWithCSS", false, "true");
+      d.execCommand("foreColor", false, value.startsWith("var(") ? d.defaultView!.getComputedStyle(d.documentElement).getPropertyValue(value.slice(4, -1)).trim() || value : value);
+      return finishInline();
+    }
+    const more = multiRef.current;
+    if (cmd === "bold") return applyStyle(sel.id, { "font-weight": parseInt(cs.fontWeight, 10) >= 600 ? "400" : "700" }, more);
+    if (cmd === "italic") return applyStyle(sel.id, { "font-style": cs.fontStyle === "italic" ? "normal" : "italic" }, more);
+    if (cmd === "underline") return applyStyle(sel.id, { "text-decoration-line": cs.textDecorationLine.includes("underline") ? "none" : "underline" }, more);
+    if (cmd === "size+" || cmd === "size-") return applyStyle(sel.id, { "font-size": `${Math.max(8, Math.round(parseFloat(cs.fontSize)) + (cmd === "size+" ? 2 : -2))}px` }, more);
+    if (cmd === "color" && value) return applyStyle(sel.id, { color: value }, more);
+    if (cmd === "font" && value) {
+      applyStyle(sel.id, { "font-family": fontStack(value, FONT_FALLBACK[fontKind(value)]) }, more);
+      const fams = [...familiesOf(overrides, vars), ...inlineFamilies(doc)];
+      writeFontLink(doc, fams);
+      writeFontLink(d, fams);
+      return commit();
+    }
+    if (cmd === "link") {
+      const current = el.closest("a")?.getAttribute("href") ?? "";
+      const url = window.prompt("Para onde o link leva? (https://…, #secao ou wa.me/…)", current || "https://")?.trim();
+      if (url === undefined) return;
+      if (/^\s*javascript:/i.test(url)) return showToast("Esse endereço não é permitido.");
+      if (ranged && url) {
+        d.execCommand("createLink", false, url);
+        return finishInline();
+      }
+      const srcEl = byId(doc, sel.id);
+      if (!srcEl) return;
+      const a = srcEl.closest("a");
+      if (a) {
+        if (url) a.setAttribute("href", url);
+        else a.replaceWith(...Array.from(a.childNodes));
+      } else if (url) {
+        const link = doc.createElement("a");
+        link.setAttribute("href", url);
+        if (/^https?:/i.test(url)) {
+          link.setAttribute("target", "_blank");
+          link.setAttribute("rel", "noopener");
+        }
+        link.append(...Array.from(srcEl.childNodes));
+        srcEl.append(link);
+      }
+      pendingSel.current = sel.id;
+      afterStructural();
+    }
+  };
+
+  const copyStyle = () => {
+    const d = frameDoc();
+    const el = sel && d ? byId(d, sel.id) : null;
+    if (!el) return;
+    const clip: Record<string, string> = {};
+    for (const k of STYLE_COPY) {
+      const v = el.style.getPropertyValue(k);
+      if (v) clip[k] = v;
+    }
+    // Texto: leva também a fonte, o tamanho e a cor que aparecem na tela
+    if (hasOwnText(el)) {
+      const cs = d!.defaultView!.getComputedStyle(el);
+      clip["font-family"] ??= cs.fontFamily;
+      clip["font-size"] ??= cs.fontSize;
+      clip["font-weight"] ??= cs.fontWeight;
+      clip.color ??= cs.color;
+    }
+    styleClip.current = clip;
+    showToast("Estilo copiado. Selecione outro item e cole (Ctrl+Alt+V).");
+  };
+
+  const pasteStyle = () => {
+    if (!sel) return;
+    if (!styleClip.current) return showToast("Copie um estilo antes (Ctrl+Alt+C).");
+    applyStyle(sel.id, styleClip.current, multiRef.current);
+    showToast(multiRef.current.length ? `Estilo colado em ${multiRef.current.length + 1} itens` : "Estilo colado");
+  };
+
+  // ---------- Elementos e uploads ----------
+
+  /** Põe um pedaço de HTML na página: onde soltou, depois do item selecionado ou numa seção nova. */
+  const insertHtml = (html: string, target: DropTarget | null, name: string) => {
+    const doc = srcRef.current;
+    if (!doc) return;
+    ensureBuilderKit(doc);
+    const tpl = doc.createElement("template");
+    tpl.innerHTML = html.trim();
+    let nodes = Array.from(tpl.content.children) as HTMLElement[];
+    if (!nodes.length) return;
+    const wrapIfTop = (ref: Element) => {
+      if (ref.parentElement !== doc.body) return;
+      const w = doc.createElement("template");
+      w.innerHTML = wrapInSection(nodes.map((n) => n.outerHTML).join(""));
+      nodes = Array.from(w.content.children) as HTMLElement[];
+    };
+    const grid = target?.kind === "grid" ? byId(doc, target.grid) : null;
+    const ref = target?.kind === "flow" ? byId(doc, target.id) : null;
+    const selEl = sel ? byId(doc, sel.id) : null;
+    if (grid && target?.kind === "grid") {
+      grid.append(...nodes);
+      nodes[0].style.setProperty("grid-column", `${target.cell.col} / span 1`);
+      nodes[0].style.setProperty("grid-row", `${target.cell.row} / span 1`);
+    } else if (ref && target?.kind === "flow") {
+      wrapIfTop(ref);
+      if (target.where === "before") ref.before(...nodes);
+      else ref.after(...nodes);
+    } else if (selEl && selEl.parentElement) {
+      wrapIfTop(selEl);
+      selEl.after(...nodes);
+    } else return insertSection(wrapInSection(html), name);
+    annotate(doc);
+    pendingSel.current = nodes[0].getAttribute(EDIT_ATTR) ?? "";
+    setSel(null);
+    afterStructural();
+    showToast(`${name} adicionado`);
+  };
+
+  /** Troca a foto de uma imagem (só ela) pela enviada. */
+  const setImageSrc = (id: string, data: string) => {
+    const doc = srcRef.current;
+    if (!doc) return;
+    for (const d of [doc, frameDoc()]) {
+      const img = d ? byId(d, id) : null;
+      if (img?.tagName === "IMG") {
+        img.setAttribute("src", data);
+        img.removeAttribute("srcset");
+      }
+    }
+    refreshPanels();
+    commit();
+    const el = frameDoc() ? byId(frameDoc()!, id) : null;
+    if (el) select(el, "keep");
+    showToast("Imagem trocada");
+  };
+
+  /** Clique (target undefined) ou soltar (target) de um elemento/upload do painel. */
+  const placeFromLibrary = (p: LibraryPayload, target?: DropTarget | null, onImg?: string | null) => {
+    if (p.kind === "img") {
+      if (onImg) return setImageSrc(onImg, p.data);
+      if (target === undefined && sel?.tag === "img") return setImageSrc(sel.id, p.data);
+      const alt = p.name.replace(/\.[a-z0-9]+$/i, "").replace(/[<>"&]/g, "");
+      return insertHtml(`<img src="${p.data}" alt="${alt}" style="width:100%;height:auto;display:block;border-radius:12px">`, target ?? null, "Imagem");
+    }
+    const def = ELEMENTS.find((e) => e.id === p.id);
+    if (!def) return;
+    let answer: string | undefined;
+    if (def.ask) {
+      const r = window.prompt(def.ask.label, def.ask.fallback);
+      if (r === null) return;
+      answer = r.trim() || def.ask.fallback;
+    }
+    insertHtml(def.html(answer), target ?? null, def.name);
+  };
+
+  // ---------- Camadas: esconder, travar, renomear ----------
+
+  const layerAction = (id: string, a: LayerAction) => {
+    const doc = srcRef.current;
+    const srcEl = doc ? byId(doc, id) : null;
+    if (!doc || !srcEl) return;
+    if (a === "rename") {
+      const name = window.prompt("Nome da camada (só aparece para você):", srcEl.getAttribute("data-name") ?? "");
+      if (name === null) return;
+      for (const d of [doc, frameDoc()]) {
+        const el = d ? byId(d, id) : null;
+        if (name.trim()) el?.setAttribute("data-name", name.trim().slice(0, 40));
+        else el?.removeAttribute("data-name");
+      }
+      return commit();
+    }
+    const on = a === "hide" ? !srcEl.hasAttribute("data-hide") : !srcEl.hasAttribute("data-de-lock");
+    for (const d of [doc, frameDoc()]) {
+      const el = d ? byId(d, id) : null;
+      if (!el) continue;
+      if (a === "hide") {
+        if (on) {
+          el.setAttribute("data-hide", "");
+          el.style.setProperty("display", "none", "important");
+        } else {
+          el.removeAttribute("data-hide");
+          el.style.removeProperty("display");
+          if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+        }
+      } else if (on) el.setAttribute("data-de-lock", "");
+      else el.removeAttribute("data-de-lock");
+    }
+    commit();
+    if (a === "hide" && on && sel && (sel.id === id || srcEl.querySelector(`[${EDIT_ATTR}="${sel.id}"]`))) select(null);
+    else if (sel) {
+      const el = frameDoc() ? byId(frameDoc()!, sel.id) : null;
+      if (el) select(el, "keep");
+    }
+    showToast(a === "hide" ? (on ? "Escondido (fica fora do site até mostrar de novo)" : "Visível de novo") : on ? "Travado" : "Destravado");
   };
 
   // ---------- Grade livre ----------
@@ -1025,7 +1308,7 @@ export default function Editor({
         if (isFont ? parts.fonts : parts.colors) next[k] = v;
       }
       writeOverrides(doc, next);
-      writeFontLink(doc, familiesOf(next, vars));
+      writeFontLink(doc, [...familiesOf(next, vars), ...inlineFamilies(doc)]);
       done.push(
         parts.colors && parts.fonts
           ? "cores e fontes"
@@ -1165,6 +1448,8 @@ export default function Editor({
         else if (a === "del") removeSelected();
         else if (a === "parent") selectParent();
         else if (a === "more") setTab("item");
+        else if (a === "copystyle") copyStyle();
+        else if (a === "pastestyle") pasteStyle();
         else if (a === "wide" && sel.inGrid) {
           // ↔: ocupa a linha inteira da grade; de novo, volta a 1 casa
           const full = sel.inGrid.colSpan >= sel.parentCols;
@@ -1172,8 +1457,17 @@ export default function Editor({
         }
       },
       move: moveTo,
-      resize: applyStyle,
+      resize: (id, p) => applyStyle(id, p),
       gridDrop,
+      text: textCmd,
+      drop: (raw, t, img) => {
+        try {
+          placeFromLibrary(JSON.parse(raw) as LibraryPayload, t, img);
+        } catch {
+          /* não era nosso */
+        }
+      },
+      palette: () => uniquePalette(vars.filter((v) => v.kind === "color").map((v) => ({ label: prettyVar(v.name), value: `var(${v.name})`, raw: overrides[v.name] ?? v.value }))),
     };
   });
 
@@ -1247,7 +1541,10 @@ export default function Editor({
                   <li><b className="text-ink">Aperte e arraste</b> qualquer item para mover (sem selecionar, move o bloco inteiro); a linha azul mostra onde ele cai.</li>
                   <li><b className="text-ink">Bordas</b> redimensionam; o canto do texto muda a letra.</li>
                   <li><b className="text-ink">Grade</b>: selecione um bloco → Item → Transformar em grade.</li>
-                  <li>Delete apaga · Ctrl+D duplica · Ctrl+Z desfaz · Esc solta.</li>
+                  <li><b className="text-ink">Shift+clique</b> junta mais itens (apagar, duplicar e colar estilo em todos).</li>
+                  <li><b className="text-ink">Elementos e Uploads</b>: arraste direto para a página.</li>
+                  <li>Ao esticar, a borda <b className="text-ink">encaixa</b> em ¼, ⅓, ½, ⅔, ¾ e inteira.</li>
+                  <li>Delete apaga · Ctrl+D duplica · Ctrl+Z desfaz · Ctrl+Alt+C/V copia e cola estilo · Esc solta.</li>
                 </ul>
                 <button type="button" className={`${btnSm} mt-3`} onClick={() => setHelpOpen(false)}>
                   Entendi
@@ -1310,7 +1607,7 @@ export default function Editor({
 
         {/* Painel: coluna de abas + conteúdo */}
         <aside className={`${cardClass} !p-0 grid min-w-0 grid-cols-1 self-start overflow-hidden ${standalone ? "lg:sticky lg:top-3 lg:grid-cols-[72px_minmax(0,1fr)]" : "xl:sticky xl:top-3 xl:grid-cols-[72px_minmax(0,1fr)]"}`}>
-          <nav aria-label="Painéis do editor" className={`grid grid-cols-5 gap-1 border-b border-line bg-sunken/40 p-1.5 ${standalone ? "lg:flex lg:flex-col lg:border-r lg:border-b-0" : "xl:flex xl:flex-col xl:border-r xl:border-b-0"}`}>
+          <nav aria-label="Painéis do editor" className={`grid grid-cols-4 gap-1 border-b sm:grid-cols-7 border-line bg-sunken/40 p-1.5 ${standalone ? "lg:flex lg:flex-col lg:border-r lg:border-b-0" : "xl:flex xl:flex-col xl:border-r xl:border-b-0"}`}>
             {PANELS.map((p) => (
               <button
                 key={p.id}
@@ -1336,6 +1633,8 @@ export default function Editor({
             </header>
 
             {tab === "adicionar" ? <BlocksPanel onInsert={insertSection} hasSelection={Boolean(sel)} showToast={showToast} version={blocksVersion} /> : null}
+            {tab === "elementos" ? <ElementsPanel onUse={(p) => placeFromLibrary(p)} /> : null}
+            {tab === "uploads" ? <UploadsPanel onUse={(p) => placeFromLibrary(p)} imageSelected={sel?.tag === "img"} showToast={showToast} /> : null}
 
             {tab === "estrutura" ? (
               <StructurePanel
@@ -1344,6 +1643,8 @@ export default function Editor({
                 onSelect={goToSection}
                 onMove={moveTo}
                 onAction={outlineAction}
+                onLayer={layerAction}
+                selectedId={sel?.id ?? null}
               />
             ) : null}
 
@@ -1354,6 +1655,7 @@ export default function Editor({
                   <div className="mb-1 flex items-center gap-1.5 border-b border-line pb-3">
                     <span className="min-w-0 flex-1 truncate rounded-lg bg-accent/10 px-2.5 py-1.5 text-sm font-semibold text-accent-text" title={TAG_LABEL[sel.tag] ?? sel.tag}>
                       {TAG_LABEL[sel.tag] ?? `<${sel.tag}>`}
+                      {multiN ? <span className="ml-1 font-normal text-muted"> + {multiN}</span> : null}
                     </span>
                     {(
                       [
@@ -1511,13 +1813,21 @@ export default function Editor({
                     <MotionControls anim={sel.anim} delay={sel.delay} hover={sel.hover} isSvg={false} onAttr={setMotionAttr} onReplay={replayAnim} onIcon={replaceIcon} />
                   </Fold>
 
-                  <Fold id="organizar" title="Organizar" icon="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" summary="Ordem e Meus blocos">
+                  <Fold id="organizar" title="Organizar" icon="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" summary="Ordem, estilo e Meus blocos">
                     <div className="grid grid-cols-2 gap-2">
                       <button type="button" className={btnSm} onClick={() => moveSelected(-1)} title="Troca de lugar com o anterior">
                         ↑ Subir
                       </button>
                       <button type="button" className={btnSm} onClick={() => moveSelected(1)} title="Troca de lugar com o próximo">
                         ↓ Descer
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button type="button" className={btnSm} onClick={copyStyle} title="Copia cores, fonte, tamanho e cantos (Ctrl+Alt+C)">
+                        Copiar estilo
+                      </button>
+                      <button type="button" className={btnSm} onClick={pasteStyle} title="Aplica o estilo copiado aqui (Ctrl+Alt+V)">
+                        Colar estilo
                       </button>
                     </div>
                     <button type="button" className={btnSm} onClick={() => void saveSectionAsBlock()} title="Guarda a seção deste item para inserir em outros sites">

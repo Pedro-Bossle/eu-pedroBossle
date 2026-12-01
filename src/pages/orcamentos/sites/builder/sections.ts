@@ -237,6 +237,43 @@ export const SECTIONS: SectionDef[] = [
   },
 ];
 
+
+// ---------- Por nicho: topo + serviços prontos com textos do ramo ----------
+
+type Niche = { id: string; name: string; eyebrow: string; title: string; lead: string; cta: string; photo: string; items: [string, string, string][] };
+const NICHES: Niche[] = [
+  { id: "pet", name: "Pet shop e veterinária", eyebrow: "Banho, tosa e veterinário", title: "Seu pet bem cuidado, do jeito que ele merece", lead: "Banho e tosa com hora marcada, leva e traz e veterinário de confiança no mesmo lugar.", cta: "Agendar banho", photo: "Foto de um pet feliz", items: [["heart", "Banho e tosa", "Produtos hipoalergênicos e tosa na tesoura ou na máquina."], ["shield", "Veterinário", "Consultas, vacinas e check-up com quem ama animais."], ["calendar", "Leva e traz", "Buscamos e entregamos o seu pet no horário combinado."]] },
+  { id: "oficina", name: "Oficina mecânica", eyebrow: "Mecânica e revisão", title: "Seu carro revisado com preço justo e prazo cumprido", lead: "Diagnóstico honesto, orçamento antes de mexer e garantia no serviço.", cta: "Pedir orçamento", photo: "Foto da oficina", items: [["tool", "Revisão completa", "Óleo, filtros, freios e suspensão no prazo combinado."], ["bolt", "Diagnóstico rápido", "Scanner e mecânicos experientes para achar o problema de verdade."], ["shield", "Garantia", "Peças de qualidade e garantia por escrito em todo serviço."]] },
+  { id: "clinica", name: "Clínica e consultório", eyebrow: "Saúde e bem-estar", title: "Atendimento humano, com horário que cabe na sua rotina", lead: "Profissionais especializados, agenda online e retorno sem complicação.", cta: "Agendar consulta", photo: "Foto do consultório", items: [["users", "Especialistas", "Equipe com experiência e atualização constante."], ["calendar", "Agenda fácil", "Marque e remarque pelo WhatsApp em poucos minutos."], ["heart", "Acolhimento", "Escuta atenta e plano de cuidado feito para você."]] },
+  { id: "restaurante", name: "Restaurante e delivery", eyebrow: "Cozinha caseira", title: "Comida de verdade, quentinha, na sua mesa", lead: "Pratos do dia, marmitas e delivery rápido na região.", cta: "Pedir agora", photo: "Foto do prato principal", items: [["leaf", "Ingredientes frescos", "Comprados todo dia de produtores locais."], ["clock", "Entrega rápida", "Em até 40 minutos na sua casa ou trabalho."], ["star", "Avaliado 5 estrelas", "Centenas de clientes satisfeitos no delivery."]] },
+  { id: "beleza", name: "Salão e estética", eyebrow: "Beleza e autoestima", title: "Saia daqui se sentindo ainda mais bonita", lead: "Cabelo, unhas, sobrancelhas e estética com profissionais caprichosas.", cta: "Agendar horário", photo: "Foto de um atendimento", items: [["sparkle", "Cabelo", "Corte, coloração, escova e tratamentos para todo tipo de fio."], ["heart", "Unhas e cílios", "Manicure, alongamento e extensão de cílios com cuidado."], ["award", "Estética", "Limpeza de pele, design de sobrancelhas e muito mais."]] },
+  { id: "advocacia", name: "Advocacia", eyebrow: "Escritório de advocacia", title: "Orientação jurídica clara para proteger o que é seu", lead: "Atendimento próximo, linguagem simples e estratégia para cada caso.", cta: "Falar com um advogado", photo: "Foto do escritório", items: [["shield", "Direito do trabalho", "Rescisões, horas extras e acordos com segurança."], ["users", "Família", "Divórcio, pensão e inventário com discrição e cuidado."], ["award", "Empresarial", "Contratos, cobranças e prevenção de problemas."]] },
+];
+
+for (const n of NICHES) {
+  SECTIONS.push({
+    id: `niche-${n.id}`,
+    name: n.name,
+    group: "Por nicho",
+    hint: "Topo + três serviços com textos do ramo, prontos para ajustar",
+    html: () => `<section id="topo" class="b-wrap b-hero">
+  <div data-stagger>
+    <span class="b-badge" data-anim="fade-up"><b></b>${n.eyebrow}</span>
+    <h1 data-anim="fade-up">${n.title}</h1>
+    <p class="b-lead" data-anim="fade-up">${n.lead}</p>
+    <div class="b-actions" data-anim="fade-up"><a class="b-btn" href="https://wa.me/${WA}" target="_blank" rel="noopener">${n.cta}</a><a class="b-btn ghost" href="#servicos">Ver serviços</a></div>
+  </div>
+  <div class="b-img" data-anim="zoom-in" data-delay="200">${img(n.photo, n.photo.replace(/^Foto (d[eao]s? )?/, ""), 1000, 1250)}</div>
+</section>
+<section id="servicos" class="b-section b-alt"><div class="b-wrap">
+  <div class="b-head b-center"><span class="b-eyebrow" data-anim="fade-up">Serviços</span><h2 class="b-title" data-anim="fade-up">O que fazemos por você</h2></div>
+  <div class="b-grid b-g3" data-stagger>
+    ${n.items.map(([i, t, d]) => `<article class="b-card" data-anim="fade-up" data-hover="lift"><div class="b-icon">${iconSvg(i)}</div><h3>${t}</h3><p class="b-muted">${d}</p></article>`).join("\n    ")}
+  </div>
+</div></section>`,
+  });
+}
+
 export const sectionById = (id: string) => SECTIONS.find((s) => s.id === id);
 
 /** Seções da página em branco. */
