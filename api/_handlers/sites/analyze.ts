@@ -1,23 +1,40 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { json, readBody, requireSession } from "../../_lib/auth.js";
-import { KIT_SCHEMA, KIT_SYSTEM, analyzeCss, cleanAiKit, extractHtml, type AiKit, type Extracted } from "../../_lib/brandKit.js";
+import { KIT_SCHEMA, KIT_SYSTEM, analyzeCss, cleanAiKit, extractHtml, googleFontsAmong, type AiKit, type Extracted } from "../../_lib/brandKit.js";
 import { geminiConfigured, geminiJson } from "../../_lib/gemini.js";
 import { clientIp, rateLimit } from "../../_lib/rateLimit.js";
+import { IG_BLOCKED, instagramUser, readInstagram } from "../../_lib/instagramProfile.js";
 import { FetchBlocked, safeFetch } from "../../_lib/safeFetch.js";
 
 const IMAGE = /^data:(image\/(?:png|jpeg|webp));base64,([a-z0-9+/=]+)$/i;
 
-/** Baixa o logo encontrado e devolve como data URL (só imagem, até 400 KB). */
-async function fetchLogo(url: string): Promise<string> {
+/** Baixa o logo encontrado e devolve como data URL (só imagem, até `max` bytes). */
+async function fetchLogo(url: string, max = 400_000): Promise<string> {
   if (!url) return "";
   try {
-    const r = await safeFetch(url, { maxBytes: 400_000, accept: "image/*" });
+    const r = await safeFetch(url, { maxBytes: max, accept: "image/*" });
     const type = r.contentType.split(";")[0].trim().toLowerCase();
-    if (r.status !== 200 || !/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(type) || r.body.length >= 400_000) return "";
+    if (r.status !== 200 || !/^image\/(png|jpeg|webp|gif|svg\+xml)$/.test(type) || r.body.length >= max) return "";
     return `data:${type};base64,${r.body.toString("base64")}`;
   } catch {
     return "";
   }
+}
+
+/** Quais destes nomes existem no Google Fonts. */
+const onGoogle = (names: string[]) =>
+  googleFontsAmong(names, (url) => safeFetch(url, { maxBytes: 4000, accept: "text/css", timeoutMs: 4000 }));
+
+/** Fonte sugerida pelo Gemini que não existe no Google Fonts vira a da leitura do site (ou nada). */
+async function checkAiFonts(kit: ReturnType<typeof cleanAiKit>, fallback: { display: string; text: string }) {
+  const ok = await onGoogle([kit.fonts.display, kit.fonts.text]);
+  return {
+    ...kit,
+    fonts: {
+      display: ok.includes(kit.fonts.display) ? kit.fonts.display : fallback.display,
+      text: ok.includes(kit.fonts.text) ? kit.fonts.text : fallback.text,
+    },
+  };
 }
 
 /**
@@ -50,15 +67,64 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             { inlineData: { mimeType: m[1].toLowerCase(), data: m[2] } },
           ],
         });
-        return json(res, 200, { aiConfigured: true, ai: cleanAiKit(kit), extracted: null, logo: "" });
+        return json(res, 200, { aiConfigured: true, ai: await checkAiFonts(cleanAiKit(kit), { display: "", text: "" }), extracted: null, logo: "" });
       } catch (e) {
         return json(res, 200, { aiConfigured: true, ai: null, aiError: e instanceof Error ? e.message : "Falha no Gemini", extracted: null, logo: "" });
       }
     }
 
-    // ---------- Site ----------
+    // ---------- Instagram ----------
     let raw = String(body?.url ?? "").trim();
     if (!raw) return json(res, 400, { error: "Informe o endereço do site ou envie um print" });
+    const igUser = instagramUser(raw);
+    if (!igUser && /(^|\.|\/)instagram\.com/i.test(raw)) {
+      return json(res, 400, { error: "Use o link do perfil (instagram.com/nome) ou @nome, não o de um post." });
+    }
+    if (igUser) {
+      let ig: Awaited<ReturnType<typeof readInstagram>> = null;
+      try {
+        ig = await readInstagram(igUser);
+      } catch (e) {
+        if (e instanceof FetchBlocked) return json(res, 400, { error: e.message });
+      }
+      if (!ig) return json(res, 400, { error: IG_BLOCKED });
+      const logo = await fetchLogo(ig.image, 1_000_000);
+      if (!logo) return json(res, 400, { error: IG_BLOCKED });
+      const extracted: Extracted = {
+        url: ig.url,
+        title: ig.title,
+        description: ig.description,
+        themeColor: "",
+        headings: [],
+        colors: [],
+        namedColors: [],
+        fonts: [],
+        displayFont: "",
+        textFont: "",
+        googleFonts: [],
+        logoUrl: ig.image,
+        stylesheets: [],
+      };
+      if (!ai) return json(res, 200, { aiConfigured: false, ai: null, extracted, logo, source: "instagram" });
+      try {
+        const kit = await geminiJson<Partial<AiKit>>({
+          system: KIT_SYSTEM,
+          schema: KIT_SCHEMA,
+          timeoutMs: Math.max(8000, 54_000 - (Date.now() - started)),
+          parts: [
+            { text: `Perfil do Instagram @${igUser}. Nome: ${ig.title}. Bio: ${ig.description}\nA imagem é a foto do perfil (normalmente o logo). Monte o kit a partir dela; as fontes não aparecem, então escolha no Google Fonts as que combinam com o estilo do logo.` },
+            ...(logo.startsWith("data:image/svg") || logo.startsWith("data:image/gif")
+              ? []
+              : [{ inlineData: { mimeType: logo.slice(5, logo.indexOf(";")), data: logo.slice(logo.indexOf(",") + 1) } }]),
+          ],
+        });
+        return json(res, 200, { aiConfigured: true, ai: await checkAiFonts(cleanAiKit(kit), { display: "", text: "" }), extracted, logo, source: "instagram" });
+      } catch (e) {
+        return json(res, 200, { aiConfigured: true, ai: null, aiError: e instanceof Error ? e.message : "Falha no Gemini", extracted, logo, source: "instagram" });
+      }
+    }
+
+    // ---------- Site ----------
     if (!/^https?:\/\//i.test(raw)) raw = `https://${raw}`;
     let page;
     try {
@@ -84,6 +150,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const extracted: Extracted = { ...base, ...analyzeCss(css, base.fontLinks) };
     delete (extracted as Partial<typeof base>).css;
     delete (extracted as Partial<typeof base>).fontLinks;
+    extracted.googleFonts = await onGoogle([extracted.displayFont, extracted.textFont, ...extracted.fonts]);
+    const siteFonts = {
+      display: extracted.googleFonts.includes(extracted.displayFont) ? extracted.displayFont : "",
+      text: extracted.googleFonts.includes(extracted.textFont) ? extracted.textFont : "",
+    };
     const logo = await fetchLogo(extracted.logoUrl);
 
     if (!ai) return json(res, 200, { aiConfigured: false, ai: null, extracted, logo });
@@ -103,6 +174,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               colors: extracted.colors,
               namedColors: extracted.namedColors,
               fonts: extracted.fonts,
+              displayFont: extracted.displayFont,
+              textFont: extracted.textFont,
+              googleFonts: extracted.googleFonts,
             })}`,
           },
           ...(logo && !logo.startsWith("data:image/svg") && !logo.startsWith("data:image/gif")
@@ -110,7 +184,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             : []),
         ],
       });
-      return json(res, 200, { aiConfigured: true, ai: cleanAiKit(kit), extracted, logo });
+      return json(res, 200, { aiConfigured: true, ai: await checkAiFonts(cleanAiKit(kit), siteFonts), extracted, logo });
     } catch (e) {
       return json(res, 200, { aiConfigured: true, ai: null, aiError: e instanceof Error ? e.message : "Falha no Gemini", extracted, logo });
     }

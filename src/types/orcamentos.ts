@@ -614,6 +614,9 @@ export type BrandAnalysis = {
     themeColor: string;
     colors: { hex: string; count: number }[];
     fonts: string[];
+    displayFont: string;
+    textFont: string;
+    googleFonts?: string[];
   } | null;
   logo: string;
 };
