@@ -1,0 +1,449 @@
+/**
+ * Camada de edição dentro da prévia (estilo Canva): moldura no item
+ * selecionado, alça para arrastar, alças de tamanho, barra flutuante com
+ * ações e linha azul mostrando onde o item vai cair.
+ *
+ * O layout dos sites é em fluxo (responsivo), então arrastar REORDENA: o item
+ * vai antes/depois de outro, em qualquer seção. Redimensionar grava estilos
+ * simples (largura em %, altura, tamanho da letra) que continuam responsivos.
+ */
+import { EDIT_ATTR, hasOwnText } from "./templateDoc";
+
+export const OVERLAY_ID = "de-ov";
+
+export type StyleProps = Record<string, string | null>;
+export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo";
+
+export type GridCell = { col: number; row: number; colSpan: number; rowSpan: number };
+
+export type OverlayHandlers = {
+  onMove: (dragId: string, targetId: string, where: "before" | "after") => void;
+  /** Soltou numa célula de uma grade (data-grid). */
+  onGridDrop: (dragId: string, gridId: string, cell: GridCell) => void;
+  onResize: (id: string, props: StyleProps) => void;
+  onAction: (action: OverlayAction) => void;
+  label: (el: HTMLElement) => string;
+};
+
+const CSS = `
+#${OVERLAY_ID}{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font:600 12px/1 system-ui,sans-serif}
+#${OVERLAY_ID} *{box-sizing:border-box}
+#${OVERLAY_ID} .ov-box{position:absolute;border:2px solid #2f8f6a;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+#${OVERLAY_ID} .ov-bar{position:absolute;display:flex;gap:2px;align-items:center;padding:3px;border-radius:10px;background:#16241e;color:#fff;pointer-events:auto;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:nowrap}
+#${OVERLAY_ID} .ov-bar button{all:unset;display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:7px;cursor:pointer;color:#fff;font:600 12px/1 system-ui,sans-serif}
+#${OVERLAY_ID} .ov-bar button:hover{background:rgba(255,255,255,.14)}
+#${OVERLAY_ID} .ov-bar .ov-grip{cursor:grab;font-size:16px;letter-spacing:-2px}
+#${OVERLAY_ID} .ov-bar .ov-label{padding:0 8px;color:#a8e6c9;font-weight:700}
+#${OVERLAY_ID} .ov-bar .ov-sep{width:1px;height:18px;background:rgba(255,255,255,.2);margin:0 2px}
+#${OVERLAY_ID} .ov-h{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:4px;background:#fff;border:2px solid #2f8f6a;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#${OVERLAY_ID} .ov-h[data-h=e]{cursor:ew-resize;height:26px;margin-top:-13px;width:10px;margin-left:-5px}
+#${OVERLAY_ID} .ov-h[data-h=s]{cursor:ns-resize;width:26px;margin-left:-13px;height:10px;margin-top:-5px}
+#${OVERLAY_ID} .ov-h[data-h=se]{cursor:nwse-resize}
+#${OVERLAY_ID} .ov-badge{position:absolute;padding:4px 8px;border-radius:6px;background:#2f8f6a;color:#fff;white-space:nowrap}
+#${OVERLAY_ID} .ov-drop{position:absolute;background:#2f6fed;border-radius:3px;box-shadow:0 0 0 3px rgba(47,111,237,.25)}
+#${OVERLAY_ID} .ov-grid{position:absolute;inset:0}
+#${OVERLAY_ID} .ov-cell{position:absolute;border:1px dashed rgba(47,111,237,.55);background:rgba(47,111,237,.04);border-radius:4px}
+#${OVERLAY_ID} .ov-cell.on{background:rgba(47,111,237,.18);border:2px solid #2f6fed}
+#${OVERLAY_ID} .ov-ghost{position:absolute;padding:6px 10px;border-radius:8px;background:#2f6fed;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+[data-de-dragging]{opacity:.35!important;outline:2px dashed #2f6fed!important}
+`;
+
+const ICON = {
+  up: "↑",
+  down: "↓",
+  dup: "⧉",
+  del: "🗑",
+  parent: "⤒",
+  more: "⋯",
+};
+
+/** O pai arruma os filhos lado a lado? (decide se a linha de destino é vertical) */
+function rowLayout(parent: Element | null, w: Window): boolean {
+  if (!parent) return false;
+  const cs = w.getComputedStyle(parent);
+  if (cs.display.includes("flex")) return !cs.flexDirection.startsWith("column");
+  if (cs.display.includes("grid")) return cs.gridTemplateColumns.trim().split(/\s+/).length > 1;
+  return cs.display.includes("inline");
+}
+
+/** Trilhas (colunas e linhas) de uma grade, em coordenadas da janela. */
+export function gridTracks(grid: Element, w: Window) {
+  const cs = w.getComputedStyle(grid);
+  const r = grid.getBoundingClientRect();
+  const x0 = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+  const y0 = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+  const gapX = parseFloat(cs.columnGap) || 0;
+  const gapY = parseFloat(cs.rowGap) || 0;
+  const sizes = (v: string) => v.split(/\s+/).map(parseFloat).filter((n) => Number.isFinite(n));
+  const build = (list: number[], start: number, gap: number) => {
+    let at = start;
+    return list.map((size) => {
+      const t = { start: at, end: at + size };
+      at += size + gap;
+      return t;
+    });
+  };
+  const cols = build(sizes(cs.gridTemplateColumns), x0, gapX);
+  const rows = build(sizes(cs.gridTemplateRows), y0, gapY);
+  // Uma linha a mais embaixo, para soltar abaixo do que já existe
+  const rowH = parseFloat(cs.getPropertyValue("--row-h")) || (rows.at(-1) ? rows.at(-1)!.end - rows.at(-1)!.start : 80);
+  const last = rows.at(-1)?.end ?? y0 - gapY;
+  rows.push({ start: last + gapY, end: last + gapY + rowH });
+  return { cols, rows };
+}
+
+const indexAt = (tracks: { start: number; end: number }[], v: number) => {
+  for (let i = 0; i < tracks.length; i += 1) if (v <= tracks[i].end + 4) return i;
+  return tracks.length - 1;
+};
+
+/** Coluna/linha e extensão atuais de um item numa grade ("2 / span 3"). */
+export function placement(el: HTMLElement): { col: number; row: number; colSpan: number; rowSpan: number } {
+  const parse = (v: string) => {
+    const m = v.match(/^\s*(\d+)\s*\/\s*span\s+(\d+)/);
+    return m ? { start: Number(m[1]), span: Number(m[2]) } : { start: 0, span: Number(v.match(/span\s+(\d+)/)?.[1] ?? 1) };
+  };
+  const c = parse(el.style.gridColumn);
+  const r = parse(el.style.gridRow);
+  return { col: c.start, row: r.start, colSpan: c.span, rowSpan: r.span };
+}
+
+export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
+  d.getElementById(OVERLAY_ID)?.remove();
+  if (!d.getElementById(`${OVERLAY_ID}-style`)) {
+    const st = d.createElement("style");
+    st.id = `${OVERLAY_ID}-style`;
+    st.textContent = CSS;
+    d.head.appendChild(st);
+  }
+  const root = d.createElement("div");
+  root.id = OVERLAY_ID;
+  root.setAttribute("aria-hidden", "true");
+  const box = d.createElement("div");
+  box.className = "ov-box";
+  const bar = d.createElement("div");
+  bar.className = "ov-bar";
+  const badge = d.createElement("div");
+  badge.className = "ov-badge";
+  const drop = d.createElement("div");
+  drop.className = "ov-drop";
+  const ghost = d.createElement("div");
+  ghost.className = "ov-ghost";
+  const gridLayer = d.createElement("div");
+  gridLayer.className = "ov-grid";
+  const handles = (["e", "s", "se"] as const).map((k) => {
+    const el = d.createElement("div");
+    el.className = "ov-h";
+    el.dataset.h = k;
+    el.title = k === "e" ? "Arraste para mudar a largura" : k === "s" ? "Arraste para mudar a altura" : "Arraste para mudar o tamanho";
+    return el;
+  });
+
+  const btn = (cls: string, text: string, title: string, run?: () => void) => {
+    const b = d.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.textContent = text;
+    b.title = title;
+    if (run) b.addEventListener("click", (e) => (e.preventDefault(), e.stopPropagation(), run()));
+    return b;
+  };
+  const grip = btn("ov-grip", "⠿", "Arraste para mover");
+  const label = d.createElement("span");
+  label.className = "ov-label";
+  const sep = () => Object.assign(d.createElement("span"), { className: "ov-sep" });
+  bar.append(
+    grip,
+    label,
+    sep(),
+    btn("", ICON.up, "Subir (antes do anterior)", () => h.onAction("up")),
+    btn("", ICON.down, "Descer (depois do próximo)", () => h.onAction("down")),
+    btn("", ICON.dup, "Duplicar (Ctrl+D)", () => h.onAction("dup")),
+    btn("", ICON.parent, "Selecionar o bloco de fora", () => h.onAction("parent")),
+    btn("", ICON.del, "Apagar (Delete)", () => h.onAction("del")),
+    sep(),
+    btn("", ICON.more, "Mais opções no painel", () => h.onAction("more")),
+  );
+  root.append(gridLayer, box, ...handles, bar, badge, drop, ghost);
+  d.body.appendChild(root);
+  for (const el of [badge, drop, ghost]) el.style.display = "none";
+
+  let target: HTMLElement | null = null;
+  let shownGrid: Element | null = null;
+
+  /** Desenha as células da grade (tracejado); `on` destaca a célula de destino. */
+  const drawGrid = (grid: Element | null, on?: GridCell) => {
+    shownGrid = grid;
+    gridLayer.replaceChildren();
+    if (!grid) return;
+    const { cols, rows } = gridTracks(grid, w);
+    rows.forEach((r, ri) =>
+      cols.forEach((c, ci) => {
+        const cell = d.createElement("div");
+        cell.className = "ov-cell";
+        Object.assign(cell.style, { left: `${c.start}px`, top: `${r.start}px`, width: `${c.end - c.start}px`, height: `${r.end - r.start}px` });
+        gridLayer.appendChild(cell);
+        if (ri === rows.length - 1) cell.style.opacity = ".55";
+        if (on && ci + 1 >= on.col && ci + 1 < on.col + on.colSpan && ri + 1 >= on.row && ri + 1 < on.row + on.rowSpan) cell.classList.add("on");
+      }),
+    );
+  };
+  const gridOf = (el: HTMLElement | null) => (el?.hasAttribute("data-grid") ? el : el?.parentElement?.hasAttribute("data-grid") ? el.parentElement : null);
+  let raf = 0;
+  let busy = false;
+
+  const place = () => {
+    raf = 0;
+    if (!target || !target.isConnected) return hide();
+    const r = target.getBoundingClientRect();
+    Object.assign(box.style, { left: `${r.left - 2}px`, top: `${r.top - 2}px`, width: `${r.width + 4}px`, height: `${r.height + 4}px` });
+    const [e, s, se] = handles;
+    Object.assign(e.style, { left: `${r.right}px`, top: `${r.top + r.height / 2}px` });
+    Object.assign(s.style, { left: `${r.left + r.width / 2}px`, top: `${r.bottom}px` });
+    Object.assign(se.style, { left: `${r.right}px`, top: `${r.bottom}px` });
+    const bw = bar.offsetWidth || 260;
+    const top = r.top - 40 >= 4 ? r.top - 40 : Math.min(r.bottom + 8, w.innerHeight - 40);
+    Object.assign(bar.style, { left: `${Math.max(4, Math.min(r.left, w.innerWidth - bw - 4))}px`, top: `${top}px` });
+    if (!busy) drawGrid(gridOf(target));
+  };
+  const schedule = () => {
+    if (!raf) raf = w.requestAnimationFrame(place);
+  };
+  // Acompanha animações e conteúdo que muda de tamanho
+  let timer = 0;
+  const loop = () => {
+    w.clearInterval(timer);
+    place();
+    timer = w.setInterval(() => (target && !busy ? schedule() : null), 250);
+  };
+  w.addEventListener("scroll", schedule, true);
+  w.addEventListener("resize", schedule);
+
+  function show(el: HTMLElement) {
+    target = el;
+    label.textContent = h.label(el);
+    root.style.display = "block";
+    const isText = hasOwnText(el) && !el.querySelector("img,svg,section,div");
+    handles[1].style.display = isText ? "none" : "";
+    loop();
+  }
+  function hide() {
+    target = null;
+    drawGrid(null);
+    w.clearInterval(timer);
+    root.style.display = "none";
+  }
+
+  // ---------- Arrastar para mover ----------
+  grip.addEventListener("pointerdown", (ev) => {
+    if (!target) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    grip.setPointerCapture(ev.pointerId);
+    busy = true;
+    const dragged = target;
+    const dragId = dragged.getAttribute(EDIT_ATTR) ?? "";
+    dragged.setAttribute("data-de-dragging", "");
+    bar.style.display = "none";
+    box.style.display = "none";
+    handles.forEach((x) => (x.style.display = "none"));
+    ghost.textContent = `Movendo: ${h.label(dragged)}`;
+    ghost.style.display = "block";
+    let drop_: { id: string; where: "before" | "after" } | null = null;
+    let gridDrop: { grid: string; cell: GridCell } | null = null;
+    const own = placement(dragged);
+    let scrollTimer = 0;
+
+    const move = (e: PointerEvent) => {
+      Object.assign(ghost.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+      // Rola a página quando chega perto da borda
+      w.clearInterval(scrollTimer);
+      const edge = e.clientY < 50 ? -14 : e.clientY > w.innerHeight - 50 ? 14 : 0;
+      if (edge) scrollTimer = w.setInterval(() => w.scrollBy(0, edge), 16);
+
+      const hit = d.elementFromPoint(e.clientX, e.clientY);
+      let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+      while (cand && (cand === dragged || dragged.contains(cand))) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+      // Grade: sobre a própria grade ou sobre um item direto dela → solta numa célula
+      // Dentro de uma grade, soltar sempre vai para uma célula (mesmo sobre o conteúdo de um cartão)
+      const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
+      if (grid && !dragged.contains(grid) && grid !== dragged) {
+        const { cols, rows } = gridTracks(grid, w);
+        const colSpan = Math.min(own.colSpan, cols.length);
+        const col = Math.min(indexAt(cols, e.clientX) + 1, cols.length - colSpan + 1);
+        const row = indexAt(rows, e.clientY) + 1;
+        const cell = { col, row, colSpan, rowSpan: own.rowSpan };
+        gridDrop = { grid: grid.getAttribute(EDIT_ATTR) ?? "", cell };
+        drop_ = null;
+        drop.style.display = "none";
+        drawGrid(grid, cell);
+        ghost.textContent = `${h.label(dragged)} → coluna ${col}, linha ${row}`;
+        return;
+      }
+      gridDrop = null;
+      if (shownGrid) drawGrid(null);
+      ghost.textContent = `Movendo: ${h.label(dragged)}`;
+      if (!cand || cand.contains(dragged)) {
+        drop_ = null;
+        drop.style.display = "none";
+        return;
+      }
+      const r = cand.getBoundingClientRect();
+      const row = rowLayout(cand.parentElement, w);
+      const after = row ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+      drop_ = { id: cand.getAttribute(EDIT_ATTR) ?? "", where: after ? "after" : "before" };
+      Object.assign(
+        drop.style,
+        row
+          ? { left: `${(after ? r.right : r.left) - 2}px`, top: `${r.top}px`, width: "4px", height: `${r.height}px` }
+          : { left: `${r.left}px`, top: `${(after ? r.bottom : r.top) - 2}px`, width: `${r.width}px`, height: "4px" },
+      );
+      drop.style.display = "block";
+    };
+    const up = () => {
+      w.clearInterval(scrollTimer);
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", up);
+      grip.removeEventListener("pointercancel", up);
+      dragged.removeAttribute("data-de-dragging");
+      drop.style.display = "none";
+      ghost.style.display = "none";
+      bar.style.display = "";
+      box.style.display = "";
+      handles.forEach((x) => (x.style.display = ""));
+      busy = false;
+      drawGrid(null);
+      if (gridDrop && gridDrop.grid && dragId) h.onGridDrop(dragId, gridDrop.grid, gridDrop.cell);
+      else if (drop_ && drop_.id && dragId) h.onMove(dragId, drop_.id, drop_.where);
+      if (target) show(target);
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", up);
+    grip.addEventListener("pointercancel", up);
+  });
+
+  // ---------- Alças de tamanho ----------
+  handles.forEach((hd) =>
+    hd.addEventListener("pointerdown", (ev) => {
+      if (!target) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      hd.setPointerCapture(ev.pointerId);
+      busy = true;
+      const el = target;
+      const kind = hd.dataset.h as "e" | "s" | "se";
+      const r0 = el.getBoundingClientRect();
+      const parent = el.parentElement;
+      const pcs = parent ? w.getComputedStyle(parent) : null;
+      const parentW = parent ? parent.clientWidth - parseFloat(pcs!.paddingLeft) - parseFloat(pcs!.paddingRight) : r0.width;
+      const isImg = el.tagName === "IMG";
+      const isText = !isImg && hasOwnText(el) && !el.querySelector("img,svg");
+      const fs0 = parseFloat(w.getComputedStyle(el).fontSize) || 16;
+      const x0 = ev.clientX;
+      const y0 = ev.clientY;
+      let props: StyleProps = {};
+      bar.style.display = "none";
+      badge.style.display = "block";
+      const inGrid = Boolean(parent?.hasAttribute("data-grid"));
+      const tracks = inGrid ? gridTracks(parent!, w) : null;
+      const startCol = tracks ? indexAt(tracks.cols, r0.left + 2) + 1 : 1;
+      const startRow = tracks ? indexAt(tracks.rows, r0.top + 2) + 1 : 1;
+
+      const move = (e: PointerEvent) => {
+        const dx = e.clientX - x0;
+        const dy = e.clientY - y0;
+        props = {};
+        let info = "";
+        // Dentro de uma grade: as alças encaixam nas colunas e linhas
+        if (tracks) {
+          const p0 = placement(el);
+          let cs = p0.colSpan;
+          let rs = p0.rowSpan;
+          if (kind !== "s") cs = Math.max(1, indexAt(tracks.cols, r0.right + dx) + 2 - startCol);
+          if (kind !== "e") rs = Math.max(1, indexAt(tracks.rows, r0.bottom + dy) + 2 - startRow);
+          cs = Math.min(cs, tracks.cols.length - startCol + 1);
+          props["grid-column"] = `${startCol} / span ${cs}`;
+          props["grid-row"] = `${startRow} / span ${rs}`;
+          el.style.setProperty("grid-column", props["grid-column"]);
+          el.style.setProperty("grid-row", props["grid-row"]);
+          drawGrid(parent, { col: startCol, row: startRow, colSpan: cs, rowSpan: rs });
+          badge.textContent = `${cs} coluna${cs > 1 ? "s" : ""} × ${rs} linha${rs > 1 ? "s" : ""}`;
+          Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+          place();
+          return;
+        }
+        const setW = () => {
+          const pct = Math.round((Math.max(24, Math.min(parentW, r0.width + dx)) / parentW) * 100);
+          props.width = `${pct}%`;
+          props["max-width"] = "100%";
+          info = `${pct}% da largura`;
+        };
+        if (kind === "e") setW();
+        else if (kind === "s") {
+          const hpx = Math.max(16, Math.round(r0.height + dy));
+          if (isImg) {
+            props.height = `${hpx}px`;
+            props["object-fit"] = "cover";
+          } else props["min-height"] = `${hpx}px`;
+          info = `${hpx}px de altura`;
+        } else if (isText) {
+          const fs = Math.max(8, Math.min(220, Math.round(fs0 * ((r0.width + dx) / r0.width))));
+          props["font-size"] = `${fs}px`;
+          info = `letra ${fs}px`;
+        } else {
+          setW();
+          if (isImg) props.height = "auto";
+          else {
+            const hpx = Math.max(16, Math.round(r0.height + dy));
+            props["min-height"] = `${hpx}px`;
+            info += ` · ${hpx}px`;
+          }
+        }
+        for (const [k, v] of Object.entries(props)) if (v) el.style.setProperty(k, v);
+        badge.textContent = info;
+        Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+        place();
+      };
+      const up = () => {
+        hd.removeEventListener("pointermove", move);
+        hd.removeEventListener("pointerup", up);
+        hd.removeEventListener("pointercancel", up);
+        badge.style.display = "none";
+        bar.style.display = "";
+        busy = false;
+        const id = el.getAttribute(EDIT_ATTR);
+        if (id && Object.keys(props).length) h.onResize(id, props);
+        schedule();
+      };
+      hd.addEventListener("pointermove", move);
+      hd.addEventListener("pointerup", up);
+      hd.addEventListener("pointercancel", up);
+    }),
+  );
+
+  // ---------- Atalhos de teclado (a prévia tem o foco) ----------
+  d.addEventListener("keydown", (e) => {
+    const editing = (e.target as Element)?.closest?.("[contenteditable=true],input,textarea,select");
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && e.key.toLowerCase() === "z" && !editing) {
+      e.preventDefault();
+      h.onAction(e.shiftKey ? "redo" : "undo");
+      return;
+    }
+    if (!target || editing) return;
+    if (e.key === "Delete" || e.key === "Backspace") {
+      e.preventDefault();
+      h.onAction("del");
+    } else if (mod && e.key.toLowerCase() === "d") {
+      e.preventDefault();
+      h.onAction("dup");
+    } else if (e.key === "Escape") {
+      h.onAction("esc");
+    }
+  });
+
+  hide();
+  return { show, hide, refresh: schedule, current: () => target };
+}
+
+export type Overlay = ReturnType<typeof createOverlay>;
