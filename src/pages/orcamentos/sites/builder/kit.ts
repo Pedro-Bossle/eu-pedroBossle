@@ -14,7 +14,8 @@
 export const BUILDER_STYLE_ID = "b-kit";
 export const BUILDER_SCRIPT_ID = "b-runtime";
 
-export const BUILDER_CSS = `
+/** Variáveis do construtor (cores, fontes, medidas). */
+export const BUILDER_VARS = `
 :root{
   --b-bg:#ffffff; --b-surface:#f3f5f8; --b-text:#12151b; --b-muted:#5b6472;
   --b-primary:#2f6fed; --b-on-primary:#ffffff; --b-secondary:#0f9d8a; --b-accent:#f5b83d;
@@ -22,14 +23,28 @@ export const BUILDER_CSS = `
   --b-display:"Plus Jakarta Sans",system-ui,sans-serif; --b-body:"Inter",system-ui,sans-serif;
   --b-radius:18px; --b-maxw:1180px; --b-gutter:clamp(18px,4vw,48px); --b-dur:.8s;
 }
+`.trim();
+
+/** Estilo base da página (só na página do zero; não entra em modelos prontos). */
+export const BUILDER_BASE = `
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth}
+html,body{overflow-x:clip}
 body{background:var(--b-bg);color:var(--b-text);font:400 17px/1.6 var(--b-body);-webkit-font-smoothing:antialiased}
 img{max-width:100%;display:block}
 a{color:inherit}
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--b-primary);outline-offset:3px}
 h1,h2,h3,h4{font-family:var(--b-display);line-height:1.08;letter-spacing:-.025em;font-weight:800;text-wrap:balance}
+`.trim();
+
+/** Componentes, animações e grade (podem entrar em qualquer modelo). */
+export const BUILDER_COMPONENTS = `
+/* grade livre (data-grid): colunas, altura mínima das linhas e espaço por variáveis */
+html [data-grid]{display:grid!important;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr))!important;grid-auto-rows:minmax(var(--row-h,80px),auto)!important;gap:var(--gap,24px)!important;align-items:stretch}
+html [data-grid]>*{min-width:0}
+html [data-grid]>.b-img img{height:100%}
+@media(max-width:700px){html [data-grid]{grid-template-columns:minmax(0,1fr)!important}html [data-grid]>*{grid-column:auto!important;grid-row:auto!important}}
 .b-wrap{max-width:var(--b-maxw);margin-inline:auto;padding-inline:var(--b-gutter)}
 .b-section{padding-block:clamp(64px,9vw,120px)}
 .b-alt{background:var(--b-surface)}
@@ -170,7 +185,11 @@ html.b-js [data-anim].b-in{opacity:1;transform:none;filter:none}
 [data-hover=glow]:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--b-primary) 35%,transparent),0 20px 50px -20px color-mix(in srgb,var(--b-primary) 70%,transparent)}
 [data-hover=tilt]{transform-style:preserve-3d}
 @media(prefers-reduced-motion:reduce){html.b-js [data-anim]{opacity:1;transform:none;filter:none;transition:none}.b-marquee-track{animation:none}[data-hover]:hover{transform:none}html{scroll-behavior:auto}}
+
 `.trim();
+
+export const BUILDER_CSS = `${BUILDER_VARS}\n${BUILDER_BASE}\n${BUILDER_COMPONENTS}`;
+
 
 /** Script de interatividade (vai junto no .html; sem dependências). */
 export const BUILDER_JS = `
@@ -216,13 +235,27 @@ export const BUILDER_JS = `
 
 const FONTS_LINK = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap";
 
+/**
+ * Atualiza o estilo e o script do construtor já gravados num site para a versão
+ * atual (sites criados antes recebem as correções). Página do zero tem o estilo
+ * completo; modelo pronto, só variáveis e componentes.
+ */
+export function refreshBuilderKit(doc: Document): void {
+  const st = doc.getElementById(BUILDER_STYLE_ID);
+  if (st) st.textContent = st.getAttribute("data-kind") === "full" || st.textContent?.includes("html,body{overflow-x:clip}") || /body\{background:var\(--b-bg\)/.test(st.textContent ?? "") ? BUILDER_CSS : `${BUILDER_VARS}\n${BUILDER_COMPONENTS}`;
+  if (st && /body\{background:var\(--b-bg\)/.test(st.textContent ?? "")) st.setAttribute("data-kind", "full");
+  const sc = doc.getElementById(BUILDER_SCRIPT_ID);
+  if (sc) sc.textContent = BUILDER_JS;
+}
+
 /** Garante o estilo e o script do construtor num documento (modelo antigo ou página do zero). */
 export function ensureBuilderKit(doc: Document): boolean {
   let added = false;
   if (!doc.getElementById(BUILDER_STYLE_ID)) {
     const st = doc.createElement("style");
     st.id = BUILDER_STYLE_ID;
-    st.textContent = BUILDER_CSS;
+    // Em modelo pronto entram só variáveis e componentes: o visual base do modelo fica como está
+    st.textContent = `${BUILDER_VARS}\n${BUILDER_COMPONENTS}`;
     doc.head.appendChild(st);
     if (!doc.querySelector(`link[href*="Plus+Jakarta+Sans"]`)) {
       const link = doc.createElement("link");
@@ -254,7 +287,7 @@ export function blankPage(sections: string): string {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="${FONTS_LINK}" rel="stylesheet">
-<style id="${BUILDER_STYLE_ID}">${BUILDER_CSS}</style>
+<style id="${BUILDER_STYLE_ID}" data-kind="full">${BUILDER_CSS}</style>
 </head>
 <body>
 ${sections}

@@ -14,8 +14,12 @@ export const OVERLAY_ID = "de-ov";
 export type StyleProps = Record<string, string | null>;
 export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo";
 
+export type GridCell = { col: number; row: number; colSpan: number; rowSpan: number };
+
 export type OverlayHandlers = {
   onMove: (dragId: string, targetId: string, where: "before" | "after") => void;
+  /** Soltou numa célula de uma grade (data-grid). */
+  onGridDrop: (dragId: string, gridId: string, cell: GridCell) => void;
   onResize: (id: string, props: StyleProps) => void;
   onAction: (action: OverlayAction) => void;
   label: (el: HTMLElement) => string;
@@ -37,6 +41,9 @@ const CSS = `
 #${OVERLAY_ID} .ov-h[data-h=se]{cursor:nwse-resize}
 #${OVERLAY_ID} .ov-badge{position:absolute;padding:4px 8px;border-radius:6px;background:#2f8f6a;color:#fff;white-space:nowrap}
 #${OVERLAY_ID} .ov-drop{position:absolute;background:#2f6fed;border-radius:3px;box-shadow:0 0 0 3px rgba(47,111,237,.25)}
+#${OVERLAY_ID} .ov-grid{position:absolute;inset:0}
+#${OVERLAY_ID} .ov-cell{position:absolute;border:1px dashed rgba(47,111,237,.55);background:rgba(47,111,237,.04);border-radius:4px}
+#${OVERLAY_ID} .ov-cell.on{background:rgba(47,111,237,.18);border:2px solid #2f6fed}
 #${OVERLAY_ID} .ov-ghost{position:absolute;padding:6px 10px;border-radius:8px;background:#2f6fed;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 [data-de-dragging]{opacity:.35!important;outline:2px dashed #2f6fed!important}
 `;
@@ -57,6 +64,48 @@ function rowLayout(parent: Element | null, w: Window): boolean {
   if (cs.display.includes("flex")) return !cs.flexDirection.startsWith("column");
   if (cs.display.includes("grid")) return cs.gridTemplateColumns.trim().split(/\s+/).length > 1;
   return cs.display.includes("inline");
+}
+
+/** Trilhas (colunas e linhas) de uma grade, em coordenadas da janela. */
+export function gridTracks(grid: Element, w: Window) {
+  const cs = w.getComputedStyle(grid);
+  const r = grid.getBoundingClientRect();
+  const x0 = r.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft);
+  const y0 = r.top + parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop);
+  const gapX = parseFloat(cs.columnGap) || 0;
+  const gapY = parseFloat(cs.rowGap) || 0;
+  const sizes = (v: string) => v.split(/\s+/).map(parseFloat).filter((n) => Number.isFinite(n));
+  const build = (list: number[], start: number, gap: number) => {
+    let at = start;
+    return list.map((size) => {
+      const t = { start: at, end: at + size };
+      at += size + gap;
+      return t;
+    });
+  };
+  const cols = build(sizes(cs.gridTemplateColumns), x0, gapX);
+  const rows = build(sizes(cs.gridTemplateRows), y0, gapY);
+  // Uma linha a mais embaixo, para soltar abaixo do que já existe
+  const rowH = parseFloat(cs.getPropertyValue("--row-h")) || (rows.at(-1) ? rows.at(-1)!.end - rows.at(-1)!.start : 80);
+  const last = rows.at(-1)?.end ?? y0 - gapY;
+  rows.push({ start: last + gapY, end: last + gapY + rowH });
+  return { cols, rows };
+}
+
+const indexAt = (tracks: { start: number; end: number }[], v: number) => {
+  for (let i = 0; i < tracks.length; i += 1) if (v <= tracks[i].end + 4) return i;
+  return tracks.length - 1;
+};
+
+/** Coluna/linha e extensão atuais de um item numa grade ("2 / span 3"). */
+export function placement(el: HTMLElement): { col: number; row: number; colSpan: number; rowSpan: number } {
+  const parse = (v: string) => {
+    const m = v.match(/^\s*(\d+)\s*\/\s*span\s+(\d+)/);
+    return m ? { start: Number(m[1]), span: Number(m[2]) } : { start: 0, span: Number(v.match(/span\s+(\d+)/)?.[1] ?? 1) };
+  };
+  const c = parse(el.style.gridColumn);
+  const r = parse(el.style.gridRow);
+  return { col: c.start, row: r.start, colSpan: c.span, rowSpan: r.span };
 }
 
 export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
@@ -80,6 +129,8 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   drop.className = "ov-drop";
   const ghost = d.createElement("div");
   ghost.className = "ov-ghost";
+  const gridLayer = d.createElement("div");
+  gridLayer.className = "ov-grid";
   const handles = (["e", "s", "se"] as const).map((k) => {
     const el = d.createElement("div");
     el.className = "ov-h";
@@ -113,11 +164,31 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     sep(),
     btn("", ICON.more, "Mais opções no painel", () => h.onAction("more")),
   );
-  root.append(box, ...handles, bar, badge, drop, ghost);
+  root.append(gridLayer, box, ...handles, bar, badge, drop, ghost);
   d.body.appendChild(root);
   for (const el of [badge, drop, ghost]) el.style.display = "none";
 
   let target: HTMLElement | null = null;
+  let shownGrid: Element | null = null;
+
+  /** Desenha as células da grade (tracejado); `on` destaca a célula de destino. */
+  const drawGrid = (grid: Element | null, on?: GridCell) => {
+    shownGrid = grid;
+    gridLayer.replaceChildren();
+    if (!grid) return;
+    const { cols, rows } = gridTracks(grid, w);
+    rows.forEach((r, ri) =>
+      cols.forEach((c, ci) => {
+        const cell = d.createElement("div");
+        cell.className = "ov-cell";
+        Object.assign(cell.style, { left: `${c.start}px`, top: `${r.start}px`, width: `${c.end - c.start}px`, height: `${r.end - r.start}px` });
+        gridLayer.appendChild(cell);
+        if (ri === rows.length - 1) cell.style.opacity = ".55";
+        if (on && ci + 1 >= on.col && ci + 1 < on.col + on.colSpan && ri + 1 >= on.row && ri + 1 < on.row + on.rowSpan) cell.classList.add("on");
+      }),
+    );
+  };
+  const gridOf = (el: HTMLElement | null) => (el?.hasAttribute("data-grid") ? el : el?.parentElement?.hasAttribute("data-grid") ? el.parentElement : null);
   let raf = 0;
   let busy = false;
 
@@ -133,6 +204,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     const bw = bar.offsetWidth || 260;
     const top = r.top - 40 >= 4 ? r.top - 40 : Math.min(r.bottom + 8, w.innerHeight - 40);
     Object.assign(bar.style, { left: `${Math.max(4, Math.min(r.left, w.innerWidth - bw - 4))}px`, top: `${top}px` });
+    if (!busy) drawGrid(gridOf(target));
   };
   const schedule = () => {
     if (!raf) raf = w.requestAnimationFrame(place);
@@ -157,6 +229,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   }
   function hide() {
     target = null;
+    drawGrid(null);
     w.clearInterval(timer);
     root.style.display = "none";
   }
@@ -177,6 +250,8 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     ghost.textContent = `Movendo: ${h.label(dragged)}`;
     ghost.style.display = "block";
     let drop_: { id: string; where: "before" | "after" } | null = null;
+    let gridDrop: { grid: string; cell: GridCell } | null = null;
+    const own = placement(dragged);
     let scrollTimer = 0;
 
     const move = (e: PointerEvent) => {
@@ -189,6 +264,25 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       const hit = d.elementFromPoint(e.clientX, e.clientY);
       let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
       while (cand && (cand === dragged || dragged.contains(cand))) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+      // Grade: sobre a própria grade ou sobre um item direto dela → solta numa célula
+      // Dentro de uma grade, soltar sempre vai para uma célula (mesmo sobre o conteúdo de um cartão)
+      const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
+      if (grid && !dragged.contains(grid) && grid !== dragged) {
+        const { cols, rows } = gridTracks(grid, w);
+        const colSpan = Math.min(own.colSpan, cols.length);
+        const col = Math.min(indexAt(cols, e.clientX) + 1, cols.length - colSpan + 1);
+        const row = indexAt(rows, e.clientY) + 1;
+        const cell = { col, row, colSpan, rowSpan: own.rowSpan };
+        gridDrop = { grid: grid.getAttribute(EDIT_ATTR) ?? "", cell };
+        drop_ = null;
+        drop.style.display = "none";
+        drawGrid(grid, cell);
+        ghost.textContent = `${h.label(dragged)} → coluna ${col}, linha ${row}`;
+        return;
+      }
+      gridDrop = null;
+      if (shownGrid) drawGrid(null);
+      ghost.textContent = `Movendo: ${h.label(dragged)}`;
       if (!cand || cand.contains(dragged)) {
         drop_ = null;
         drop.style.display = "none";
@@ -218,7 +312,9 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       box.style.display = "";
       handles.forEach((x) => (x.style.display = ""));
       busy = false;
-      if (drop_ && drop_.id && dragId) h.onMove(dragId, drop_.id, drop_.where);
+      drawGrid(null);
+      if (gridDrop && gridDrop.grid && dragId) h.onGridDrop(dragId, gridDrop.grid, gridDrop.cell);
+      else if (drop_ && drop_.id && dragId) h.onMove(dragId, drop_.id, drop_.where);
       if (target) show(target);
     };
     grip.addEventListener("pointermove", move);
@@ -248,12 +344,34 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       let props: StyleProps = {};
       bar.style.display = "none";
       badge.style.display = "block";
+      const inGrid = Boolean(parent?.hasAttribute("data-grid"));
+      const tracks = inGrid ? gridTracks(parent!, w) : null;
+      const startCol = tracks ? indexAt(tracks.cols, r0.left + 2) + 1 : 1;
+      const startRow = tracks ? indexAt(tracks.rows, r0.top + 2) + 1 : 1;
 
       const move = (e: PointerEvent) => {
         const dx = e.clientX - x0;
         const dy = e.clientY - y0;
         props = {};
         let info = "";
+        // Dentro de uma grade: as alças encaixam nas colunas e linhas
+        if (tracks) {
+          const p0 = placement(el);
+          let cs = p0.colSpan;
+          let rs = p0.rowSpan;
+          if (kind !== "s") cs = Math.max(1, indexAt(tracks.cols, r0.right + dx) + 2 - startCol);
+          if (kind !== "e") rs = Math.max(1, indexAt(tracks.rows, r0.bottom + dy) + 2 - startRow);
+          cs = Math.min(cs, tracks.cols.length - startCol + 1);
+          props["grid-column"] = `${startCol} / span ${cs}`;
+          props["grid-row"] = `${startRow} / span ${rs}`;
+          el.style.setProperty("grid-column", props["grid-column"]);
+          el.style.setProperty("grid-row", props["grid-row"]);
+          drawGrid(parent, { col: startCol, row: startRow, colSpan: cs, rowSpan: rs });
+          badge.textContent = `${cs} coluna${cs > 1 ? "s" : ""} × ${rs} linha${rs > 1 ? "s" : ""}`;
+          Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+          place();
+          return;
+        }
         const setW = () => {
           const pct = Math.round((Math.max(24, Math.min(parentW, r0.width + dx)) / parentW) * 100);
           props.width = `${pct}%`;

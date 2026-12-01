@@ -22,7 +22,7 @@ export default function SiteWindow({ id, view, clients }: { id: string; view: st
 
   return (
     <div className={appRoot}>
-      <main className="mx-auto max-w-[1800px] px-3 py-3 sm:px-5 sm:py-4">
+      <main className="px-2 py-2 sm:px-3">
         <Editor
           id={id}
           standalone
