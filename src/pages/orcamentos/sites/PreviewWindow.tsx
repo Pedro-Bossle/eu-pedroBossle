@@ -6,6 +6,7 @@ import { DEVICE_W, type Device } from "./shared";
 import {
   cleanInnerHtml,
   clearEditorMarks,
+  frameLeftTemplate,
   markSelected,
   safeFragmentHtml,
   wireFrame,
@@ -104,8 +105,12 @@ export default function PreviewWindow({ id }: { id: string }) {
   });
 
   const onLoad = () => {
-    const d = frameDoc();
     const w = frameRef.current?.contentWindow;
+    if (frameLeftTemplate(w)) {
+      if (srcRef.current) setSrcdoc(`${previewHtml(srcRef.current)}<!-- ${Date.now()} -->`);
+      return;
+    }
+    const d = frameDoc();
     if (!d || !w) return;
     if (scrollRef.current) w.scrollTo(0, scrollRef.current);
     wireFrame(d, {
@@ -210,6 +215,7 @@ export default function PreviewWindow({ id }: { id: string }) {
         <iframe
           ref={frameRef}
           title="Prévia ao vivo do site"
+          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
           srcDoc={srcdoc}
           onLoad={onLoad}
           className="mx-auto block h-full bg-white transition-[width] duration-300"
