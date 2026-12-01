@@ -35,6 +35,7 @@ import { FONT_FALLBACK, fontKind, fontOptions } from "./fonts";
 import {
   cleanInnerHtml,
   clearEditorMarks,
+  frameLeftTemplate,
   markSelected,
   safeFragmentHtml,
   wireFrame,
@@ -364,8 +365,13 @@ export default function Editor({
   });
 
   const onFrameLoad = () => {
-    const d = frameDoc();
     const w = frameRef.current?.contentWindow;
+    // Navegou para fora do modelo (link sem tratar): volta para o modelo
+    if (frameLeftTemplate(w)) {
+      if (srcRef.current) setSrcdoc(`${previewHtml(srcRef.current)}<!-- ${Date.now()} -->`);
+      return;
+    }
+    const d = frameDoc();
     if (!d || !w) return;
     if (scrollRef.current) w.scrollTo(0, scrollRef.current);
     wireFrame(d, {
@@ -828,6 +834,7 @@ export default function Editor({
             <iframe
               ref={frameRef}
               title="Prévia do site"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
               srcDoc={srcdoc}
               onLoad={onFrameLoad}
               className={`mx-auto block rounded-xl border border-line bg-white shadow-float transition-[width] duration-300 ${frameH}`}
