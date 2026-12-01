@@ -6,13 +6,11 @@ import type {
   OrcamentoClient,
 } from "../../../types/orcamentos";
 import {
-  btn,
   btnDanger,
   btnPrimary,
   btnSm,
   cardClass,
   inputClass,
-  labelClass,
   tabItem,
   tabList,
 } from "../panelStyles";
@@ -43,6 +41,10 @@ import {
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
 import { BlocksPanel, MotionControls } from "./builder/BuilderPanels";
+import { createOverlay, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
+import StructurePanel from "./panels/StructurePanel";
+import { readOutline, type OutlineItem } from "./panels/outline";
+import QuickMenu from "../ui/QuickMenu";
 import { ensureBuilderKit } from "./builder/kit";
 import { iconSvg } from "./builder/icons";
 import {
@@ -70,7 +72,7 @@ import {
   type CssVar,
 } from "./templateDoc";
 
-type PanelTab = "marca" | "blocos" | "estilo" | "conteudo" | "item";
+type PanelTab = "adicionar" | "estrutura" | "item" | "aparencia" | "dados";
 type Sel = {
   id: string;
   tag: string;
@@ -82,7 +84,26 @@ type Sel = {
   delay: string;
   hover: string;
   isSvg: boolean;
+  /** Tamanho e posição (estilo inline) */
+  width: string;
+  fontSize: number;
+  height: number;
+  align: string;
+  textual: boolean;
+  /** Seção (filha do body) que contém o item, para a Estrutura. */
+  topId: string;
 };
+
+/** Painéis da coluna da direita: o que cada um faz, em uma linha. */
+const PANELS: { id: PanelTab; label: string; icon: string; hint: string }[] = [
+  { id: "adicionar", label: "Adicionar", icon: "M12 5v14M5 12h14", hint: "Seções prontas para colocar na página. Entram depois da seção selecionada." },
+  { id: "estrutura", label: "Estrutura", icon: "M4 6h16M4 12h16M4 18h10", hint: "As seções da página em ordem. Clique para ir até ela; arraste para reordenar." },
+  { id: "item", label: "Item", icon: "M4 4h7v7H4zM13 13h7v7h-7zM13 4h7v7h-7z", hint: "O que está selecionado na página: conteúdo, tamanho, animação e organização." },
+  { id: "aparencia", label: "Aparência", icon: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.2-.6-2 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.8-4-9-9-9zM7.5 11h.01M10.5 7h.01M15.5 8h.01", hint: "Kit de marca do cliente, cores e fontes do site inteiro." },
+  { id: "dados", label: "Dados", icon: "M4 7h16M4 12h16M4 17h7", hint: "WhatsApp, nome do negócio e textos em todo o site, logo e fotos." },
+];
+
+const SIZE_PROPS = ["width", "max-width", "height", "min-height", "font-size", "object-fit", "margin-left", "margin-right", "text-align"];
 
 const toHex = (v: string) => {
   const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -127,6 +148,25 @@ const TAG_LABEL: Record<string, string> = {
   nav: "Menu",
   div: "Bloco",
   svg: "Ícone",
+  article: "Cartão",
+  blockquote: "Depoimento",
+  figure: "Figura",
+  form: "Formulário",
+  input: "Campo",
+  textarea: "Campo de texto",
+  select: "Lista de opções",
+  ul: "Lista",
+  ol: "Lista",
+  dl: "Lista",
+  details: "Pergunta",
+  summary: "Pergunta",
+  h4: "Subtítulo",
+  b: "Destaque",
+  i: "Detalhe",
+  main: "Conteúdo",
+  aside: "Lateral",
+  dt: "Rótulo",
+  dd: "Informação",
 };
 
 /** WhatsApp digitado → só dígitos com 55. */
@@ -181,7 +221,12 @@ export default function Editor({
   const [srcdoc, setSrcdoc] = useState("");
   const [mode, setMode] = useState<"edit" | "browse">("edit");
   const [device, setDevice] = useState<Device>("desktop");
-  const [tab, setTab] = useState<PanelTab>("marca");
+  const [tab, setTab] = useState<PanelTab>("adicionar");
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
+  const [viewMenu, setViewMenu] = useState(false);
+  const overlayRef = useRef<Overlay | null>(null);
+  const reloadRef = useRef(0);
+  const actionsRef = useRef<{ act: (a: OverlayAction) => void; move: (a: string, b: string, w: "before" | "after") => void; resize: (id: string, p: StyleProps) => void }>({ act: () => {}, move: () => {}, resize: () => {} });
   const [vars, setVars] = useState<CssVar[]>([]);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [images, setImages] = useState<string[]>([]);
@@ -226,6 +271,7 @@ export default function Editor({
     setVars(readVars(doc));
     setOverrides(readOverrides(doc));
     setImages(readImages(doc).map((i) => i.url));
+    setOutline(readOutline(doc));
     const wa = serialize(doc).match(/wa\.me\/(\d{10,15})/);
     setWhats(wa ? wa[1] : "");
   }, []);
@@ -241,6 +287,7 @@ export default function Editor({
         h.list = [...h.list.slice(0, h.at + 1), html].slice(-60);
         h.at = h.list.length - 1;
         setHist({ undo: h.at > 0, redo: false });
+        setOutline(readOutline(doc));
         if (broadcast) chan.current?.post({ t: "doc", html });
       }
       window.clearTimeout(saveTimer.current);
@@ -306,16 +353,25 @@ export default function Editor({
   useEffect(() => {
     modeRef.current = mode;
     clearEditorMarks(frameDoc(), mode === "browse");
+    if (mode === "browse") overlayRef.current?.hide();
   }, [mode]);
 
+  const tabRef = useRef<PanelTab>("adicionar");
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
+
   const select = useCallback(
-    (el: HTMLElement | null, from: "local" | "remote" = "local") => {
+    (el: HTMLElement | null, from: "local" | "remote" | "keep" = "local") => {
       markSelected(frameDoc(), el);
       if (!el) {
         setSel(null);
+        overlayRef.current?.hide();
         return;
       }
+      if (modeRef.current === "edit") overlayRef.current?.show(el);
       const tag = el.tagName.toLowerCase();
+      const cs = el.ownerDocument.defaultView?.getComputedStyle(el);
       setSel({
         id: el.getAttribute(EDIT_ATTR) ?? "",
         tag,
@@ -327,9 +383,20 @@ export default function Editor({
         delay: el.getAttribute("data-delay") ?? "",
         hover: el.getAttribute("data-hover") ?? "",
         isSvg: tag === "svg",
+        width: el.style.width,
+        fontSize: Math.round(parseFloat(cs?.fontSize ?? "16")),
+        height: Math.round(el.getBoundingClientRect().height),
+        align: el.style.textAlign || (el.style.marginLeft === "auto" && el.style.marginRight === "auto" ? "center" : el.style.marginLeft === "auto" ? "right" : ""),
+        textual: hasOwnText(el) && !el.querySelector("img,svg"),
+        topId: (() => {
+          let t: Element | null = el;
+          while (t?.parentElement && t.parentElement !== el.ownerDocument.body) t = t.parentElement;
+          return t?.getAttribute(EDIT_ATTR) ?? "";
+        })(),
       });
-      setTab("item");
-      if (from === "local")
+      // Clique na página abre o painel do item (menos quando a Estrutura está aberta)
+      if (from !== "keep" && tabRef.current !== "estrutura") setTab("item");
+      if (from !== "remote")
         chan.current?.post({ t: "select", id: el.getAttribute(EDIT_ATTR) });
     },
     [],
@@ -382,12 +449,20 @@ export default function Editor({
     const w = frameRef.current?.contentWindow;
     // Navegou para fora do modelo (link sem tratar): volta para o modelo
     if (frameLeftTemplate(w)) {
-      if (srcRef.current) setSrcdoc(`${previewHtml(srcRef.current)}<!-- ${Date.now()} -->`);
+      reloadRef.current += 1;
+      if (srcRef.current) setSrcdoc(`${previewHtml(srcRef.current)}<!-- ${reloadRef.current} -->`);
       return;
     }
     const d = frameDoc();
     if (!d || !w) return;
     if (scrollRef.current) w.scrollTo(0, scrollRef.current);
+    // Camada de edição (moldura, arrastar, redimensionar, barra flutuante)
+    overlayRef.current = createOverlay(d, w, {
+      onAction: (a) => actionsRef.current.act(a),
+      onMove: (a, b, where) => actionsRef.current.move(a, b, where),
+      onResize: (id, p) => actionsRef.current.resize(id, p),
+      label: (el) => TAG_LABEL[el.tagName.toLowerCase()] ?? el.tagName.toLowerCase(),
+    });
     // Seção recém-inserida: rola até ela e seleciona
     if (pendingSel.current) {
       const el = byId(d, pendingSel.current);
@@ -487,7 +562,7 @@ export default function Editor({
     byId(srcRef.current, sel.id)?.remove();
     const d = frameDoc();
     if (d) byId(d, sel.id)?.remove();
-    setSel(null);
+    select(null);
     refreshPanels();
     commit();
   };
@@ -501,6 +576,8 @@ export default function Editor({
       (n) => n.removeAttribute(EDIT_ATTR),
     );
     el.after(copy);
+    annotate(srcRef.current);
+    pendingSel.current = copy.getAttribute(EDIT_ATTR) ?? "";
     afterStructural();
   };
 
@@ -511,6 +588,7 @@ export default function Editor({
     if (!el || !sib) return;
     if (dir < 0) sib.before(el);
     else sib.after(el);
+    pendingSel.current = sel.id;
     commit();
     rerender();
   };
@@ -540,6 +618,92 @@ export default function Editor({
     rerender();
     refreshPanels();
     showToast(`${label}: ${n} troca${n > 1 ? "s" : ""}.`);
+  };
+
+  // ---------- Arrastar, redimensionar e organizar ----------
+
+  /** Move um item para antes/depois de outro (fonte e prévia, sem recarregar). */
+  const moveTo = (dragId: string, targetId: string, where: "before" | "after") => {
+    const doc = srcRef.current;
+    if (!doc || dragId === targetId) return;
+    for (const d of [doc, frameDoc()]) {
+      const a = d ? byId(d, dragId) : null;
+      const t = d ? byId(d, targetId) : null;
+      if (!a || !t || a.contains(t)) continue;
+      if (where === "before") t.before(a);
+      else t.after(a);
+    }
+    commit();
+    const el = frameDoc() ? byId(frameDoc()!, dragId) : null;
+    if (el) select(el, "keep");
+    overlayRef.current?.refresh();
+  };
+
+  /** Grava estilos de tamanho/posição no item (fonte e prévia). */
+  const applyStyle = (id: string, props: StyleProps) => {
+    const doc = srcRef.current;
+    if (!doc) return;
+    for (const d of [doc, frameDoc()]) {
+      const el = d ? byId(d, id) : null;
+      if (!el) continue;
+      for (const [k, v] of Object.entries(props)) {
+        if (v) el.style.setProperty(k, v);
+        else el.style.removeProperty(k);
+      }
+      if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+    }
+    commit();
+    const el = frameDoc() ? byId(frameDoc()!, id) : null;
+    if (el && sel?.id === id) select(el, "keep");
+    overlayRef.current?.refresh();
+  };
+
+  const setAlign = (align: "left" | "center" | "right") => {
+    if (!sel) return;
+    if (sel.textual) applyStyle(sel.id, { "text-align": align, "margin-left": null, "margin-right": null });
+    else
+      applyStyle(sel.id, {
+        "margin-left": align === "left" ? "0" : "auto",
+        "margin-right": align === "right" ? "0" : "auto",
+        "text-align": null,
+      });
+  };
+
+  const resetSize = () => sel && applyStyle(sel.id, Object.fromEntries(SIZE_PROPS.map((k) => [k, null])));
+
+  const outlineAction = (id: string, action: "up" | "down" | "dup" | "del") => {
+    const doc = srcRef.current;
+    const el = doc ? byId(doc, id) : null;
+    if (!doc || !el) return;
+    if (action === "del") {
+      el.remove();
+      const f = frameDoc() ? byId(frameDoc()!, id) : null;
+      f?.remove();
+      if (sel && (sel.id === id || !byId(doc, sel.id))) select(null);
+      commit();
+      refreshPanels();
+      return;
+    }
+    if (action === "dup") {
+      const copy = el.cloneNode(true) as HTMLElement;
+      [copy, ...Array.from(copy.querySelectorAll(`[${EDIT_ATTR}]`))].forEach((n) => n.removeAttribute(EDIT_ATTR));
+      el.after(copy);
+      annotate(doc);
+      pendingSel.current = copy.getAttribute(EDIT_ATTR) ?? "";
+      afterStructural();
+      return;
+    }
+    const sib = action === "up" ? el.previousElementSibling : el.nextElementSibling;
+    if (!sib || sib.tagName === "SCRIPT") return;
+    moveTo(id, sib.getAttribute(EDIT_ATTR) ?? "", action === "up" ? "before" : "after");
+  };
+
+  const goToSection = (id: string) => {
+    const el = frameDoc() ? byId(frameDoc()!, id) : null;
+    if (!el) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (mode !== "edit") setMode("edit");
+    select(el, "keep");
   };
 
   // ---------- Construtor: blocos, animação, ícones ----------
@@ -646,19 +810,22 @@ export default function Editor({
 
   // ---------- Marca ----------
 
-  const loadKits = useCallback(async () => {
-    try {
-      setKits((await orcamentosApi.siteKits()).kits ?? []);
-    } catch (e) {
-      setKits([]);
-      showToast(e instanceof Error ? e.message : "Falha ao carregar os kits");
-    }
-  }, [showToast]);
-
+  // Kits carregam na primeira vez que a aba Aparência abre
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (tab === "marca" && kits === null) void loadKits();
-  }, [tab, kits, loadKits]);
+    if (tab !== "aparencia" || kits !== null) return;
+    let alive = true;
+    orcamentosApi
+      .siteKits()
+      .then((r) => alive && setKits(r.kits ?? []))
+      .catch((e) => {
+        if (!alive) return;
+        setKits([]);
+        showToast(e instanceof Error ? e.message : "Falha ao carregar os kits");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tab, kits, showToast]);
 
   const kit = kits?.find((k) => k.id === kitId) ?? null;
 
@@ -806,6 +973,25 @@ export default function Editor({
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Ações da barra flutuante e das alças (sempre com o estado atual)
+  useEffect(() => {
+    actionsRef.current = {
+      act: (a) => {
+        if (a === "undo" || a === "redo") return undo(a === "undo" ? -1 : 1);
+        if (a === "esc") return select(null);
+        if (!sel) return;
+        if (a === "up") moveSelected(-1);
+        else if (a === "down") moveSelected(1);
+        else if (a === "dup") duplicateSelected();
+        else if (a === "del") removeSelected();
+        else if (a === "parent") selectParent();
+        else if (a === "more") setTab("item");
+      },
+      move: moveTo,
+      resize: applyStyle,
+    };
+  });
+
   const colors = useMemo(() => vars.filter((v) => v.kind === "color"), [vars]);
   const fonts = useMemo(() => vars.filter((v) => v.kind === "font"), [vars]);
 
@@ -817,18 +1003,15 @@ export default function Editor({
       />
     );
 
-  const frameH = standalone
-    ? "h-[60vh] lg:h-[calc(100dvh-9.5rem)]"
-    : "h-[65vh] lg:h-[calc(100dvh-15rem)]";
+  const frameH = standalone ? "h-[60vh] lg:h-[calc(100dvh-8.5rem)]" : "h-[62vh] lg:h-[calc(100dvh-13.5rem)]";
+  const panel = PANELS.find((p) => p.id === tab)!;
+  const sectionTitle = (t: string) => <p className="text-[11px] font-semibold tracking-wide text-faint uppercase">{t}</p>;
 
   return (
-    <section
-      className="grid grid-cols-1 gap-4"
-      aria-label={`Editor: ${draft.name}`}
-    >
-      {/* Barra superior */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={btnSm} onClick={onClose}>
+    <section className="grid grid-cols-1 gap-3" aria-label={`Editor: ${draft.name}`}>
+      {/* Barra superior: arquivo · histórico · visualizar · baixar */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-2 py-2 sm:px-3">
+        <button type="button" className={btnSm} onClick={onClose} title={standalone ? "Fechar esta aba" : "Voltar para os modelos"}>
           {standalone ? "Fechar" : "← Modelos"}
         </button>
         <input
@@ -836,121 +1019,63 @@ export default function Editor({
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           aria-label="Nome do site"
+          title="Nome do site (só para você)"
         />
-        <span className="hidden text-xs text-faint sm:inline">
-          {saved ? `Salvo às ${saved}` : "Salvo no navegador"}
-          {linked ? " · janela de prévia conectada" : ""}
+        <span className="hidden text-xs text-faint md:inline">
+          {saved ? `Salvo às ${saved}` : "Salva sozinho neste navegador"}
+          {linked ? " · prévia em outra janela conectada" : ""}
         </span>
-        <span className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="flex gap-1">
-            <button
-              type="button"
-              className={btnSm}
-              disabled={!hist.undo}
-              onClick={() => undo(-1)}
-              title="Desfazer (Ctrl+Z)"
-            >
-              Desfazer
+        <span className="ml-auto flex items-center gap-1.5">
+          <button type="button" className={`${btnSm} !px-2`} disabled={!hist.undo} onClick={() => undo(-1)} title="Desfazer (Ctrl+Z)" aria-label="Desfazer">
+            <Icon d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" className="size-4" />
+          </button>
+          <button type="button" className={`${btnSm} !px-2`} disabled={!hist.redo} onClick={() => undo(1)} title="Refazer (Ctrl+Shift+Z)" aria-label="Refazer">
+            <Icon d="m15 14 5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13" className="size-4" />
+          </button>
+          <span className="relative">
+            <button type="button" className={btnSm} aria-haspopup="menu" aria-expanded={viewMenu} onClick={() => setViewMenu((v) => !v)}>
+              <Icon d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" className="size-4" />
+              Visualizar ▾
             </button>
-            <button
-              type="button"
-              className={btnSm}
-              disabled={!hist.redo}
-              onClick={() => undo(1)}
-              title="Refazer (Ctrl+Shift+Z)"
-            >
-              Refazer
-            </button>
-          </span>
-          {!standalone ? (
-            <a
-              className={btnSm}
-              href={editorUrl(id)}
-              target="_blank"
-              rel="noopener"
-              title="Abre o editor numa aba só para ele"
-            >
-              <Icon
-                d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
-                className="size-3.5"
+            {viewMenu ? (
+              <QuickMenu
+                onClose={() => setViewMenu(false)}
+                items={[
+                  { label: "Ver como o cliente", hint: "aba", icon: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z", run: () => void doExport(true) },
+                  {
+                    label: "Prévia em outra janela",
+                    hint: "2º monitor",
+                    icon: "M3 5h18v12H3zM8 21h8M12 17v4",
+                    run: () => window.open(previewUrl(id), `site-preview-${id}`, "popup,width=1366,height=900"),
+                  },
+                  ...(!standalone ? [{ label: "Editor em aba própria", icon: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5", run: () => window.open(editorUrl(id), "_blank", "noopener") }] : []),
+                ]}
               />
-              Nova aba
-            </a>
-          ) : null}
-          <button
-            type="button"
-            className={btnSm}
-            title="Prévia ao vivo numa janela separada (ex.: segundo monitor). Dá para editar textos nela também."
-            onClick={() =>
-              window.open(
-                previewUrl(id),
-                `site-preview-${id}`,
-                "popup,width=1366,height=900",
-              )
-            }
-          >
-            <Icon d="M3 5h18v12H3zM8 21h8M12 17v4" className="size-3.5" />
-            Prévia em outra janela
-          </button>
-          <button
-            type="button"
-            className={btn}
-            disabled={busy}
-            onClick={() => void doExport(true)}
-          >
-            Ver como cliente
-          </button>
-          <button
-            type="button"
-            className={btnPrimary}
-            disabled={busy}
-            onClick={() => void doExport(false)}
-          >
+            ) : null}
+          </span>
+          <button type="button" className={btnPrimary} disabled={busy} onClick={() => void doExport(false)} title="Baixa um arquivo .html com tudo dentro, pronto para mandar ao cliente">
+            <Icon d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" className="size-4" />
             {busy ? "Gerando…" : "Baixar .html"}
           </button>
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_400px]">
         {/* Prévia */}
-        <div className="grid min-w-0 grid-cols-1 gap-2">
+        <div className="grid min-w-0 grid-cols-1 content-start gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className={tabList} role="group" aria-label="Modo">
-              <button
-                type="button"
-                className={tabItem(mode === "edit")}
-                aria-pressed={mode === "edit"}
-                onClick={() => setMode("edit")}
-              >
-                Editar
+              <button type="button" className={tabItem(mode === "edit")} aria-pressed={mode === "edit"} onClick={() => setMode("edit")} title="Clique para selecionar, arraste e redimensione">
+                ✎ Editar
               </button>
-              <button
-                type="button"
-                className={tabItem(mode === "browse")}
-                aria-pressed={mode === "browse"}
-                onClick={() => setMode("browse")}
-              >
-                Navegar
+              <button type="button" className={tabItem(mode === "browse")} aria-pressed={mode === "browse"} onClick={() => setMode("browse")} title="Use a página como o cliente: botões, abas, carrossel e animações">
+                ▶ Testar
               </button>
             </div>
-            <div
-              className={`${tabList} hidden sm:flex`}
-              role="group"
-              aria-label="Tamanho da tela"
-            >
+            <div className={`${tabList} hidden sm:flex`} role="group" aria-label="Tamanho da tela">
               {(["desktop", "tablet", "mobile"] as Device[]).map((dv) => (
-                <button
-                  key={dv}
-                  type="button"
-                  className={tabItem(device === dv)}
-                  aria-pressed={device === dv}
-                  onClick={() => setDevice(dv)}
-                >
-                  {dv === "desktop"
-                    ? "Computador"
-                    : dv === "tablet"
-                      ? "Tablet"
-                      : "Celular"}
+                <button key={dv} type="button" className={tabItem(device === dv)} aria-pressed={device === dv} onClick={() => setDevice(dv)}>
+                  {dv === "desktop" ? "Computador" : dv === "tablet" ? "Tablet" : "Celular"}
                 </button>
               ))}
             </div>
@@ -966,453 +1091,388 @@ export default function Editor({
               style={{ width: DEVICE_W[device], maxWidth: "100%" }}
             />
           </div>
-          <p className="text-xs text-muted">
-            {mode === "edit"
-              ? "Clique num texto para escrever por cima; clique numa imagem ou bloco para ver as opções na aba Item."
-              : "Modo navegar: clique e role como o cliente vai ver, com as animações."}
+          <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
+            {mode === "edit" ? (
+              <>
+                <span>
+                  <b className="font-semibold text-ink">Clique</b> seleciona · <b className="font-semibold text-ink">clique de novo</b> no texto para escrever
+                </span>
+                <span>
+                  <b className="font-semibold text-ink">⠿</b> arrasta · <b className="font-semibold text-ink">bordas</b> redimensionam
+                </span>
+                <span>Delete apaga · Ctrl+D duplica · Esc solta</span>
+              </>
+            ) : (
+              <span>Modo teste: a página funciona como para o cliente (links externos abrem em nova aba).</span>
+            )}
           </p>
         </div>
 
-        {/* Painel */}
-        <aside
-          className={`${cardClass} !p-4 min-w-0 self-start lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto`}
-        >
-          <div className={`${tabList} mb-4`} role="tablist" aria-label="Opções">
-            {(
-              [
-                ["marca", "Marca"],
-                ["blocos", "Blocos"],
-                ["estilo", "Estilo"],
-                ["conteudo", "Conteúdo"],
-                ["item", "Item"],
-              ] as const
-            ).map(([k, label]) => (
+        {/* Painel: coluna de abas + conteúdo */}
+        <aside className={`${cardClass} !p-0 grid min-w-0 grid-cols-1 self-start overflow-hidden lg:sticky lg:top-3 lg:grid-cols-[76px_minmax(0,1fr)]`}>
+          <nav aria-label="Painéis do editor" className="flex gap-1 overflow-x-auto border-b border-line bg-sunken/40 p-1.5 lg:flex-col lg:border-r lg:border-b-0">
+            {PANELS.map((p) => (
               <button
-                key={k}
+                key={p.id}
                 type="button"
-                role="tab"
-                aria-selected={tab === k}
-                className={`${tabItem(tab === k)} flex-1 !px-2`}
-                onClick={() => setTab(k)}
+                aria-current={tab === p.id ? "page" : undefined}
+                onClick={() => setTab(p.id)}
+                title={p.hint}
+                className={`relative grid min-w-16 shrink-0 justify-items-center gap-1 rounded-xl px-1 py-2 text-[11px] font-medium transition-colors ${
+                  tab === p.id ? "bg-surface text-ink shadow-[0_1px_3px_rgb(0_0_0/0.08)]" : "text-muted hover:bg-surface/60 hover:text-ink"
+                }`}
               >
-                {label}
+                <Icon d={p.icon} className="size-5" />
+                {p.label}
+                {p.id === "item" && sel ? <span className="absolute top-1.5 right-2 size-2 rounded-full bg-accent" aria-label="há um item selecionado" /> : null}
               </button>
             ))}
-          </div>
+          </nav>
 
-          {tab === "blocos" ? (
-            <BlocksPanel onInsert={insertSection} hasSelection={Boolean(sel)} showToast={showToast} version={blocksVersion} />
-          ) : null}
+          <div className="min-w-0 p-4 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
+            <header className="mb-4">
+              <h2 className="text-base font-semibold">{panel.label}</h2>
+              <p className="mt-0.5 text-xs text-muted">{panel.hint}</p>
+            </header>
 
-          {tab === "marca" ? (
-            <div className="grid grid-cols-1 gap-5">
-              <div className="grid grid-cols-1 gap-2">
-                <p className={labelClass}>Kit de marca</p>
-                <Select
-                  ariaLabel="Kit de marca"
-                  value={kitId}
-                  onChange={setKitId}
-                  placeholder={
-                    kits === null
-                      ? "Carregando…"
-                      : kits.length
-                        ? "Escolha um kit"
-                        : "Nenhum kit ainda"
-                  }
-                  options={(kits ?? []).map((k) => ({
-                    value: k.id,
-                    label: k.name,
-                    dot: k.colors.primary,
-                  }))}
-                />
-                {kit ? (
-                  <div className="grid grid-cols-1 gap-3 rounded-xl border border-line p-3">
-                    <KitSwatches kit={kit} />
-                    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
-                      {(
-                        [
-                          [
-                            "colors",
-                            "Cores",
-                            Object.keys(kit.colors).length > 0,
-                          ],
-                          [
-                            "fonts",
-                            "Fontes",
-                            Boolean(kit.fonts.display || kit.fonts.text),
-                          ],
-                          ["logo", "Logo", Boolean(kit.logo)],
-                          ["business", "Nome", Boolean(kit.business)],
-                          ["whatsapp", "WhatsApp", Boolean(kit.whatsapp)],
-                        ] as const
-                      ).map(([k, label, has]) => (
-                        <label
-                          key={k}
-                          className={`flex items-center gap-2 ${has ? "" : "opacity-50"}`}
-                        >
-                          <input
-                            type="checkbox"
-                            className="size-4 accent-emerald-700"
-                            disabled={!has}
-                            checked={has && parts[k]}
-                            onChange={(e) =>
-                              setParts({ ...parts, [k]: e.target.checked })
-                            }
-                          />
-                          {label}
-                        </label>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      className={btnPrimary}
-                      onClick={applyKit}
-                    >
-                      Aplicar kit neste site
-                    </button>
-                    <p className="text-xs text-faint">
-                      Dá para desfazer. Depois ajuste cores e fontes na aba
-                      Estilo.
-                    </p>
+            {tab === "adicionar" ? <BlocksPanel onInsert={insertSection} hasSelection={Boolean(sel)} showToast={showToast} version={blocksVersion} /> : null}
+
+            {tab === "estrutura" ? (
+              <StructurePanel
+                items={outline}
+                activeId={sel?.topId ?? null}
+                onSelect={goToSection}
+                onMove={moveTo}
+                onAction={outlineAction}
+              />
+            ) : null}
+
+            {tab === "item" ? (
+              sel ? (
+                <div className="grid grid-cols-1 gap-6">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-lg bg-accent/10 px-2.5 py-1 text-sm font-semibold text-accent-text">{TAG_LABEL[sel.tag] ?? `<${sel.tag}>`}</span>
+                    <span className="ml-auto flex gap-1">
+                      <button type="button" className={btnSm} onClick={selectParent} title="Seleciona o bloco que contém este item">
+                        ⤒ Bloco de fora
+                      </button>
+                      <button type="button" className={btnSm} onClick={selectSection} title="Seleciona a seção inteira">
+                        Seção
+                      </button>
+                    </span>
                   </div>
-                ) : null}
-              </div>
-              <div className="grid grid-cols-1 gap-2 border-t border-line pt-4">
-                <button
-                  type="button"
-                  className={btn}
-                  onClick={() => setKitSheet(emptyKit())}
-                >
-                  Novo kit (site, print ou manual)
-                </button>
-                <button
-                  type="button"
-                  className={btnSm}
-                  onClick={kitFromThisSite}
-                >
-                  Salvar o visual deste site como kit
-                </button>
-                {kit ? (
-                  <button
-                    type="button"
-                    className={btnSm}
-                    onClick={() => setKitSheet({ ...kit })}
-                  >
-                    Editar o kit escolhido
-                  </button>
-                ) : null}
-              </div>
-            </div>
-          ) : null}
 
-          {tab === "estilo" ? (
-            <div className="grid grid-cols-1 gap-6">
-              <div className="grid grid-cols-1 gap-2">
-                <p className={labelClass}>Cores</p>
-                {colors.map((v) => {
-                  const value = overrides[v.name] ?? v.value;
-                  const hex = toHex(value);
-                  return (
-                    <label
-                      key={v.name}
-                      className="flex items-center gap-3 rounded-xl border border-line px-3 py-2"
-                    >
-                      <span
-                        className="relative size-8 shrink-0 overflow-hidden rounded-lg border border-line"
-                        style={{ background: value }}
-                      >
-                        {hex ? (
-                          <input
-                            type="color"
-                            value={hex}
-                            onChange={(e) => setVar(v.name, e.target.value)}
-                            onBlur={() => commit()}
-                            className="absolute inset-0 size-full cursor-pointer opacity-0"
-                            aria-label={`Cor ${prettyVar(v.name)}`}
-                          />
-                        ) : null}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate text-sm capitalize">
-                        {prettyVar(v.name)}
+                  {/* Conteúdo */}
+                  <div className="grid grid-cols-1 gap-2">
+                    {sectionTitle("Conteúdo")}
+                    {sel.text ? <p className="rounded-lg bg-sunken/60 px-3 py-2 text-sm text-muted">Clique de novo no texto (ou duplo clique) e escreva por cima. Esc termina.</p> : null}
+                    {sel.tag === "img" ? (
+                      <>
+                        <img src={assetUrl(sel.src)} alt="" className="max-h-36 w-full rounded-xl border border-line object-cover" />
+                        <button type="button" className={btnPrimary} onClick={() => void swapImage(sel.src)}>
+                          Trocar imagem
+                        </button>
+                        <label className="grid grid-cols-1 gap-1">
+                          <span className="text-xs text-muted">Descrição da imagem (acessibilidade e Google)</span>
+                          <input className={inputClass} value={sel.alt} onChange={(e) => editAttr("alt", e.target.value)} onBlur={() => commit()} />
+                        </label>
+                      </>
+                    ) : null}
+                    {sel.href || sel.tag === "a" ? (
+                      <label className="grid grid-cols-1 gap-1">
+                        <span className="text-xs text-muted">Para onde o link leva</span>
+                        <input className={inputClass} value={sel.href} onChange={(e) => editAttr("href", e.target.value)} onBlur={() => commit()} placeholder="https://… ou #secao" />
+                      </label>
+                    ) : null}
+                    {sel.tag !== "img" ? (
+                      <button type="button" className={btnSm} onClick={() => void imageIntoSelected()}>
+                        <Icon d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5" className="size-4" />
+                        Trocar por imagem (ex.: logo)
+                      </button>
+                    ) : null}
+                  </div>
+
+                  {/* Tamanho e posição */}
+                  <div className="grid grid-cols-1 gap-3">
+                    {sectionTitle("Tamanho e posição")}
+                    <div className="grid grid-cols-1 gap-1">
+                      <span className="flex justify-between text-xs text-muted">
+                        Largura <b className="font-medium tabular-nums text-ink">{sel.width || "automática"}</b>
                       </span>
                       <input
-                        className="w-28 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-right font-mono text-xs text-muted hover:border-line focus:border-accent focus:outline-none"
-                        value={value}
-                        onChange={(e) => setVar(v.name, e.target.value)}
-                        onBlur={() => commit()}
-                        aria-label={`Valor da cor ${prettyVar(v.name)}`}
+                        type="range"
+                        min={10}
+                        max={100}
+                        step={1}
+                        value={parseInt(sel.width, 10) || 100}
+                        onChange={(e) => {
+                          const v = `${e.target.value}%`;
+                          setSel({ ...sel, width: v });
+                          const el = frameDoc() ? byId(frameDoc()!, sel.id) : null;
+                          el?.style.setProperty("width", v);
+                          overlayRef.current?.refresh();
+                        }}
+                        onPointerUp={(e) => applyStyle(sel.id, { width: `${(e.target as HTMLInputElement).value}%`, "max-width": "100%" })}
+                        onKeyUp={(e) => applyStyle(sel.id, { width: `${(e.target as HTMLInputElement).value}%`, "max-width": "100%" })}
+                        className="w-full accent-emerald-700"
+                        aria-label="Largura em porcentagem"
                       />
-                    </label>
-                  );
-                })}
-              </div>
-              {fonts.length ? (
-                <div className="grid grid-cols-1 gap-3">
-                  <p className={labelClass}>Fontes</p>
-                  {fonts.map((v) => {
-                    const original = firstFamily(v.value);
-                    const current = firstFamily(overrides[v.name] ?? v.value);
-                    return (
-                      <div key={v.name} className="grid grid-cols-1 gap-1">
-                        <span className="text-xs capitalize text-muted">
-                          {prettyVar(v.name)}
+                    </div>
+                    {sel.textual ? (
+                      <div className="grid grid-cols-1 gap-1">
+                        <span className="flex justify-between text-xs text-muted">
+                          Tamanho da letra <b className="font-medium tabular-nums text-ink">{sel.fontSize}px</b>
                         </span>
-                        <Select
-                          ariaLabel={`Fonte ${prettyVar(v.name)}`}
-                          value={current}
-                          onChange={(f) => setFont(v, f)}
-                          options={fontOptions([original, current], {
-                            [original]: "original",
-                          })}
-                          searchable
+                        <input
+                          type="range"
+                          min={10}
+                          max={140}
+                          value={sel.fontSize}
+                          onChange={(e) => {
+                            const v = Number(e.target.value);
+                            setSel({ ...sel, fontSize: v });
+                            const el = frameDoc() ? byId(frameDoc()!, sel.id) : null;
+                            el?.style.setProperty("font-size", `${v}px`);
+                            overlayRef.current?.refresh();
+                          }}
+                          onPointerUp={(e) => applyStyle(sel.id, { "font-size": `${(e.target as HTMLInputElement).value}px` })}
+                          onKeyUp={(e) => applyStyle(sel.id, { "font-size": `${(e.target as HTMLInputElement).value}px` })}
+                          className="w-full accent-emerald-700"
+                          aria-label="Tamanho da letra"
                         />
                       </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs text-muted">Alinhar</span>
+                      <span className={tabList} role="group" aria-label="Alinhamento">
+                        {(
+                          [
+                            ["left", "Esquerda", "M4 6h16M4 12h10M4 18h13"],
+                            ["center", "Centro", "M4 6h16M7 12h10M5 18h14"],
+                            ["right", "Direita", "M4 6h16M10 12h10M7 18h13"],
+                          ] as const
+                        ).map(([a, label, d]) => (
+                          <button key={a} type="button" className={`${tabItem(sel.align === a)} !px-2`} aria-pressed={sel.align === a} title={label} aria-label={label} onClick={() => setAlign(a)}>
+                            <Icon d={d} className="size-4" />
+                          </button>
+                        ))}
+                      </span>
+                      <button type="button" className={`${btnSm} ml-auto`} onClick={resetSize} title="Volta largura, altura, letra e alinhamento ao original">
+                        Restaurar
+                      </button>
+                    </div>
+                    <p className="text-xs text-faint">Também dá para arrastar as alças nas bordas do item na página.</p>
+                  </div>
+
+                  {/* Animação */}
+                  <div className="grid grid-cols-1 gap-3">
+                    {sectionTitle("Animação e efeitos")}
+                    <MotionControls anim={sel.anim} delay={sel.delay} hover={sel.hover} isSvg={sel.isSvg} onAttr={setMotionAttr} onReplay={replayAnim} onIcon={replaceIcon} />
+                  </div>
+
+                  {/* Organizar */}
+                  <div className="grid grid-cols-1 gap-2">
+                    {sectionTitle("Organizar")}
+                    <div className="grid grid-cols-3 gap-2">
+                      <button type="button" className={btnSm} onClick={() => moveSelected(-1)} title="Troca de lugar com o anterior">
+                        ↑ Subir
+                      </button>
+                      <button type="button" className={btnSm} onClick={() => moveSelected(1)} title="Troca de lugar com o próximo">
+                        ↓ Descer
+                      </button>
+                      <button type="button" className={btnSm} onClick={duplicateSelected} title="Ctrl+D">
+                        ⧉ Duplicar
+                      </button>
+                    </div>
+                    <button type="button" className={btnSm} onClick={() => void saveSectionAsBlock()} title="Guarda a seção deste item para inserir em outros sites">
+                      ★ Salvar a seção em Meus blocos
+                    </button>
+                    <button type="button" className={btnDanger} onClick={removeSelected}>
+                      Apagar da página
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">
+                  <p className="font-medium text-ink">Nada selecionado</p>
+                  <ol className="grid list-decimal gap-1.5 pl-4">
+                    <li>Deixe a prévia no modo <b className="text-ink">✎ Editar</b>.</li>
+                    <li>Clique em um texto, imagem, botão ou bloco.</li>
+                    <li>Arraste pela alça <b className="text-ink">⠿</b> para mover, ou pelas bordas para redimensionar.</li>
+                  </ol>
+                  <p>As opções do item aparecem aqui.</p>
+                </div>
+              )
+            ) : null}
+
+            {tab === "aparencia" ? (
+              <div className="grid grid-cols-1 gap-6">
+                <div className="grid grid-cols-1 gap-2">
+                  {sectionTitle("Kit de marca")}
+                  <Select
+                    ariaLabel="Kit de marca"
+                    value={kitId}
+                    onChange={setKitId}
+                    placeholder={kits === null ? "Carregando…" : kits.length ? "Escolha o kit do cliente" : "Nenhum kit ainda"}
+                    options={(kits ?? []).map((k) => ({ value: k.id, label: k.name, dot: k.colors.primary }))}
+                  />
+                  {kit ? (
+                    <div className="grid grid-cols-1 gap-3 rounded-xl border border-line p-3">
+                      <KitSwatches kit={kit} />
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-sm">
+                        {(
+                          [
+                            ["colors", "Cores", Object.keys(kit.colors).length > 0],
+                            ["fonts", "Fontes", Boolean(kit.fonts.display || kit.fonts.text)],
+                            ["logo", "Logo", Boolean(kit.logo)],
+                            ["business", "Nome", Boolean(kit.business)],
+                            ["whatsapp", "WhatsApp", Boolean(kit.whatsapp)],
+                          ] as const
+                        ).map(([k, label, has]) => (
+                          <label key={k} className={`flex items-center gap-2 ${has ? "" : "opacity-50"}`}>
+                            <input type="checkbox" className="size-4 accent-emerald-700" disabled={!has} checked={has && parts[k]} onChange={(e) => setParts({ ...parts, [k]: e.target.checked })} />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                      <button type="button" className={btnPrimary} onClick={applyKit}>
+                        Aplicar kit neste site
+                      </button>
+                    </div>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className={btnSm} onClick={() => setKitSheet(emptyKit())}>
+                      + Novo kit
+                    </button>
+                    <button type="button" className={btnSm} onClick={kitFromThisSite} title="Cria um kit com as cores e fontes atuais">
+                      Salvar visual como kit
+                    </button>
+                    {kit ? (
+                      <button type="button" className={btnSm} onClick={() => setKitSheet({ ...kit })}>
+                        Editar kit
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-2">
+                  {sectionTitle("Cores do site")}
+                  {colors.map((v) => {
+                    const value = overrides[v.name] ?? v.value;
+                    const hex = toHex(value);
+                    return (
+                      <label key={v.name} className="flex items-center gap-3 rounded-xl border border-line px-3 py-2">
+                        <span className="relative size-8 shrink-0 overflow-hidden rounded-lg border border-line" style={{ background: value }}>
+                          {hex ? (
+                            <input
+                              type="color"
+                              value={hex}
+                              onChange={(e) => setVar(v.name, e.target.value)}
+                              onBlur={() => commit()}
+                              className="absolute inset-0 size-full cursor-pointer opacity-0"
+                              aria-label={`Cor ${prettyVar(v.name)}`}
+                            />
+                          ) : null}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm capitalize">{prettyVar(v.name)}</span>
+                        <input
+                          className="w-28 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-right font-mono text-xs text-muted hover:border-line focus:border-accent focus:outline-none"
+                          value={value}
+                          onChange={(e) => setVar(v.name, e.target.value)}
+                          onBlur={() => commit()}
+                          aria-label={`Valor da cor ${prettyVar(v.name)}`}
+                        />
+                      </label>
                     );
                   })}
                 </div>
-              ) : null}
-              <button
-                type="button"
-                className={btnSm}
-                onClick={() => applyOverrides({})}
-                disabled={!Object.keys(overrides).length}
-              >
-                Voltar cores e fontes originais
-              </button>
-            </div>
-          ) : null}
 
-          {tab === "conteudo" ? (
-            <div className="grid grid-cols-1 gap-6">
-              <form
-                className="grid grid-cols-1 gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const full = waDigits(
-                    new FormData(e.currentTarget).get("wa") as string,
-                  );
-                  if (full.length < 12)
-                    return showToast("WhatsApp com DDD, ex.: (54) 99999-0000");
-                  applyReplace(
-                    whats || SAMPLE_WHATSAPP,
-                    full,
-                    "WhatsApp trocado",
-                  );
-                }}
-              >
-                <label htmlFor="wa" className={labelClass}>
-                  WhatsApp do cliente
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    id="wa"
-                    name="wa"
-                    className={inputClass}
-                    placeholder="(54) 99999-0000"
-                    inputMode="tel"
-                  />
-                  <button type="submit" className={btnSm}>
-                    Aplicar
-                  </button>
-                </div>
-                <p className="text-xs text-faint">
-                  Troca o número em todos os botões e mensagens. Atual:{" "}
-                  {whats || "não encontrado"}
-                </p>
-              </form>
-
-              <form
-                className="grid grid-cols-1 gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  applyReplace(find, repl, "Substituído");
-                }}
-              >
-                <p className={labelClass}>Localizar e substituir</p>
-                <input
-                  className={inputClass}
-                  value={find}
-                  onChange={(e) => setFind(e.target.value)}
-                  placeholder="Ex.: Navalha & Cia"
-                  aria-label="Localizar"
-                />
-                <input
-                  className={inputClass}
-                  value={repl}
-                  onChange={(e) => setRepl(e.target.value)}
-                  placeholder="Nome do cliente"
-                  aria-label="Substituir por"
-                />
-                <button type="submit" className={btnSm} disabled={!find}>
-                  Substituir em todo o site
-                </button>
-              </form>
-
-              <div className="grid grid-cols-1 gap-2">
-                <p className={labelClass}>Logo</p>
-                <button type="button" className={btnSm} onClick={selectLogo}>
-                  Selecionar o logo do topo
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2">
-                <p className={labelClass}>Fotos ({images.length})</p>
-                {images.length ? (
-                  <ul className="grid grid-cols-2 gap-2">
-                    {images.map((url) => (
-                      <li key={url}>
-                        <button
-                          type="button"
-                          onClick={() => void swapImage(url)}
-                          className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl border border-line bg-sunken"
-                          title="Trocar foto"
-                        >
-                          <img
-                            src={assetUrl(url)}
-                            alt=""
-                            className="size-full object-cover"
-                          />
-                          <span className="absolute inset-0 grid place-items-center bg-ink/55 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                            Trocar
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="text-sm text-muted">
-                    Este modelo não usa fotos.
-                  </p>
-                )}
-              </div>
-            </div>
-          ) : null}
-
-          {tab === "item" ? (
-            sel ? (
-              <div className="grid grid-cols-1 gap-4">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="font-semibold">
-                    {TAG_LABEL[sel.tag] ?? `<${sel.tag}>`}
-                  </p>
-                  <button
-                    type="button"
-                    className={btnSm}
-                    onClick={selectParent}
-                  >
-                    Bloco de fora
-                  </button>
-                </div>
-                {sel.text ? (
-                  <p className="rounded-lg bg-sunken/60 px-3 py-2 text-sm text-muted">
-                    Escreva direto na página. Esc termina a edição.
-                  </p>
-                ) : null}
-
-                {sel.tag === "img" ? (
-                  <div className="grid grid-cols-1 gap-2">
-                    <img
-                      src={assetUrl(sel.src)}
-                      alt=""
-                      className="max-h-40 w-full rounded-xl border border-line object-cover"
-                    />
-                    <button
-                      type="button"
-                      className={btnPrimary}
-                      onClick={() => void swapImage(sel.src)}
-                    >
-                      Trocar imagem
-                    </button>
-                    <label className="grid grid-cols-1 gap-1">
-                      <span className={labelClass}>
-                        Descrição (acessibilidade e Google)
-                      </span>
-                      <input
-                        className={inputClass}
-                        value={sel.alt}
-                        onChange={(e) => editAttr("alt", e.target.value)}
-                        onBlur={() => commit()}
-                      />
-                    </label>
+                {fonts.length ? (
+                  <div className="grid grid-cols-1 gap-3">
+                    {sectionTitle("Fontes")}
+                    {fonts.map((v) => {
+                      const original = firstFamily(v.value);
+                      const current = firstFamily(overrides[v.name] ?? v.value);
+                      return (
+                        <div key={v.name} className="grid grid-cols-1 gap-1">
+                          <span className="text-xs capitalize text-muted">{prettyVar(v.name)}</span>
+                          <Select ariaLabel={`Fonte ${prettyVar(v.name)}`} value={current} onChange={(f) => setFont(v, f)} options={fontOptions([original, current], { [original]: "original" })} searchable />
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : null}
+                <button type="button" className={btnSm} onClick={() => applyOverrides({})} disabled={!Object.keys(overrides).length}>
+                  Voltar cores e fontes originais
+                </button>
+              </div>
+            ) : null}
 
-                {sel.href || sel.tag === "a" ? (
-                  <label className="grid grid-cols-1 gap-1">
-                    <span className={labelClass}>Link</span>
-                    <input
-                      className={inputClass}
-                      value={sel.href}
-                      onChange={(e) => editAttr("href", e.target.value)}
-                      onBlur={() => commit()}
-                      placeholder="https://…"
-                    />
-                  </label>
-                ) : null}
+            {tab === "dados" ? (
+              <div className="grid grid-cols-1 gap-6">
+                <form
+                  className="grid grid-cols-1 gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const full = waDigits(new FormData(e.currentTarget).get("wa") as string);
+                    if (full.length < 12) return showToast("WhatsApp com DDD, ex.: (54) 99999-0000");
+                    applyReplace(whats || SAMPLE_WHATSAPP, full, "WhatsApp trocado");
+                  }}
+                >
+                  {sectionTitle("WhatsApp do cliente")}
+                  <div className="flex gap-2">
+                    <input id="wa" name="wa" className={inputClass} placeholder="(54) 99999-0000" inputMode="tel" aria-label="WhatsApp do cliente" />
+                    <button type="submit" className={btnSm}>
+                      Aplicar
+                    </button>
+                  </div>
+                  <p className="text-xs text-faint">Troca o número em todos os botões e mensagens. Atual: {whats || "não encontrado"}</p>
+                </form>
 
-                {sel.tag !== "img" ? (
-                  <button
-                    type="button"
-                    className={btn}
-                    onClick={() => void imageIntoSelected()}
-                  >
-                    <Icon
-                      d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5"
-                      className="size-4"
-                    />
-                    Trocar por imagem (logo)
+                <form
+                  className="grid grid-cols-1 gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    applyReplace(find, repl, "Substituído");
+                  }}
+                >
+                  {sectionTitle("Trocar um texto no site inteiro")}
+                  <input className={inputClass} value={find} onChange={(e) => setFind(e.target.value)} placeholder="Procurar (ex.: Navalha & Cia)" aria-label="Localizar" />
+                  <input className={inputClass} value={repl} onChange={(e) => setRepl(e.target.value)} placeholder="Trocar por (ex.: nome do cliente)" aria-label="Substituir por" />
+                  <button type="submit" className={btnSm} disabled={!find}>
+                    Trocar em todo o site
                   </button>
-                ) : null}
+                </form>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    className={btnSm}
-                    onClick={() => moveSelected(-1)}
-                  >
-                    ↑ Subir
-                  </button>
-                  <button
-                    type="button"
-                    className={btnSm}
-                    onClick={() => moveSelected(1)}
-                  >
-                    ↓ Descer
-                  </button>
-                  <button
-                    type="button"
-                    className={btnSm}
-                    onClick={duplicateSelected}
-                  >
-                    Duplicar
+                <div className="grid grid-cols-1 gap-2">
+                  {sectionTitle("Logo")}
+                  <button type="button" className={btnSm} onClick={selectLogo}>
+                    Selecionar o logo do topo
                   </button>
                 </div>
-                <button
-                  type="button"
-                  className={btnDanger}
-                  onClick={removeSelected}
-                >
-                  Remover da página
-                </button>
-                <MotionControls
-                  anim={sel.anim}
-                  delay={sel.delay}
-                  hover={sel.hover}
-                  isSvg={sel.isSvg}
-                  onAttr={setMotionAttr}
-                  onReplay={replayAnim}
-                  onIcon={replaceIcon}
-                  onSelectSection={selectSection}
-                  onSaveBlock={() => void saveSectionAsBlock()}
-                />
+
+                <div className="grid grid-cols-1 gap-2">
+                  {sectionTitle(`Fotos do site (${images.length})`)}
+                  {images.length ? (
+                    <ul className="grid grid-cols-2 gap-2">
+                      {images.map((url) => (
+                        <li key={url}>
+                          <button type="button" onClick={() => void swapImage(url)} className="group relative block aspect-[4/3] w-full overflow-hidden rounded-xl border border-line bg-sunken" title="Trocar foto">
+                            <img src={assetUrl(url)} alt="" className="size-full object-cover" />
+                            <span className="absolute inset-0 grid place-items-center bg-ink/55 text-xs font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                              Trocar
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm text-muted">Este site ainda não tem fotos.</p>
+                  )}
+                </div>
               </div>
-            ) : (
-              <p className="text-sm text-muted">
-                Clique em qualquer texto, imagem ou bloco na prévia (modo
-                Editar) para ver as opções aqui.
-              </p>
-            )
-          ) : null}
+            ) : null}
+          </div>
         </aside>
       </div>
 
@@ -1424,12 +1484,9 @@ export default function Editor({
           onClose={() => setKitSheet(null)}
           onSaved={(k) => {
             setKitSheet(null);
-            setKits((list) => [
-              k,
-              ...(list ?? []).filter((x) => x.id !== k.id),
-            ]);
+            setKits((list) => [k, ...(list ?? []).filter((x) => x.id !== k.id)]);
             setKitId(k.id);
-            setTab("marca");
+            setTab("aparencia");
           }}
         />
       ) : null}

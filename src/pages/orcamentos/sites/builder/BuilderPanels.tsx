@@ -94,8 +94,6 @@ export function MotionControls({
   onAttr,
   onReplay,
   onIcon,
-  onSelectSection,
-  onSaveBlock,
 }: {
   anim: string;
   delay: string;
@@ -104,11 +102,9 @@ export function MotionControls({
   onAttr: (name: "data-anim" | "data-delay" | "data-hover", value: string) => void;
   onReplay: () => void;
   onIcon: (name: string) => void;
-  onSelectSection: () => void;
-  onSaveBlock: () => void;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 border-t border-line pt-4">
+    <div className="grid grid-cols-1 gap-4">
       {isSvg ? (
         <div className="grid grid-cols-1 gap-2">
           <p className={labelClass}>Trocar ícone</p>
@@ -158,17 +154,6 @@ export function MotionControls({
         <Select ariaLabel="Efeito ao passar o mouse" value={hover} onChange={(v) => onAttr("data-hover", v)} options={HOVERS} size="sm" />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btnSm} onClick={onSelectSection}>
-          Selecionar a seção
-        </button>
-        <button type="button" className={btnSm} onClick={onSaveBlock} title="Guarda a seção deste item para inserir em outros sites">
-          Salvar em Meus blocos
-        </button>
-      </div>
-      <p className="text-xs text-faint">
-        Dica: selecione a seção e use Subir/Descer para reordenar, ou Duplicar para repetir.
-      </p>
     </div>
   );
 }

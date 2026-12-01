@@ -60,8 +60,9 @@ export function wireFrame(
     t && typeof (t as Element).closest === "function" ? (t as Element).closest<HTMLElement>(`[${EDIT_ATTR}]`) : null;
   const clearHover = () => d.querySelectorAll("[data-de-hover]").forEach((x) => x.removeAttribute("data-de-hover"));
 
+  const inOverlay = (t: EventTarget | null) => Boolean((t as Element)?.closest?.("#de-ov"));
   d.addEventListener("mouseover", (e) => {
-    if (!opts.editing()) return;
+    if (!opts.editing() || inOverlay(e.target)) return;
     clearHover();
     editable(e.target)?.setAttribute("data-de-hover", "");
   });
@@ -69,15 +70,18 @@ export function wireFrame(
   d.addEventListener(
     "click",
     (e) => {
+      if (inOverlay(e.target)) return; // barra flutuante e alças tratam o próprio clique
       if (!opts.editing()) return guardLink(d, e);
       if ((e.target as Element).closest?.("[contenteditable=true]")) return; // posiciona o cursor no texto em edição
       e.preventDefault();
       e.stopPropagation();
       const el = editable(e.target);
       if (!el) return;
+      // Como no Canva: o 1º clique seleciona; clicar de novo (ou duplo clique) edita o texto
+      const already = el.hasAttribute("data-de-sel");
       markSelected(d, el);
       opts.onSelect(el);
-      if (hasOwnText(el)) {
+      if (hasOwnText(el) && (already || e.detail >= 2)) {
         el.setAttribute("contenteditable", "true");
         el.focus();
       }
