@@ -712,7 +712,7 @@ function Editor({ id, onClose, showToast }: { id: string; onClose: () => void; s
           </div>
           <p className="text-xs text-muted">
             {mode === "edit"
-              ? "Clique num texto para escrever por cima. Clique numa imagem ou bloco para ver as opções no painel "Selecionado"."
+              ? "Clique num texto para escrever por cima. Clique numa imagem ou bloco para ver as opções na aba Selecionado."
               : "Modo navegar: clique e role como o cliente vai ver, com as animações."}
           </p>
           <div className="relative overflow-x-auto rounded-2xl border border-line bg-sunken/50 p-0 sm:p-3">
