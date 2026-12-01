@@ -12,7 +12,9 @@ import { EDIT_ATTR, hasOwnText } from "./templateDoc";
 export const OVERLAY_ID = "de-ov";
 
 export type StyleProps = Record<string, string | null>;
-export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo" | "wide";
+export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo" | "wide" | "copystyle" | "pastestyle";
+export type TextCmd = "font" | "size+" | "size-" | "bold" | "italic" | "underline" | "color" | "link";
+export type DropTarget = { kind: "grid"; grid: string; cell: GridCell } | { kind: "flow"; id: string; where: "before" | "after" };
 
 export type GridCell = { col: number; row: number; colSpan: number; rowSpan: number };
 
@@ -27,7 +29,16 @@ export type OverlayHandlers = {
   editing: () => boolean;
   /** Seleciona o item que começou a ser arrastado sem estar selecionado. */
   onPick: (el: HTMLElement) => void;
+  /** Barra de texto (fonte, tamanho, negrito…). */
+  onText: (cmd: TextCmd, value?: string) => void;
+  fonts: () => string[];
+  palette: () => { label: string; value: string }[];
+  /** Soltou na página algo arrastado do painel (elemento ou upload). */
+  onExternalDrop: (payload: string, target: DropTarget | null, onImageId: string | null) => void;
 };
+
+/** Tipo de dado do arrastar-do-painel (Elementos / Uploads). */
+export const EXTERNAL_DRAG = "application/x-devbossle";
 
 const CSS = `
 #${OVERLAY_ID}{position:fixed;inset:0;pointer-events:none;z-index:2147483000;font:600 12px/1 system-ui,sans-serif}
@@ -51,6 +62,16 @@ const CSS = `
 #${OVERLAY_ID} .ov-cell{position:absolute;border:1px dashed rgba(47,111,237,.55);background:rgba(47,111,237,.04);border-radius:4px}
 #${OVERLAY_ID} .ov-cell.on{background:rgba(47,111,237,.18);border:2px solid #2f6fed}
 #${OVERLAY_ID} .ov-ghost{position:absolute;padding:6px 10px;border-radius:8px;background:#2f6fed;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#${OVERLAY_ID} .ov-multi{position:absolute;border:2px dashed #2f8f6a;border-radius:3px;background:rgba(47,143,106,.06)}
+#${OVERLAY_ID} .ov-guide{position:absolute;border-left:2px dashed #e0457b}
+#${OVERLAY_ID} .ov-bar select{all:unset;height:28px;padding:0 8px;border-radius:7px;background:rgba(255,255,255,.1);color:#fff;font:600 12px/28px system-ui,sans-serif;max-width:130px;cursor:pointer}
+#${OVERLAY_ID} .ov-bar select option{color:#111}
+#${OVERLAY_ID} .ov-bar button.on{background:rgba(168,230,201,.28);color:#a8e6c9}
+#${OVERLAY_ID} .ov-size{min-width:30px;text-align:center;color:#cfe9dc}
+#${OVERLAY_ID} .ov-pop{position:absolute;display:grid;grid-template-columns:repeat(6,22px);gap:5px;padding:8px;border-radius:10px;background:#16241e;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#${OVERLAY_ID} .ov-pop button{all:unset;width:22px;height:22px;border-radius:6px;border:1px solid rgba(255,255,255,.3);cursor:pointer}
+#${OVERLAY_ID} .ov-pop input{grid-column:span 6;width:100%;height:26px;border:0;padding:0;background:none;cursor:pointer}
+#${OVERLAY_ID} .ov-lock{padding:0 6px;color:#ffd27a}
 [data-de-dragging]{opacity:.35!important;outline:2px dashed #2f6fed!important}
 `;
 
@@ -171,6 +192,8 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     b.textContent = text;
     b.title = title;
     if (run) b.addEventListener("click", (e) => (e.preventDefault(), e.stopPropagation(), run()));
+    // Não tira o foco do texto em edição (negrito/itálico agem só no trecho marcado)
+    b.addEventListener("mousedown", (e) => e.preventDefault());
     return b;
   };
   const grip = btn("ov-grip", "⠿", "Arraste para mover");
@@ -178,6 +201,65 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   const label = d.createElement("span");
   label.className = "ov-label";
   const sep = () => Object.assign(d.createElement("span"), { className: "ov-sep" });
+
+  // ---------- Barra de texto (só para textos) ----------
+  const textGroup = d.createElement("span");
+  textGroup.style.display = "contents";
+  const fontSel = d.createElement("select");
+  fontSel.title = "Fonte";
+  fontSel.addEventListener("change", () => h.onText("font", fontSel.value));
+  fontSel.addEventListener("pointerdown", (e) => e.stopPropagation());
+  const sizeLbl = Object.assign(d.createElement("span"), { className: "ov-size" });
+  const boldB = btn("", "B", "Negrito (Ctrl+B)", () => h.onText("bold"));
+  boldB.style.fontWeight = "900";
+  const italB = btn("", "I", "Itálico (Ctrl+I)", () => h.onText("italic"));
+  italB.style.fontStyle = "italic";
+  const undB = btn("", "U", "Sublinhado (Ctrl+U)", () => h.onText("underline"));
+  undB.style.textDecoration = "underline";
+  const pop = d.createElement("div");
+  pop.className = "ov-pop";
+  pop.style.display = "none";
+  const colorB = btn("", "A", "Cor do texto", () => {
+    if (pop.style.display !== "none") return void (pop.style.display = "none");
+    pop.replaceChildren();
+    for (const c of h.palette()) {
+      const sw = btn("", "", c.label, () => {
+        h.onText("color", c.value);
+        pop.style.display = "none";
+      });
+      sw.style.background = c.value;
+      pop.appendChild(sw);
+    }
+    const custom = d.createElement("input");
+    custom.type = "color";
+    custom.title = "Outra cor";
+    custom.addEventListener("change", () => {
+      h.onText("color", custom.value);
+      pop.style.display = "none";
+    });
+    pop.appendChild(custom);
+    const r = colorB.getBoundingClientRect();
+    pop.style.display = "grid";
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    const top = r.bottom + 6 + ph > w.innerHeight ? r.top - ph - 6 : r.bottom + 6;
+    Object.assign(pop.style, { left: `${Math.max(4, Math.min(r.left, w.innerWidth - pw - 8))}px`, top: `${Math.max(4, top)}px` });
+  });
+  colorB.style.textDecoration = "underline 3px";
+  textGroup.append(
+    sep(),
+    fontSel,
+    btn("", "−", "Diminuir letra", () => h.onText("size-")),
+    sizeLbl,
+    btn("", "+", "Aumentar letra", () => h.onText("size+")),
+    boldB,
+    italB,
+    undB,
+    colorB,
+    btn("", "🔗", "Link", () => h.onText("link")),
+  );
+  const lockTag = Object.assign(d.createElement("span"), { className: "ov-lock", textContent: "🔒", title: "Bloqueado: destrave na aba Camadas" });
+
   bar.append(
     grip,
     label,
@@ -188,12 +270,17 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     btn("", ICON.parent, "Selecionar o bloco de fora", () => h.onAction("parent")),
     wideBtn,
     btn("", ICON.del, "Apagar (Delete)", () => h.onAction("del")),
+    lockTag,
+    textGroup,
     sep(),
     btn("", ICON.more, "Mais opções no painel", () => h.onAction("more")),
   );
-  root.append(gridLayer, box, ...handles, bar, badge, drop, ghost);
+  const multiLayer = d.createElement("div");
+  const guide = Object.assign(d.createElement("div"), { className: "ov-guide" });
+  root.append(gridLayer, multiLayer, box, ...handles, bar, badge, drop, ghost, guide, pop);
   d.body.appendChild(root);
-  for (const el of [badge, drop, ghost]) el.style.display = "none";
+  for (const el of [badge, drop, ghost, guide]) el.style.display = "none";
+  let extras: HTMLElement[] = [];
 
   let target: HTMLElement | null = null;
   let shownGrid: Element | null = null;
@@ -234,6 +321,15 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     const top = r.top - 40 >= 4 ? r.top - 40 : Math.min(r.bottom + 8, w.innerHeight - 40);
     Object.assign(bar.style, { left: `${Math.max(4, Math.min(r.left, w.innerWidth - bw - 4))}px`, top: `${top}px` });
     if (!busy) drawGrid(gridOf(target));
+    multiLayer.replaceChildren(
+      ...extras.filter((x) => x.isConnected).map((x) => {
+        const rr = x.getBoundingClientRect();
+        const m = d.createElement("div");
+        m.className = "ov-multi";
+        Object.assign(m.style, { left: `${rr.left - 2}px`, top: `${rr.top - 2}px`, width: `${rr.width + 4}px`, height: `${rr.height + 4}px` });
+        return m;
+      }),
+    );
   };
   const schedule = () => {
     if (!raf) raf = w.requestAnimationFrame(place);
@@ -259,10 +355,35 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     handles[3].style.display = inGrid ? "" : "none";
     handles[4].style.display = inGrid ? "" : "none";
     wideBtn.style.display = inGrid ? "" : "none";
+    const locked = Boolean(el.closest("[data-de-lock]"));
+    lockTag.style.display = locked ? "" : "none";
+    handles.forEach((x) => locked && (x.style.display = "none"));
+    grip.style.display = locked ? "none" : "";
+    // Barra de texto: fonte, tamanho e estilo atuais
+    const textual = hasOwnText(el) && !el.querySelector("img,svg");
+    textGroup.style.display = textual && !locked ? "contents" : "none";
+    pop.style.display = "none";
+    if (textual) {
+      const cs = w.getComputedStyle(el);
+      const fam = cs.fontFamily.split(",")[0].replace(/["']/g, "").trim();
+      const list = [...new Set([fam, ...h.fonts()])].filter(Boolean);
+      fontSel.replaceChildren(...list.map((f) => Object.assign(d.createElement("option"), { value: f, textContent: f, selected: f === fam })));
+      sizeLbl.textContent = String(Math.round(parseFloat(cs.fontSize)));
+      boldB.classList.toggle("on", parseInt(cs.fontWeight, 10) >= 600);
+      italB.classList.toggle("on", cs.fontStyle === "italic");
+      undB.classList.toggle("on", cs.textDecorationLine.includes("underline"));
+    }
     loop();
+  }
+  function setExtras(list: HTMLElement[]) {
+    extras = list;
+    schedule();
   }
   function hide() {
     target = null;
+    extras = [];
+    multiLayer.replaceChildren();
+    pop.style.display = "none";
     drawGrid(null);
     w.clearInterval(timer);
     root.style.display = "none";
@@ -282,7 +403,82 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     true,
   );
 
+  /**
+   * Onde algo cai no ponto (x, y): célula de grade ou antes/depois de um item.
+   * Desenha a linha azul ou a célula destacada. `dragged` = item sendo movido
+   * (null quando vem do painel).
+   */
+  const dropAt = (x: number, y: number, dragged: HTMLElement | null, own: GridCell): DropTarget | null => {
+    const hit = d.elementFromPoint(x, y);
+    const inside = (el: Element | null) => Boolean(dragged && el && (el === dragged || dragged.contains(el)));
+    let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+    while (cand && inside(cand)) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+    // Nunca soltar no meio de um texto (link, negrito, itálico…): sobe até um bloco de verdade
+    while (cand && w.getComputedStyle(cand).display === "inline") cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+    // Dentro de uma grade, soltar vai para uma célula (mesmo sobre o conteúdo de um cartão)
+    const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
+    if (grid && !inside(grid)) {
+      const { cols, rows } = gridTracks(grid, w);
+      const colSpan = Math.min(own.colSpan, cols.length);
+      const col = Math.min(indexAt(cols, x) + 1, cols.length - colSpan + 1);
+      const row = indexAt(rows, y) + 1;
+      const cell = { col, row, colSpan, rowSpan: own.rowSpan };
+      drop.style.display = "none";
+      drawGrid(grid, cell);
+      return { kind: "grid", grid: grid.getAttribute(EDIT_ATTR) ?? "", cell };
+    }
+    if (shownGrid) drawGrid(null);
+    if (!cand || (dragged && cand.contains(dragged))) {
+      drop.style.display = "none";
+      return null;
+    }
+    const r = cand.getBoundingClientRect();
+    const row = rowLayout(cand.parentElement, w);
+    const after = row ? x > r.left + r.width / 2 : y > r.top + r.height / 2;
+    Object.assign(
+      drop.style,
+      row
+        ? { left: `${(after ? r.right : r.left) - 2}px`, top: `${r.top}px`, width: "4px", height: `${r.height}px` }
+        : { left: `${r.left}px`, top: `${(after ? r.bottom : r.top) - 2}px`, width: `${r.width}px`, height: "4px" },
+    );
+    drop.style.display = "block";
+    return { kind: "flow", id: cand.getAttribute(EDIT_ATTR) ?? "", where: after ? "after" : "before" };
+  };
+
+  // Arrastar do painel (Elementos / Uploads) para dentro da página
+  let extTimer = 0;
+  d.addEventListener("dragover", (e) => {
+    if (!e.dataTransfer?.types.includes(EXTERNAL_DRAG) || !h.editing()) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    root.style.display = "block";
+    w.clearInterval(extTimer);
+    const edge = e.clientY < 50 ? -14 : e.clientY > w.innerHeight - 50 ? 14 : 0;
+    if (edge) extTimer = w.setInterval(() => w.scrollBy(0, edge), 16);
+    dropAt(e.clientX, e.clientY, null, { col: 1, row: 1, colSpan: 1, rowSpan: 1 });
+  });
+  const endExternal = () => {
+    w.clearInterval(extTimer);
+    drop.style.display = "none";
+    drawGrid(null);
+    if (!target) root.style.display = "none";
+  };
+  d.addEventListener("dragleave", (e) => {
+    if (!e.relatedTarget) endExternal();
+  });
+  d.addEventListener("drop", (e) => {
+    const payload = e.dataTransfer?.getData(EXTERNAL_DRAG);
+    if (!payload) return;
+    e.preventDefault();
+    const t = dropAt(e.clientX, e.clientY, null, { col: 1, row: 1, colSpan: 1, rowSpan: 1 });
+    const hit = d.elementFromPoint(e.clientX, e.clientY);
+    const img = hit?.tagName === "IMG" ? hit : (hit?.closest?.("[data-de]")?.querySelector(":scope > img") ?? null);
+    endExternal();
+    h.onExternalDrop(payload, t, img?.getAttribute(EDIT_ATTR) ?? null);
+  });
+
   const beginDrag = (dragged: HTMLElement) => {
+    if (dragged.closest("[data-de-lock]")) return;
     busy = true;
     d.getSelection()?.removeAllRanges();
     d.documentElement.style.setProperty("user-select", "none");
@@ -305,46 +501,10 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       const edge = e.clientY < 50 ? -14 : e.clientY > w.innerHeight - 50 ? 14 : 0;
       if (edge) scrollTimer = w.setInterval(() => w.scrollBy(0, edge), 16);
 
-      const hit = d.elementFromPoint(e.clientX, e.clientY);
-      let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
-      while (cand && (cand === dragged || dragged.contains(cand))) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
-      // Nunca soltar no meio de um texto (link, negrito, itálico…): sobe até um bloco de verdade
-      while (cand && w.getComputedStyle(cand).display === "inline") cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
-      // Grade: sobre a própria grade ou sobre um item direto dela → solta numa célula
-      // Dentro de uma grade, soltar sempre vai para uma célula (mesmo sobre o conteúdo de um cartão)
-      const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
-      if (grid && !dragged.contains(grid) && grid !== dragged) {
-        const { cols, rows } = gridTracks(grid, w);
-        const colSpan = Math.min(own.colSpan, cols.length);
-        const col = Math.min(indexAt(cols, e.clientX) + 1, cols.length - colSpan + 1);
-        const row = indexAt(rows, e.clientY) + 1;
-        const cell = { col, row, colSpan, rowSpan: own.rowSpan };
-        gridDrop = { grid: grid.getAttribute(EDIT_ATTR) ?? "", cell };
-        drop_ = null;
-        drop.style.display = "none";
-        drawGrid(grid, cell);
-        ghost.textContent = `${h.label(dragged)} → coluna ${col}, linha ${row}`;
-        return;
-      }
-      gridDrop = null;
-      if (shownGrid) drawGrid(null);
-      ghost.textContent = `Movendo: ${h.label(dragged)}`;
-      if (!cand || cand.contains(dragged)) {
-        drop_ = null;
-        drop.style.display = "none";
-        return;
-      }
-      const r = cand.getBoundingClientRect();
-      const row = rowLayout(cand.parentElement, w);
-      const after = row ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
-      drop_ = { id: cand.getAttribute(EDIT_ATTR) ?? "", where: after ? "after" : "before" };
-      Object.assign(
-        drop.style,
-        row
-          ? { left: `${(after ? r.right : r.left) - 2}px`, top: `${r.top}px`, width: "4px", height: `${r.height}px` }
-          : { left: `${r.left}px`, top: `${(after ? r.bottom : r.top) - 2}px`, width: `${r.width}px`, height: "4px" },
-      );
-      drop.style.display = "block";
+      const t = dropAt(e.clientX, e.clientY, dragged, own);
+      gridDrop = t?.kind === "grid" ? { grid: t.grid, cell: t.cell } : null;
+      drop_ = t?.kind === "flow" ? { id: t.id, where: t.where } : null;
+      ghost.textContent = t?.kind === "grid" ? `${h.label(dragged)} → coluna ${t.cell.col}, linha ${t.cell.row}` : `Movendo: ${h.label(dragged)}`;
     };
     const up = () => {
       w.clearInterval(scrollTimer);
@@ -417,7 +577,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   // ---------- Alças de tamanho ----------
   handles.forEach((hd) =>
     hd.addEventListener("pointerdown", (ev) => {
-      if (!target) return;
+      if (!target || target.closest("[data-de-lock]")) return;
       ev.preventDefault();
       ev.stopPropagation();
       hd.setPointerCapture(ev.pointerId);
@@ -476,10 +636,19 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
           return;
         }
         const setW = () => {
-          const pct = Math.round((Math.max(24, Math.min(parentW, r0.width + dx)) / parentW) * 100);
-          props.width = `${pct}%`;
+          let pct = Math.round((Math.max(24, Math.min(parentW, r0.width + dx)) / parentW) * 100);
+          // Guias: encaixa em ¼, ⅓, ½, ⅔, ¾ e inteira quando chega perto
+          const stops: [number, string][] = [[25, "¼"], [33.33, "⅓"], [50, "½"], [66.67, "⅔"], [75, "¾"], [100, "inteira"]];
+          const near = stops.find(([v]) => Math.abs(pct - v) <= 2);
+          if (near) pct = near[0];
+          props.width = `${+pct.toFixed(2)}%`;
           props["max-width"] = "100%";
-          info = `${pct}% da largura`;
+          info = near ? `${near[1]} da largura · encaixado` : `${pct}% da largura`;
+          if (parent && near) {
+            const pr = parent.getBoundingClientRect();
+            const x = pr.left + parseFloat(pcs!.paddingLeft) + (parentW * pct) / 100;
+            Object.assign(guide.style, { display: "block", left: `${x}px`, top: `${pr.top}px`, height: `${pr.height}px` });
+          } else guide.style.display = "none";
         };
         if (kind === "e") setW();
         else if (kind === "s") {
@@ -512,6 +681,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
         hd.removeEventListener("pointerup", up);
         hd.removeEventListener("pointercancel", up);
         badge.style.display = "none";
+        guide.style.display = "none";
         bar.style.display = "";
         busy = false;
         const id = el.getAttribute(EDIT_ATTR);
@@ -537,6 +707,12 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       h.onAction("del");
+    } else if (mod && e.altKey && e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      h.onAction("copystyle");
+    } else if (mod && e.altKey && e.key.toLowerCase() === "v") {
+      e.preventDefault();
+      h.onAction("pastestyle");
     } else if (mod && e.key.toLowerCase() === "d") {
       e.preventDefault();
       h.onAction("dup");
@@ -546,7 +722,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   });
 
   hide();
-  return { show, hide, refresh: schedule, current: () => target };
+  return { show, hide, setExtras, refresh: schedule, current: () => target };
 }
 
 export type Overlay = ReturnType<typeof createOverlay>;
