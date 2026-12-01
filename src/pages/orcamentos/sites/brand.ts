@@ -176,6 +176,14 @@ export function kitOverrides(doc: Document, vars: CssVar[], kit: Partial<KitColo
   const brand = [kit.primary, kit.secondary, kit.accent].filter(Boolean).map((c) => rgbOf(c!));
   if (!brand.length) brand.push(mix(text, bg, 0.2));
 
+  // Variáveis do construtor (--b-bg, --b-primary…): papel pelo nome, sem adivinhar
+  const ROLE_OF: Record<string, RGB> = { "--b-bg": bg, "--b-surface": surface, "--b-text": text, "--b-muted": muted };
+  brand.forEach((c, i) => (ROLE_OF[["--b-primary", "--b-secondary", "--b-accent"][i]] = c));
+  if (!ROLE_OF["--b-secondary"]) ROLE_OF["--b-secondary"] = brand[0];
+  if (!ROLE_OF["--b-accent"]) ROLE_OF["--b-accent"] = ROLE_OF["--b-secondary"];
+  ROLE_OF["--b-on-primary"] = rgbOf(inkOn(toHex(ROLE_OF["--b-primary"] ?? brand[0])));
+  ROLE_OF["--b-line"] = mix(bg, text, 0.14);
+
   const oBg = bgVar?.parsed?.rgb ?? [255, 255, 255];
   const oFg = fgVar?.parsed?.rgb ?? [0, 0, 0];
   const lBg = luminance(oBg as RGB);
@@ -185,7 +193,8 @@ export function kitOverrides(doc: Document, vars: CssVar[], kit: Partial<KitColo
   for (const v of colors) {
     const { rgb, alpha } = v.parsed!;
     let next: RGB;
-    if (v === bgVar) next = bg;
+    if (ROLE_OF[v.name]) next = ROLE_OF[v.name];
+    else if (v === bgVar) next = bg;
     else if (v === fgVar) next = text;
     else if (chroma.includes(v)) next = brand[Math.min(chroma.indexOf(v), brand.length - 1)];
     else if (/^--on[-_]|[-_]ink$|contrast/.test(v.name) && saturation(rgb) < 0.35) {
