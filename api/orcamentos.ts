@@ -36,6 +36,8 @@ const loaders: Record<string, () => Promise<{ default: RouteHandler }>> = {
   "prospects/followup": () => import("./_handlers/prospects/followup.js"),
   "prospects/bot-tokens": () => import("./_handlers/prospects/botTokens.js"),
   "prospects/rules": () => import("./_handlers/prospects/rules.js"),
+  "sites/kits": () => import("./_handlers/sites/kits.js"),
+  "sites/analyze": () => import("./_handlers/sites/analyze.js"),
   // Rotas dos bots (Authorization: Bearer dbb_…)
   "bot/leads": () => import("./_handlers/bot/leads.js"),
   "bot/queue": () => import("./_handlers/bot/queue.js"),
