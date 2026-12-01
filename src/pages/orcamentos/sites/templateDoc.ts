@@ -222,9 +222,13 @@ const EDITOR_CSS = `
 /** HTML da prévia: o fonte com <base> para achar as imagens e o estilo de seleção. */
 export function previewHtml(doc: Document): string {
   const clone = doc.cloneNode(true) as Document;
-  const base = clone.createElement("base");
-  base.href = new URL(TEMPLATE_BASE, window.location.origin).href;
-  clone.head.prepend(base);
+  // Sem <base>: com ela, um link "#secao" apontaria para /modelos-demo/#secao e a
+  // prévia sairia do modelo (abrindo o próprio painel dentro dela). As imagens
+  // relativas ganham o endereço completo.
+  const root = new URL(TEMPLATE_BASE, window.location.origin);
+  for (const { url } of readImages(clone)) {
+    if (!/^(data:|https?:|\/\/|blob:)/i.test(url)) replaceUrl(clone, url, new URL(url, root).href);
+  }
   const st = clone.createElement("style");
   st.id = EDITOR_STYLE_ID;
   st.textContent = EDITOR_CSS;
