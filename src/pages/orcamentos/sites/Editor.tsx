@@ -44,6 +44,7 @@ import { BlocksPanel, MotionControls } from "./builder/BuilderPanels";
 import { createOverlay, placement, type GridCell, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
 import StructurePanel from "./panels/StructurePanel";
 import GridControls from "./panels/GridControls";
+import ItemColors, { type ItemColorValues } from "./panels/ItemColors";
 import { readOutline, type OutlineItem } from "./panels/outline";
 import QuickMenu from "../ui/QuickMenu";
 import { ensureBuilderKit, refreshBuilderKit } from "./builder/kit";
@@ -91,6 +92,8 @@ type Sel = {
   height: number;
   align: string;
   textual: boolean;
+  /** Cores e cantos próprios do item (estilo no próprio elemento). */
+  colors: ItemColorValues;
   /** Seção (filha do body) que contém o item, para a Estrutura. */
   topId: string;
   /** É uma grade (data-grid)? Colunas, altura mínima da linha e espaço. */
@@ -149,8 +152,21 @@ const toHex = (v: string) => {
     ? `#${m[1].replace(/./g, (c) => c + c)}`
     : `#${m[1]}`;
 };
-const prettyVar = (name: string) =>
-  name.replace(/^--/, "").replace(/[-_]/g, " ");
+/** Nomes das cores/fontes do construtor em português; as dos modelos ficam como estão. */
+const VAR_NAMES: Record<string, string> = {
+  "--b-bg": "Fundo",
+  "--b-surface": "Cartões",
+  "--b-text": "Texto",
+  "--b-muted": "Texto secundário",
+  "--b-primary": "Principal",
+  "--b-on-primary": "Texto sobre a principal",
+  "--b-secondary": "Secundária",
+  "--b-accent": "Destaque",
+  "--b-line": "Linhas e bordas",
+  "--b-display": "Títulos",
+  "--b-body": "Textos",
+};
+const prettyVar = (name: string) => VAR_NAMES[name] ?? name.replace(/^--/, "").replace(/[-_]/g, " ");
 const assetUrl = (u: string) =>
   u.startsWith("data:")
     ? u
@@ -427,6 +443,14 @@ export default function Editor({
         height: Math.round(el.getBoundingClientRect().height),
         align: el.style.textAlign || (el.style.marginLeft === "auto" && el.style.marginRight === "auto" ? "center" : el.style.marginLeft === "auto" ? "right" : ""),
         textual: hasOwnText(el) && !el.querySelector("img,svg"),
+        colors: {
+          color: el.style.color,
+          background: el.style.backgroundColor,
+          border: el.style.borderColor,
+          radius: el.style.borderRadius ? parseInt(el.style.borderRadius, 10) : null,
+          shownColor: cs?.color ?? "",
+          shownBackground: cs && cs.backgroundColor !== "rgba(0, 0, 0, 0)" ? cs.backgroundColor : "#ffffff",
+        },
         grid: el.hasAttribute("data-grid")
           ? {
               cols: parseInt(el.style.getPropertyValue("--cols"), 10) || 3,
@@ -719,6 +743,33 @@ export default function Editor({
         "margin-right": align === "right" ? "0" : "auto",
         "text-align": null,
       });
+  };
+
+  // Cores do item: aparece na hora na prévia; grava (e entra no histórico) logo depois de parar
+  const colorTimer = useRef<number | undefined>(undefined);
+  const liveStyle = (prop: string, value: string) => {
+    const el = sel && frameDoc() ? byId(frameDoc()!, sel.id) : null;
+    el?.style.setProperty(prop, value);
+  };
+  const setItemStyle = (props: StyleProps) => {
+    const doc = srcRef.current;
+    if (!sel || !doc) return;
+    for (const d of [doc, frameDoc()]) {
+      const el = d ? byId(d, sel.id) : null;
+      if (!el) continue;
+      for (const [k, v] of Object.entries(props)) {
+        if (v) el.style.setProperty(k, v);
+        else el.style.removeProperty(k);
+      }
+      if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+    }
+    const id = sel.id;
+    window.clearTimeout(colorTimer.current);
+    colorTimer.current = window.setTimeout(() => {
+      commit();
+      const el = frameDoc() ? byId(frameDoc()!, id) : null;
+      if (el) select(el, "keep");
+    }, 350);
   };
 
   const resetSize = () => sel && applyStyle(sel.id, Object.fromEntries(SIZE_PROPS.map((k) => [k, null])));
@@ -1335,6 +1386,19 @@ export default function Editor({
                       <GridControls grid={sel.grid} inGrid={sel.inGrid} parentCols={sel.parentCols} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
                     </div>
                   ) : null}
+
+                  {/* Cores do item */}
+                  <div className="grid grid-cols-1 gap-2">
+                    {sectionTitle("Cores do item")}
+                    <ItemColors
+                      key={sel.id}
+                      values={sel.colors}
+                      isImage={sel.tag === "img"}
+                      palette={colors.map((v) => ({ name: v.name, label: prettyVar(v.name), value: overrides[v.name] ?? v.value }))}
+                      onLive={liveStyle}
+                      onSet={setItemStyle}
+                    />
+                  </div>
 
                   {/* Tamanho e posição */}
                   <div className="grid grid-cols-1 gap-3">
