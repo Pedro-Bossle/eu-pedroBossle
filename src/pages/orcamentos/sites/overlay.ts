@@ -12,7 +12,7 @@ import { EDIT_ATTR, hasOwnText } from "./templateDoc";
 export const OVERLAY_ID = "de-ov";
 
 export type StyleProps = Record<string, string | null>;
-export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo";
+export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo" | "wide";
 
 export type GridCell = { col: number; row: number; colSpan: number; rowSpan: number };
 
@@ -43,6 +43,8 @@ const CSS = `
 #${OVERLAY_ID} .ov-h[data-h=e]{cursor:ew-resize;height:26px;margin-top:-13px;width:10px;margin-left:-5px}
 #${OVERLAY_ID} .ov-h[data-h=s]{cursor:ns-resize;width:26px;margin-left:-13px;height:10px;margin-top:-5px}
 #${OVERLAY_ID} .ov-h[data-h=se]{cursor:nwse-resize}
+#${OVERLAY_ID} .ov-h[data-h=w]{cursor:ew-resize;height:26px;margin-top:-13px;width:10px;margin-left:-5px}
+#${OVERLAY_ID} .ov-h[data-h=n]{cursor:ns-resize;width:26px;margin-left:-13px;height:10px;margin-top:-5px}
 #${OVERLAY_ID} .ov-badge{position:absolute;padding:4px 8px;border-radius:6px;background:#2f8f6a;color:#fff;white-space:nowrap}
 #${OVERLAY_ID} .ov-drop{position:absolute;background:#2f6fed;border-radius:3px;box-shadow:0 0 0 3px rgba(47,111,237,.25)}
 #${OVERLAY_ID} .ov-grid{position:absolute;inset:0}
@@ -153,11 +155,12 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   ghost.className = "ov-ghost";
   const gridLayer = d.createElement("div");
   gridLayer.className = "ov-grid";
-  const handles = (["e", "s", "se"] as const).map((k) => {
+  const handles = (["e", "s", "se", "w", "n"] as const).map((k) => {
     const el = d.createElement("div");
     el.className = "ov-h";
     el.dataset.h = k;
-    el.title = k === "e" ? "Arraste para mudar a largura" : k === "s" ? "Arraste para mudar a altura" : "Arraste para mudar o tamanho";
+    el.title =
+      k === "w" ? "Arraste para ocupar casas à esquerda" : k === "n" ? "Arraste para ocupar casas acima" : k === "e" ? "Arraste para mudar a largura" : k === "s" ? "Arraste para mudar a altura" : "Arraste para mudar o tamanho";
     return el;
   });
 
@@ -171,6 +174,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     return b;
   };
   const grip = btn("ov-grip", "⠿", "Arraste para mover");
+  const wideBtn = btn("", "↔", "Ocupar a linha inteira da grade (de novo: volta a 1 casa)", () => h.onAction("wide"));
   const label = d.createElement("span");
   label.className = "ov-label";
   const sep = () => Object.assign(d.createElement("span"), { className: "ov-sep" });
@@ -182,6 +186,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     btn("", ICON.down, "Descer (depois do próximo)", () => h.onAction("down")),
     btn("", ICON.dup, "Duplicar (Ctrl+D)", () => h.onAction("dup")),
     btn("", ICON.parent, "Selecionar o bloco de fora", () => h.onAction("parent")),
+    wideBtn,
     btn("", ICON.del, "Apagar (Delete)", () => h.onAction("del")),
     sep(),
     btn("", ICON.more, "Mais opções no painel", () => h.onAction("more")),
@@ -219,7 +224,9 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     if (!target || !target.isConnected) return hide();
     const r = target.getBoundingClientRect();
     Object.assign(box.style, { left: `${r.left - 2}px`, top: `${r.top - 2}px`, width: `${r.width + 4}px`, height: `${r.height + 4}px` });
-    const [e, s, se] = handles;
+    const [e, s, se, wh, nh] = handles;
+    Object.assign(wh.style, { left: `${r.left}px`, top: `${r.top + r.height / 2}px` });
+    Object.assign(nh.style, { left: `${r.left + r.width / 2}px`, top: `${r.top}px` });
     Object.assign(e.style, { left: `${r.right}px`, top: `${r.top + r.height / 2}px` });
     Object.assign(s.style, { left: `${r.left + r.width / 2}px`, top: `${r.bottom}px` });
     Object.assign(se.style, { left: `${r.right}px`, top: `${r.bottom}px` });
@@ -246,7 +253,12 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     label.textContent = h.label(el);
     root.style.display = "block";
     const isText = hasOwnText(el) && !el.querySelector("img,svg,section,div");
-    handles[1].style.display = isText ? "none" : "";
+    const inGrid = Boolean(el.parentElement?.hasAttribute("data-grid"));
+    // Dentro de grade: alças nos quatro lados (cresce para casas vizinhas); fora, só direita/baixo
+    handles[1].style.display = isText && !inGrid ? "none" : "";
+    handles[3].style.display = inGrid ? "" : "none";
+    handles[4].style.display = inGrid ? "" : "none";
+    wideBtn.style.display = inGrid ? "" : "none";
     loop();
   }
   function hide() {
@@ -411,7 +423,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       hd.setPointerCapture(ev.pointerId);
       busy = true;
       const el = target;
-      const kind = hd.dataset.h as "e" | "s" | "se";
+      const kind = hd.dataset.h as "e" | "s" | "se" | "w" | "n";
       const r0 = el.getBoundingClientRect();
       const parent = el.parentElement;
       const pcs = parent ? w.getComputedStyle(parent) : null;
@@ -428,6 +440,8 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       const tracks = inGrid ? gridTracks(parent!, w) : null;
       const startCol = tracks ? indexAt(tracks.cols, r0.left + 2) + 1 : 1;
       const startRow = tracks ? indexAt(tracks.rows, r0.top + 2) + 1 : 1;
+      const endCol = tracks ? indexAt(tracks.cols, r0.right - 2) + 1 : 1;
+      const endRow = tracks ? indexAt(tracks.rows, r0.bottom - 2) + 1 : 1;
 
       const move = (e: PointerEvent) => {
         const dx = e.clientX - x0;
@@ -436,17 +450,26 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
         let info = "";
         // Dentro de uma grade: as alças encaixam nas colunas e linhas
         if (tracks) {
-          const p0 = placement(el);
-          let cs = p0.colSpan;
-          let rs = p0.rowSpan;
-          if (kind !== "s") cs = Math.max(1, indexAt(tracks.cols, r0.right + dx) + 2 - startCol);
-          if (kind !== "e") rs = Math.max(1, indexAt(tracks.rows, r0.bottom + dy) + 2 - startRow);
-          cs = Math.min(cs, tracks.cols.length - startCol + 1);
-          props["grid-column"] = `${startCol} / span ${cs}`;
-          props["grid-row"] = `${startRow} / span ${rs}`;
+          let col = startCol;
+          let row = startRow;
+          let cs = endCol - startCol + 1;
+          let rs = endRow - startRow + 1;
+          if (kind === "e" || kind === "se") cs = Math.max(1, indexAt(tracks.cols, r0.right + dx) + 2 - startCol);
+          if (kind === "s" || kind === "se") rs = Math.max(1, indexAt(tracks.rows, r0.bottom + dy) + 2 - startRow);
+          if (kind === "w") {
+            col = Math.max(1, Math.min(endCol, indexAt(tracks.cols, r0.left + dx) + 1));
+            cs = endCol - col + 1;
+          }
+          if (kind === "n") {
+            row = Math.max(1, Math.min(endRow, indexAt(tracks.rows, r0.top + dy) + 1));
+            rs = endRow - row + 1;
+          }
+          cs = Math.min(cs, tracks.cols.length - col + 1);
+          props["grid-column"] = `${col} / span ${cs}`;
+          props["grid-row"] = `${row} / span ${rs}`;
           el.style.setProperty("grid-column", props["grid-column"]);
           el.style.setProperty("grid-row", props["grid-row"]);
-          drawGrid(parent, { col: startCol, row: startRow, colSpan: cs, rowSpan: rs });
+          drawGrid(parent, { col, row, colSpan: cs, rowSpan: rs });
           badge.textContent = `${cs} coluna${cs > 1 ? "s" : ""} × ${rs} linha${rs > 1 ? "s" : ""}`;
           Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
           place();
