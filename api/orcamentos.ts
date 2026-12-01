@@ -55,6 +55,7 @@ const loaders: Record<string, () => Promise<{ default: RouteHandler }>> = {
   "instagram/sync": () => import("./_handlers/instagram/sync.js"),
   "instagram/posts": () => import("./_handlers/instagram/posts.js"),
   "instagram/media": () => import("./_handlers/instagram/media.js"),
+  "instagram/thumb": () => import("./_handlers/instagram/thumb.js"),
   "instagram/comments": () => import("./_handlers/instagram/comments.js"),
   "instagram/upload": () => import("./_handlers/instagram/upload.js"),
   "instagram/webhook": () => import("./_handlers/instagram/webhookInfo.js"),
