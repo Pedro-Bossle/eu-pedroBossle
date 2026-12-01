@@ -480,6 +480,8 @@ export default function Editor({
       onGridDrop: (a, g, cell) => actionsRef.current.gridDrop(a, g, cell),
       onResize: (id, p) => actionsRef.current.resize(id, p),
       label: (el) => TAG_LABEL[el.tagName.toLowerCase()] ?? el.tagName.toLowerCase(),
+      editing: () => modeRef.current === "edit",
+      onPick: (el) => select(el, "keep"),
     });
     // Seção recém-inserida: rola até ela e seleciona
     if (pendingSel.current) {
@@ -1141,7 +1143,7 @@ export default function Editor({
                 <p className="mb-2 font-semibold text-ink">Como usar</p>
                 <ul className="grid gap-1.5">
                   <li><b className="text-ink">Clique</b> seleciona; <b className="text-ink">clique de novo</b> no texto para escrever.</li>
-                  <li><b className="text-ink">⠿</b> arrasta o item; a linha azul mostra onde ele cai.</li>
+                  <li><b className="text-ink">Aperte e arraste</b> qualquer item para mover (sem selecionar, move o bloco inteiro); a linha azul mostra onde ele cai.</li>
                   <li><b className="text-ink">Bordas</b> redimensionam; o canto do texto muda a letra.</li>
                   <li><b className="text-ink">Grade</b>: selecione um bloco → Item → Transformar em grade.</li>
                   <li>Delete apaga · Ctrl+D duplica · Ctrl+Z desfaz · Esc solta.</li>
