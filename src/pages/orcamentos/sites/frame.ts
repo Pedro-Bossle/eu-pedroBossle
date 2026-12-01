@@ -51,7 +51,8 @@ export function wireFrame(
   d: Document,
   opts: {
     editing: () => boolean;
-    onSelect: (el: HTMLElement) => void;
+    /** add = Shift+clique: junta à seleção em vez de trocar. */
+    onSelect: (el: HTMLElement, add?: boolean) => void;
     onInput: (el: HTMLElement) => void;
     onCommit: (el: HTMLElement) => void;
   },
@@ -78,6 +79,7 @@ export function wireFrame(
       const el = editable(e.target);
       if (!el) return;
       // Como no Canva: o 1º clique seleciona; clicar de novo (ou duplo clique) edita o texto
+      if (e.shiftKey) return opts.onSelect(el, true);
       const already = el.hasAttribute("data-de-sel");
       markSelected(d, el);
       opts.onSelect(el);
