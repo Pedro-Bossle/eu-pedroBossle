@@ -60,7 +60,7 @@ function ColorRow({
         ) : null}
       </div>
       {palette.length ? (
-        <div className="flex flex-wrap gap-1 pl-10">
+        <div className="flex flex-wrap gap-1">
           {palette.map((p) => {
             const on = value === `var(${p.name})`;
             return (
@@ -71,7 +71,7 @@ function ColorRow({
                 aria-label={`${label}: ${p.label}`}
                 aria-pressed={on}
                 onClick={() => onPick(`var(${p.name})`)}
-                className={`size-6 rounded-md border transition-transform hover:scale-110 ${on ? "border-ink ring-2 ring-accent/40" : "border-line"}`}
+                className={`size-[22px] rounded-md border transition-transform hover:scale-110 ${on ? "border-ink ring-2 ring-accent/40" : "border-line"}`}
                 style={{ background: p.value }}
               />
             );
@@ -83,6 +83,17 @@ function ColorRow({
 }
 
 /** Cores e cantos de um item específico (não mexe nas cores gerais do site). */
+/** Uma amostra por cor (o fundo e o texto sobre a principal costumam ser o mesmo branco). */
+const uniqueColors = (list: PaletteColor[]) => {
+  const seen = new Set<string>();
+  return list.filter((p) => {
+    const k = p.value.trim().toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+};
+
 export default function ItemColors({
   values,
   palette,
@@ -99,6 +110,7 @@ export default function ItemColors({
   onSet: (props: Record<string, string | null>) => void;
 }) {
   const any = values.color || values.background || values.border || values.radius !== null;
+  palette = uniqueColors(palette);
   return (
     <div className="grid grid-cols-1 gap-3">
       {!isImage ? <ColorRow label="Texto" value={values.color} shown={values.shownColor} palette={palette} onLive={(v) => onLive("color", v)} onPick={(v) => onSet({ color: v })} /> : null}
