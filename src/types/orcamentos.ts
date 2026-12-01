@@ -574,3 +574,46 @@ export type GuideVersion = {
   createdAt: string | null;
   decidedAt: string | null;
 };
+
+// ---------- Kits de marca do editor de sites (023) ----------
+
+export type KitColors = {
+  background: string;
+  surface: string;
+  text: string;
+  muted: string;
+  primary: string;
+  secondary: string;
+  accent: string;
+};
+
+export type BrandKit = {
+  id: string;
+  name: string;
+  clientId: string | null;
+  colors: Partial<KitColors>;
+  fonts: { display?: string; text?: string };
+  logo: string;
+  business: string;
+  whatsapp: string;
+  notes: string;
+  source: string;
+  updatedAt: string;
+};
+
+export type BrandKitDraft = Omit<BrandKit, "id" | "updatedAt"> & { id?: string };
+
+export type BrandAnalysis = {
+  aiConfigured: boolean;
+  ai: { name: string; mood: string; notes: string; colors: Partial<KitColors>; fonts: { display: string; text: string } } | null;
+  aiError?: string;
+  extracted: {
+    url: string;
+    title: string;
+    description: string;
+    themeColor: string;
+    colors: { hex: string; count: number }[];
+    fonts: string[];
+  } | null;
+  logo: string;
+};
