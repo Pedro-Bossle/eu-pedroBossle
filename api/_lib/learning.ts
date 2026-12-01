@@ -312,7 +312,8 @@ export function buildMarkdown(stats: Stats, aiBlock: string): string {
 
 export const aiConfigured = () => Boolean(process.env.GEMINI_API_KEY?.trim());
 
-const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+/** Sem GEMINI_MODEL: o apelido "latest" aponta sempre para o Flash mais novo. */
+const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
 
 export type Suggestion = {
   title: string;

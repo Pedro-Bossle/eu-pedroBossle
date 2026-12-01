@@ -44,7 +44,8 @@ export function KitSheet({
   const [kit, setKit] = useState<BrandKitDraft>(initial);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState<"" | "url" | "image" | "save">("");
-  const [result, setResult] = useState<{ how: string; mood?: string; notes?: string; palette?: string[] } | null>(null);
+  const [result, setResult] = useState<{ how: string; failed: boolean; mood?: string; notes?: string; palette?: string[] } | null>(null);
+  const [last, setLast] = useState<{ url: string } | { file: Blob } | null>(null);
   const set = (patch: Partial<BrandKitDraft>) => setKit((k) => ({ ...k, ...patch }));
   const setColor = (r: keyof KitColors, v: string) => setKit((k) => ({ ...k, colors: { ...k.colors, [r]: v } }));
 
@@ -70,7 +71,12 @@ export function KitSheet({
       source,
     }));
     setResult({
-      how: a.ai ? "Kit montado pelo Gemini" : a.aiConfigured ? `Leitura automática (o Gemini falhou: ${a.aiError ?? "sem detalhes"})` : "Leitura automática das cores (sem GEMINI_API_KEY)",
+      how: a.ai
+        ? "Kit montado pelo Gemini"
+        : a.aiConfigured
+          ? `Por enquanto, só a leitura das cores: ${a.aiError ?? "o Gemini não respondeu"}`
+          : "Leitura automática das cores (sem GEMINI_API_KEY)",
+      failed: a.aiConfigured && !a.ai,
       mood: a.ai?.mood,
       notes: a.ai?.notes,
       palette: palette.slice(0, 10).map((p) => p.hex),
@@ -79,6 +85,7 @@ export function KitSheet({
 
   const analyzeUrl = async () => {
     if (!url.trim()) return;
+    setLast({ url: url.trim() });
     setBusy("url");
     try {
       const a = await orcamentosApi.analyzeBrand({ url: url.trim() });
@@ -91,6 +98,7 @@ export function KitSheet({
   };
 
   const analyzeImage = async (file: Blob) => {
+    setLast({ file });
     setBusy("image");
     try {
       const palette = await imagePalette(file);
@@ -184,7 +192,17 @@ export function KitSheet({
           </div>
           {result ? (
             <div className="mt-1 grid grid-cols-1 gap-1.5 text-sm">
-              <p className="text-xs font-medium text-accent-text">{result.how}</p>
+              <p className={`text-xs font-medium ${result.failed ? "text-muted" : "text-accent-text"}`}>{result.how}</p>
+              {result.failed && last ? (
+                <button
+                  type="button"
+                  className={`${btnSm} justify-self-start`}
+                  disabled={Boolean(busy)}
+                  onClick={() => ("url" in last ? void analyzeUrl() : void analyzeImage(last.file))}
+                >
+                  {busy ? "Tentando…" : "Tentar o Gemini de novo"}
+                </button>
+              ) : null}
               {result.palette?.length ? (
                 <span className="flex flex-wrap gap-1" title="Cores encontradas">
                   {result.palette.map((c) => (

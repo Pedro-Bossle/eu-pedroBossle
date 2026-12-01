@@ -25,6 +25,7 @@ async function fetchLogo(url: string): Promise<string> {
  * um kit de marca sugerido. Sem a chave, devolve só a leitura (o painel monta o kit).
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const started = Date.now();
   if (!(await requireSession(req, res))) return;
   if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
   const limit = rateLimit(`kit-analyze:${clientIp(req)}`, 20, 10 * 60_000);
@@ -43,6 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const kit = await geminiJson<Partial<AiKit>>({
           system: KIT_SYSTEM,
           schema: KIT_SCHEMA,
+          timeoutMs: Math.max(8000, 54_000 - (Date.now() - started)),
           parts: [
             { text: "Monte o kit de marca a partir deste print de tela (site, rede social ou material da marca)." },
             { inlineData: { mimeType: m[1].toLowerCase(), data: m[2] } },
@@ -89,6 +91,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const kit = await geminiJson<Partial<AiKit>>({
         system: KIT_SYSTEM,
         schema: KIT_SCHEMA,
+        timeoutMs: Math.max(8000, 54_000 - (Date.now() - started)),
         parts: [
           {
             text: `Leitura do site (JSON). Cores com contagem de uso no CSS; namedColors são variáveis CSS com nome.\n${JSON.stringify({
