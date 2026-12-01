@@ -261,6 +261,7 @@ export async function exportHtml(doc: Document): Promise<string> {
   const clone = doc.cloneNode(true) as Document;
   clone.querySelectorAll(`[${EDIT_ATTR}]`).forEach((el) => el.removeAttribute(EDIT_ATTR));
   clone.querySelectorAll("[contenteditable]").forEach((el) => el.removeAttribute("contenteditable"));
+  clone.querySelectorAll("[data-de-lock]").forEach((el) => el.removeAttribute("data-de-lock"));
   clone.querySelector('meta[name="robots"]')?.remove();
   clone.getElementById(EDITOR_STYLE_ID)?.remove();
 

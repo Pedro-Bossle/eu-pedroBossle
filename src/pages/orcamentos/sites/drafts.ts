@@ -15,13 +15,15 @@ export type SiteDraft = {
 const DB = "devbossle-sites";
 const STORE = "drafts";
 const BLOCKS = "blocks";
+const UPLOADS = "uploads";
 
 function open(): Promise<IDBDatabase> {
   return new Promise((ok, fail) => {
-    const req = indexedDB.open(DB, 2);
+    const req = indexedDB.open(DB, 3);
     req.onupgradeneeded = () => {
       if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: "id" });
       if (!req.result.objectStoreNames.contains(BLOCKS)) req.result.createObjectStore(BLOCKS, { keyPath: "id" });
+      if (!req.result.objectStoreNames.contains(UPLOADS)) req.result.createObjectStore(UPLOADS, { keyPath: "id" });
     };
     req.onsuccess = () => ok(req.result);
     req.onerror = () => fail(req.error ?? new Error("IndexedDB indisponível"));
@@ -65,3 +67,14 @@ export async function listBlocks(): Promise<SavedBlock[]> {
 }
 export const saveBlock = (b: SavedBlock) => tx("readwrite", (s) => s.put(b), BLOCKS);
 export const deleteBlock = (id: string) => tx("readwrite", (s) => s.delete(id), BLOCKS);
+
+// ---------- Uploads (imagens guardadas para usar em qualquer site) ----------
+
+export type Upload = { id: string; name: string; data: string; createdAt: string };
+
+export async function listUploads(): Promise<Upload[]> {
+  const all = await tx<Upload[]>("readonly", (s) => s.getAll() as IDBRequest<Upload[]>, UPLOADS);
+  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+export const saveUpload = (u: Upload) => tx("readwrite", (s) => s.put(u), UPLOADS);
+export const deleteUpload = (id: string) => tx("readwrite", (s) => s.delete(id), UPLOADS);
