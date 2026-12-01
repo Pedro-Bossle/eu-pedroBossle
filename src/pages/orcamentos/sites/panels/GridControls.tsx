@@ -54,7 +54,7 @@ export default function GridControls({
       {grid ? (
         <>
           <p className="rounded-lg bg-[#2f6fed]/8 px-3 py-2 text-xs text-muted">
-            As linhas tracejadas mostram as células. Arraste qualquer item da página pela alça ⠿ para uma célula; estique pelas bordas para ocupar mais
+            As linhas tracejadas mostram as células. Arraste qualquer item da página para uma célula; estique pelas bordas para ocupar mais
             colunas ou linhas. No celular a grade vira uma coluna.
           </p>
           <Stepper label="Colunas" value={grid.cols} min={1} max={12} onChange={(v) => onVar("--cols", v)} />

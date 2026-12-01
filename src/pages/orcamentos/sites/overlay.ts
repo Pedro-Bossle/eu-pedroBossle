@@ -23,6 +23,10 @@ export type OverlayHandlers = {
   onResize: (id: string, props: StyleProps) => void;
   onAction: (action: OverlayAction) => void;
   label: (el: HTMLElement) => string;
+  /** Modo Editar ligado? (arrastar direto pelo item só funciona nele) */
+  editing: () => boolean;
+  /** Seleciona o item que começou a ser arrastado sem estar selecionado. */
+  onPick: (el: HTMLElement) => void;
 };
 
 const CSS = `
@@ -106,6 +110,24 @@ export function placement(el: HTMLElement): { col: number; row: number; colSpan:
   const c = parse(el.style.gridColumn);
   const r = parse(el.style.gridRow);
   return { col: c.start, row: r.start, colSpan: c.span, rowSpan: r.span };
+}
+
+/**
+ * Bloco que se move ao apertar e arrastar um item não selecionado: sobe até o
+ * primeiro elemento cujo pai organiza filhos lado a lado ou em grade (cartão de
+ * uma lista, coluna do topo, item de grade). Sem isso, move o próprio item.
+ */
+function movableUnit(el: HTMLElement): HTMLElement {
+  const w = el.ownerDocument.defaultView!;
+  for (let cur: HTMLElement | null = el; cur && cur.parentElement && cur.parentElement !== el.ownerDocument.body; cur = cur.parentElement) {
+    const parent = cur.parentElement;
+    if (!cur.hasAttribute(EDIT_ATTR)) continue;
+    if (parent.hasAttribute("data-grid")) return cur;
+    const cs = w.getComputedStyle(parent);
+    const many = parent.children.length > 1;
+    if (many && (cs.display.includes("grid") || (cs.display.includes("flex") && !cs.flexDirection.startsWith("column")))) return cur;
+  }
+  return el;
 }
 
 export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
@@ -235,13 +257,23 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   }
 
   // ---------- Arrastar para mover ----------
-  grip.addEventListener("pointerdown", (ev) => {
-    if (!target) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    grip.setPointerCapture(ev.pointerId);
+  /** Depois de arrastar, o clique que o navegador dispara ao soltar é ignorado. */
+  let swallowClick = false;
+  d.addEventListener(
+    "click",
+    (e) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+
+  const beginDrag = (dragged: HTMLElement) => {
     busy = true;
-    const dragged = target;
+    d.getSelection()?.removeAllRanges();
+    d.documentElement.style.setProperty("user-select", "none");
     const dragId = dragged.getAttribute(EDIT_ATTR) ?? "";
     dragged.setAttribute("data-de-dragging", "");
     bar.style.display = "none";
@@ -264,6 +296,8 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       const hit = d.elementFromPoint(e.clientX, e.clientY);
       let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
       while (cand && (cand === dragged || dragged.contains(cand))) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+      // Nunca soltar no meio de um texto (link, negrito, itálico…): sobe até um bloco de verdade
+      while (cand && w.getComputedStyle(cand).display === "inline") cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
       // Grade: sobre a própria grade ou sobre um item direto dela → solta numa célula
       // Dentro de uma grade, soltar sempre vai para uma célula (mesmo sobre o conteúdo de um cartão)
       const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
@@ -302,9 +336,10 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     };
     const up = () => {
       w.clearInterval(scrollTimer);
-      grip.removeEventListener("pointermove", move);
-      grip.removeEventListener("pointerup", up);
-      grip.removeEventListener("pointercancel", up);
+      d.removeEventListener("pointermove", move, true);
+      d.removeEventListener("pointerup", up, true);
+      d.removeEventListener("pointercancel", up, true);
+      d.documentElement.style.removeProperty("user-select");
       dragged.removeAttribute("data-de-dragging");
       drop.style.display = "none";
       ghost.style.display = "none";
@@ -317,10 +352,55 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       else if (drop_ && drop_.id && dragId) h.onMove(dragId, drop_.id, drop_.where);
       if (target) show(target);
     };
-    grip.addEventListener("pointermove", move);
-    grip.addEventListener("pointerup", up);
-    grip.addEventListener("pointercancel", up);
+    d.addEventListener("pointermove", move, true);
+    d.addEventListener("pointerup", up, true);
+    d.addEventListener("pointercancel", up, true);
+  };
+
+  // Pela alça ⠿ (funciona também no toque)
+  grip.addEventListener("pointerdown", (ev) => {
+    if (!target) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    grip.setPointerCapture(ev.pointerId);
+    beginDrag(target);
   });
+
+  // Imagens e links têm arrasto nativo do navegador: no modo Editar quem arrasta é o editor
+  d.addEventListener("dragstart", (e) => {
+    if (h.editing() && !(e.target as Element).closest?.("[contenteditable=true]")) e.preventDefault();
+  });
+
+  // Direto pelo item: apertar e arrastar (mouse/caneta). Clique sem arrastar só seleciona.
+  d.addEventListener(
+    "pointerdown",
+    (ev) => {
+      if (ev.button !== 0 || ev.pointerType === "touch" || !h.editing() || busy) return;
+      const t = ev.target as Element;
+      if (t.closest?.(`#${OVERLAY_ID},[contenteditable=true],input,textarea,select`)) return;
+      const hit = t.closest?.<HTMLElement>(`[${EDIT_ATTR}]`);
+      if (!hit) return;
+      // Agarrou algo de dentro do item selecionado: move o selecionado (como no Canva).
+      // Sem seleção ali: move o bloco inteiro (cartão, coluna, imagem com moldura).
+      const dragged = target && target.contains(hit) ? target : movableUnit(hit);
+      const x0 = ev.clientX;
+      const y0 = ev.clientY;
+      const watch = (e: PointerEvent) => {
+        if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
+        stop();
+        swallowClick = true;
+        if (dragged !== target) h.onPick(dragged);
+        beginDrag(dragged);
+      };
+      const stop = () => {
+        d.removeEventListener("pointermove", watch, true);
+        d.removeEventListener("pointerup", stop, true);
+      };
+      d.addEventListener("pointermove", watch, true);
+      d.addEventListener("pointerup", stop, true);
+    },
+    true,
+  );
 
   // ---------- Alças de tamanho ----------
   handles.forEach((hd) =>
