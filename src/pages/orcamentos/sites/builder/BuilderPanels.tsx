@@ -85,6 +85,31 @@ export function BlocksPanel({
   );
 }
 
+/** Grade de ícones para trocar o ícone selecionado. */
+export function IconPicker({ onIcon }: { onIcon: (name: string) => void }) {
+  return (
+        <div className="grid grid-cols-1 gap-2">
+          <p className={labelClass}>Trocar ícone</p>
+          <div className="grid grid-cols-8 gap-1">
+            {Object.entries(ICONS).map(([k, i]) => (
+              <button
+                key={k}
+                type="button"
+                title={i.label}
+                aria-label={i.label}
+                onClick={() => onIcon(k)}
+                className="grid aspect-square place-items-center rounded-lg border border-line text-muted transition-colors hover:border-accent hover:text-accent-text"
+              >
+                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d={i.d} />
+                </svg>
+              </button>
+            ))}
+          </div>
+        </div>
+  );
+}
+
 /** Controles de animação, efeito ao passar o mouse e ícone do item selecionado. */
 export function MotionControls({
   anim,
@@ -105,31 +130,11 @@ export function MotionControls({
 }) {
   return (
     <div className="grid grid-cols-1 gap-4">
-      {isSvg ? (
-        <div className="grid grid-cols-1 gap-2">
-          <p className={labelClass}>Trocar ícone</p>
-          <div className="grid grid-cols-8 gap-1">
-            {Object.entries(ICONS).map(([k, i]) => (
-              <button
-                key={k}
-                type="button"
-                title={i.label}
-                aria-label={i.label}
-                onClick={() => onIcon(k)}
-                className="grid aspect-square place-items-center rounded-lg border border-line text-muted transition-colors hover:border-accent hover:text-accent-text"
-              >
-                <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d={i.d} />
-                </svg>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
+      {isSvg ? <IconPicker onIcon={onIcon} /> : null}
 
       <div className="grid grid-cols-1 gap-2">
         <p className={labelClass}>Animação ao aparecer</p>
-        <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
+        <div className="grid grid-cols-1 gap-2">
           <Select ariaLabel="Animação de entrada" value={anim} onChange={(v) => onAttr("data-anim", v)} options={ANIMS} size="sm" />
           <Select
             ariaLabel="Atraso"

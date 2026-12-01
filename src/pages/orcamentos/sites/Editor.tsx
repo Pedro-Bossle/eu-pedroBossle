@@ -6,7 +6,6 @@ import type {
   OrcamentoClient,
 } from "../../../types/orcamentos";
 import {
-  btnDanger,
   btnPrimary,
   btnSm,
   cardClass,
@@ -40,10 +39,12 @@ import {
 } from "./frame";
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
-import { BlocksPanel, MotionControls } from "./builder/BuilderPanels";
+import { BlocksPanel, IconPicker, MotionControls } from "./builder/BuilderPanels";
 import { createOverlay, placement, type GridCell, type Overlay, type OverlayAction, type StyleProps } from "./overlay";
 import StructurePanel from "./panels/StructurePanel";
 import GridControls from "./panels/GridControls";
+import ItemColors, { type ItemColorValues } from "./panels/ItemColors";
+import Fold from "./panels/Fold";
 import { readOutline, type OutlineItem } from "./panels/outline";
 import QuickMenu from "../ui/QuickMenu";
 import { ensureBuilderKit, refreshBuilderKit } from "./builder/kit";
@@ -91,6 +92,10 @@ type Sel = {
   height: number;
   align: string;
   textual: boolean;
+  /** Cores e cantos próprios do item (estilo no próprio elemento). */
+  colors: ItemColorValues;
+  /** Parece logo/marca (texto curto ou classe brand/logo): oferece trocar por imagem. */
+  logoLike: boolean;
   /** Seção (filha do body) que contém o item, para a Estrutura. */
   topId: string;
   /** É uma grade (data-grid)? Colunas, altura mínima da linha e espaço. */
@@ -149,8 +154,21 @@ const toHex = (v: string) => {
     ? `#${m[1].replace(/./g, (c) => c + c)}`
     : `#${m[1]}`;
 };
-const prettyVar = (name: string) =>
-  name.replace(/^--/, "").replace(/[-_]/g, " ");
+/** Nomes das cores/fontes do construtor em português; as dos modelos ficam como estão. */
+const VAR_NAMES: Record<string, string> = {
+  "--b-bg": "Fundo",
+  "--b-surface": "Cartões",
+  "--b-text": "Texto",
+  "--b-muted": "Texto secundário",
+  "--b-primary": "Principal",
+  "--b-on-primary": "Texto sobre a principal",
+  "--b-secondary": "Secundária",
+  "--b-accent": "Destaque",
+  "--b-line": "Linhas e bordas",
+  "--b-display": "Títulos",
+  "--b-body": "Textos",
+};
+const prettyVar = (name: string) => VAR_NAMES[name] ?? name.replace(/^--/, "").replace(/[-_]/g, " ");
 const assetUrl = (u: string) =>
   u.startsWith("data:")
     ? u
@@ -427,6 +445,17 @@ export default function Editor({
         height: Math.round(el.getBoundingClientRect().height),
         align: el.style.textAlign || (el.style.marginLeft === "auto" && el.style.marginRight === "auto" ? "center" : el.style.marginLeft === "auto" ? "right" : ""),
         textual: hasOwnText(el) && !el.querySelector("img,svg"),
+        logoLike:
+          /brand|logo|marca/i.test(`${el.getAttribute("class") ?? ""} ${el.parentElement?.getAttribute("class") ?? ""}`) ||
+          (["a", "span", "strong", "b"].includes(tag) && (el.textContent ?? "").trim().length < 30),
+        colors: {
+          color: el.style.color,
+          background: el.style.backgroundColor,
+          border: el.style.borderColor,
+          radius: el.style.borderRadius ? parseInt(el.style.borderRadius, 10) : null,
+          shownColor: cs?.color ?? "",
+          shownBackground: cs && cs.backgroundColor !== "rgba(0, 0, 0, 0)" ? cs.backgroundColor : "#ffffff",
+        },
         grid: el.hasAttribute("data-grid")
           ? {
               cols: parseInt(el.style.getPropertyValue("--cols"), 10) || 3,
@@ -719,6 +748,41 @@ export default function Editor({
         "margin-right": align === "right" ? "0" : "auto",
         "text-align": null,
       });
+  };
+
+  // Cores do item: aparece na hora na prévia; grava (e entra no histórico) logo depois de parar
+  const colorTimer = useRef<number | undefined>(undefined);
+  const liveStyle = (prop: string, value: string) => {
+    const el = sel && frameDoc() ? byId(frameDoc()!, sel.id) : null;
+    el?.style.setProperty(prop, value);
+  };
+  const setItemStyle = (props: StyleProps) => {
+    const doc = srcRef.current;
+    if (!sel || !doc) return;
+    for (const d of [doc, frameDoc()]) {
+      const el = d ? byId(d, sel.id) : null;
+      if (!el) continue;
+      for (const [k, v] of Object.entries(props)) {
+        if (v) el.style.setProperty(k, v);
+        else el.style.removeProperty(k);
+      }
+      if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+    }
+    const id = sel.id;
+    window.clearTimeout(colorTimer.current);
+    colorTimer.current = window.setTimeout(() => {
+      commit();
+      const el = frameDoc() ? byId(frameDoc()!, id) : null;
+      if (el) select(el, "keep");
+    }, 350);
+  };
+
+  /** Ações rápidas do cabeçalho do painel Item. */
+  const quickAction = (a: "parent" | "section" | "dup" | "del") => {
+    if (a === "parent") selectParent();
+    else if (a === "section") selectSection();
+    else if (a === "dup") duplicateSelected();
+    else removeSelected();
   };
 
   const resetSize = () => sel && applyStyle(sel.id, Object.fromEntries(SIZE_PROPS.map((k) => [k, null])));
@@ -1285,60 +1349,82 @@ export default function Editor({
 
             {tab === "item" ? (
               sel ? (
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-lg bg-accent/10 px-2.5 py-1 text-sm font-semibold text-accent-text">{TAG_LABEL[sel.tag] ?? `<${sel.tag}>`}</span>
-                    <span className="ml-auto flex gap-1">
-                      <button type="button" className={btnSm} onClick={selectParent} title="Seleciona o bloco que contém este item">
-                        ⤒ Bloco de fora
-                      </button>
-                      <button type="button" className={btnSm} onClick={selectSection} title="Seleciona a seção inteira">
-                        Seção
-                      </button>
+                <div className="grid grid-cols-1">
+                  {/* Cabeçalho: o que está selecionado + ações rápidas, numa linha */}
+                  <div className="mb-1 flex items-center gap-1.5 border-b border-line pb-3">
+                    <span className="min-w-0 flex-1 truncate rounded-lg bg-accent/10 px-2.5 py-1.5 text-sm font-semibold text-accent-text" title={TAG_LABEL[sel.tag] ?? sel.tag}>
+                      {TAG_LABEL[sel.tag] ?? `<${sel.tag}>`}
                     </span>
-                  </div>
-
-                  {/* Conteúdo */}
-                  <div className="grid grid-cols-1 gap-2">
-                    {sectionTitle("Conteúdo")}
-                    {sel.text ? <p className="rounded-lg bg-sunken/60 px-3 py-2 text-sm text-muted">Clique de novo no texto (ou duplo clique) e escreva por cima. Esc termina.</p> : null}
-                    {sel.tag === "img" ? (
-                      <>
-                        <img src={assetUrl(sel.src)} alt="" className="max-h-36 w-full rounded-xl border border-line object-cover" />
-                        <button type="button" className={btnPrimary} onClick={() => void swapImage(sel.src)}>
-                          Trocar imagem
-                        </button>
-                        <label className="grid grid-cols-1 gap-1">
-                          <span className="text-xs text-muted">Descrição da imagem (acessibilidade e Google)</span>
-                          <input className={inputClass} value={sel.alt} onChange={(e) => editAttr("alt", e.target.value)} onBlur={() => commit()} />
-                        </label>
-                      </>
-                    ) : null}
-                    {sel.href || sel.tag === "a" ? (
-                      <label className="grid grid-cols-1 gap-1">
-                        <span className="text-xs text-muted">Para onde o link leva</span>
-                        <input className={inputClass} value={sel.href} onChange={(e) => editAttr("href", e.target.value)} onBlur={() => commit()} placeholder="https://… ou #secao" />
-                      </label>
-                    ) : null}
-                    {sel.tag !== "img" ? (
-                      <button type="button" className={btnSm} onClick={() => void imageIntoSelected()}>
-                        <Icon d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5" className="size-4" />
-                        Trocar por imagem (ex.: logo)
+                    {(
+                      [
+                        ["M12 19V5M5 12l7-7 7 7", "Selecionar o bloco de fora", "parent"],
+                        ["M3 5h18v14H3zM3 10h18", "Selecionar a seção inteira", "section"],
+                        ["M8 8h12v12H8zM4 16V4h12", "Duplicar (Ctrl+D)", "dup"],
+                        ["M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3", "Apagar (Delete)", "del"],
+                      ] as const
+                    ).map(([d, label, action], k) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => quickAction(action)}
+                        title={label}
+                        aria-label={label}
+                        className={`grid size-8 shrink-0 place-items-center rounded-lg border border-line transition-colors hover:bg-sunken ${k === 3 ? "text-danger hover:border-danger/40" : "text-muted hover:text-ink"}`}
+                      >
+                        <Icon d={d} className="size-4" />
                       </button>
-                    ) : null}
+                    ))}
                   </div>
 
-                  {/* Grade livre */}
-                  {sel.grid || sel.inGrid || sel.container ? (
-                    <div className="grid grid-cols-1 gap-2">
-                      {sectionTitle("Grade")}
-                      <GridControls grid={sel.grid} inGrid={sel.inGrid} parentCols={sel.parentCols} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
-                    </div>
+                  {sel.text || sel.tag === "img" || sel.href || sel.tag === "a" || sel.logoLike || sel.isSvg ? (
+                    <Fold id="conteudo" title="Conteúdo" icon="M4 6h16M4 12h16M4 18h10" summary={sel.isSvg ? "Ícone" : sel.tag === "img" ? "Imagem" : sel.href ? "Link" : "Texto"} defaultOpen>
+                      {sel.isSvg ? <IconPicker onIcon={replaceIcon} /> : null}
+                      {sel.text ? <p className="text-xs text-muted">Clique de novo no texto (ou duplo clique) e escreva por cima. Esc termina.</p> : null}
+                      {sel.tag === "img" ? (
+                        <>
+                          <img src={assetUrl(sel.src)} alt="" className="max-h-32 w-full rounded-xl border border-line object-cover" />
+                          <button type="button" className={btnPrimary} onClick={() => void swapImage(sel.src)}>
+                            Trocar imagem
+                          </button>
+                          <label className="grid grid-cols-1 gap-1">
+                            <span className="text-xs text-muted">Descrição (acessibilidade e Google)</span>
+                            <input className={inputClass} value={sel.alt} onChange={(e) => editAttr("alt", e.target.value)} onBlur={() => commit()} />
+                          </label>
+                        </>
+                      ) : null}
+                      {sel.href || sel.tag === "a" ? (
+                        <label className="grid grid-cols-1 gap-1">
+                          <span className="text-xs text-muted">Para onde o link leva</span>
+                          <input className={inputClass} value={sel.href} onChange={(e) => editAttr("href", e.target.value)} onBlur={() => commit()} placeholder="https://… ou #secao" />
+                        </label>
+                      ) : null}
+                      {sel.logoLike ? (
+                        <button type="button" className={`${btnSm} justify-self-start`} onClick={() => void imageIntoSelected()}>
+                          <Icon d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5" className="size-4" />
+                          Trocar por imagem (logo)
+                        </button>
+                      ) : null}
+                    </Fold>
                   ) : null}
 
-                  {/* Tamanho e posição */}
-                  <div className="grid grid-cols-1 gap-3">
-                    {sectionTitle("Tamanho e posição")}
+                  <Fold
+                    id="cores"
+                    title="Cores"
+                    icon="M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.9-.6-1.2-.6-2 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.8-4-9-9-9z"
+                    summary={sel.colors.color || sel.colors.background || sel.colors.border ? "Personalizadas" : "Do modelo"}
+                    defaultOpen
+                  >
+                    <ItemColors
+                      key={sel.id}
+                      values={sel.colors}
+                      isImage={sel.tag === "img"}
+                      palette={colors.map((v) => ({ name: v.name, label: prettyVar(v.name), value: overrides[v.name] ?? v.value }))}
+                      onLive={liveStyle}
+                      onSet={setItemStyle}
+                    />
+                  </Fold>
+
+                  <Fold id="tamanho" title="Tamanho e alinhamento" icon="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6" summary={`${sel.width || "Largura automática"}${sel.textual ? ` · letra ${sel.fontSize}px` : ""}`} defaultOpen>
                     <div className="grid grid-cols-1 gap-1">
                       <span className="flex justify-between text-xs text-muted">
                         Largura <b className="font-medium tabular-nums text-ink">{sel.width || "automática"}</b>
@@ -1386,9 +1472,9 @@ export default function Editor({
                         />
                       </div>
                     ) : null}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
                       <span className="text-xs text-muted">Alinhar</span>
-                      <span className={tabList} role="group" aria-label="Alinhamento">
+                      <span className={`${tabList} justify-self-start`} role="group" aria-label="Alinhamento">
                         {(
                           [
                             ["left", "Esquerda", "M4 6h16M4 12h10M4 18h13"],
@@ -1401,40 +1487,43 @@ export default function Editor({
                           </button>
                         ))}
                       </span>
-                      <button type="button" className={`${btnSm} ml-auto`} onClick={resetSize} title="Volta largura, altura, letra e alinhamento ao original">
-                        Restaurar
+                      <button type="button" className="grid size-8 place-items-center rounded-lg border border-line text-muted hover:bg-sunken hover:text-ink" onClick={resetSize} title="Restaurar tamanho e alinhamento" aria-label="Restaurar tamanho e alinhamento">
+                        <Icon d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" className="size-4" />
                       </button>
                     </div>
-                    <p className="text-xs text-faint">Também dá para arrastar as alças nas bordas do item na página.</p>
-                  </div>
+                    <p className="text-xs text-faint">Dica: arraste as bordas do item na página.</p>
+                  </Fold>
 
-                  {/* Animação */}
-                  <div className="grid grid-cols-1 gap-3">
-                    {sectionTitle("Animação e efeitos")}
-                    <MotionControls anim={sel.anim} delay={sel.delay} hover={sel.hover} isSvg={sel.isSvg} onAttr={setMotionAttr} onReplay={replayAnim} onIcon={replaceIcon} />
-                  </div>
+                  {sel.grid || sel.inGrid || sel.container ? (
+                    <Fold
+                      key={sel.grid || sel.inGrid ? "grade-ativa" : "grade-livre"}
+                      id={sel.grid || sel.inGrid ? "grade-ativa" : "grade-livre"}
+                      title="Grade"
+                      icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"
+                      summary={sel.grid ? `${sel.grid.cols} colunas` : sel.inGrid ? `Ocupa ${sel.inGrid.colSpan} × ${sel.inGrid.rowSpan} casas` : "Organizar em colunas e linhas"}
+                      defaultOpen={Boolean(sel.grid || sel.inGrid)}
+                    >
+                      <GridControls grid={sel.grid} inGrid={sel.inGrid} parentCols={sel.parentCols} container={sel.container} onMake={makeGrid} onRemove={removeGrid} onVar={setGridVar} onPlace={setPlacement} />
+                    </Fold>
+                  ) : null}
 
-                  {/* Organizar */}
-                  <div className="grid grid-cols-1 gap-2">
-                    {sectionTitle("Organizar")}
-                    <div className="grid grid-cols-3 gap-2">
+                  <Fold id="animacao" title="Animação e efeitos" icon="M13 2 3 14h9l-1 8 10-12h-9z" summary={sel.anim || sel.hover ? [sel.anim && "entrada", sel.hover && "ao passar o mouse"].filter(Boolean).join(" · ") : "Nenhuma"}>
+                    <MotionControls anim={sel.anim} delay={sel.delay} hover={sel.hover} isSvg={false} onAttr={setMotionAttr} onReplay={replayAnim} onIcon={replaceIcon} />
+                  </Fold>
+
+                  <Fold id="organizar" title="Organizar" icon="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" summary="Ordem e Meus blocos">
+                    <div className="grid grid-cols-2 gap-2">
                       <button type="button" className={btnSm} onClick={() => moveSelected(-1)} title="Troca de lugar com o anterior">
                         ↑ Subir
                       </button>
                       <button type="button" className={btnSm} onClick={() => moveSelected(1)} title="Troca de lugar com o próximo">
                         ↓ Descer
                       </button>
-                      <button type="button" className={btnSm} onClick={duplicateSelected} title="Ctrl+D">
-                        ⧉ Duplicar
-                      </button>
                     </div>
                     <button type="button" className={btnSm} onClick={() => void saveSectionAsBlock()} title="Guarda a seção deste item para inserir em outros sites">
                       ★ Salvar a seção em Meus blocos
                     </button>
-                    <button type="button" className={btnDanger} onClick={removeSelected}>
-                      Apagar da página
-                    </button>
-                  </div>
+                  </Fold>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 rounded-xl border border-dashed border-line p-4 text-sm text-muted">
@@ -1442,9 +1531,8 @@ export default function Editor({
                   <ol className="grid list-decimal gap-1.5 pl-4">
                     <li>Deixe a prévia no modo <b className="text-ink">✎ Editar</b>.</li>
                     <li>Clique em um texto, imagem, botão ou bloco.</li>
-                    <li>Arraste pela alça <b className="text-ink">⠿</b> para mover, ou pelas bordas para redimensionar.</li>
+                    <li>Aperte e arraste para mover; puxe as bordas para redimensionar.</li>
                   </ol>
-                  <p>As opções do item aparecem aqui.</p>
                 </div>
               )
             ) : null}
