@@ -166,6 +166,14 @@ function postToInput(p: IgPost): IgPostInput {
   };
 }
 
+/**
+ * Imagem de post publicado pelo painel: o servidor troca o link vencido do CDN
+ * do Instagram (os links assinados expiram e passam a dar 403).
+ */
+const igImg = (id: string, kind: "thumb" | "media" = "thumb") =>
+  `/api/orcamentos/instagram/thumb?id=${encodeURIComponent(id)}&kind=${kind}`;
+const mediaThumb = (m: { id: string; thumbnailUrl: string; mediaUrl: string }) => (m.thumbnailUrl || m.mediaUrl ? igImg(m.id) : "");
+
 function Thumb({ url, className = "" }: { url: string; className?: string }) {
   if (!url) {
     return (
@@ -177,7 +185,7 @@ function Thumb({ url, className = "" }: { url: string; className?: string }) {
   if (isVideoUrl(url)) {
     return <video src={url} className={`bg-black object-cover ${className}`} muted playsInline preload="metadata" />;
   }
-  return <img src={url} alt="" loading="lazy" className={`object-cover ${className}`} />;
+  return <img src={url} alt="" loading="lazy" referrerPolicy="no-referrer" className={`object-cover ${className}`} />;
 }
 
 function Modal({
@@ -894,7 +902,7 @@ function Calendar({
                     <li key={e.media.id}>
                       <button type="button" onClick={() => onOpenMedia(e.media)} title={e.media.caption.slice(0, 80)} className={entryClass}>
                         <span className="relative shrink-0">
-                          <Thumb url={e.media.thumbnailUrl || e.media.mediaUrl} className="hidden size-6 rounded-md sm:block" />
+                          <Thumb url={mediaThumb(e.media)} className="hidden size-6 rounded-md sm:block" />
                           <span className={`block size-2.5 rounded-full sm:absolute sm:size-2 sm:-right-0.5 sm:-bottom-0.5 sm:ring-2 sm:ring-surface ${STATUS_DOT.instagram}`} />
                         </span>
                         <span className="hidden min-w-0 sm:block">
@@ -1299,7 +1307,7 @@ function Library({ media, onOpen, connected, onSync, syncing }: { media: IgMedia
             <li key={m.id}>
               <button type="button" onClick={() => onOpen(m)} className={`group block w-full overflow-hidden rounded-2xl border border-line bg-surface text-left transition-colors hover:border-line-strong ${focusRing}`}>
                 <div className="relative overflow-hidden">
-                  <Thumb url={m.thumbnailUrl || m.mediaUrl} className="aspect-[4/5] w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
+                  <Thumb url={mediaThumb(m)} className="aspect-[4/5] w-full transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none" />
                   <span className="absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                     {m.productType === "REELS" ? "Reels" : m.mediaType === "CAROUSEL_ALBUM" ? "Carrossel" : m.productType === "STORY" ? "Story" : "Foto"}
                   </span>
@@ -1400,9 +1408,9 @@ function MediaDetail({
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,360px)_1fr]">
         <div className="overflow-hidden rounded-2xl border border-line bg-black md:self-start">
           {media.mediaType === "VIDEO" && media.mediaUrl ? (
-            <video src={media.mediaUrl} poster={media.thumbnailUrl} controls className="w-full" />
+            <video src={igImg(media.id, "media")} poster={media.thumbnailUrl ? igImg(media.id) : undefined} controls className="w-full" />
           ) : (
-            <Thumb url={media.thumbnailUrl || media.mediaUrl} className="aspect-[4/5] w-full" />
+            <Thumb url={mediaThumb(media)} className="aspect-[4/5] w-full" />
           )}
         </div>
         <div className="space-y-5">
@@ -1613,7 +1621,7 @@ function Comments({
                 )}
               </div>
               <a href={c.mediaPermalink || undefined} target="_blank" rel="noreferrer" className={`shrink-0 rounded-lg ${focusRing}`} title={c.mediaCaption || "Post"}>
-                <Thumb url={c.mediaThumb} className="size-12 rounded-lg" />
+                <Thumb url={c.mediaThumb ? igImg(c.mediaId) : ""} className="size-12 rounded-lg" />
               </a>
             </div>
           </li>
