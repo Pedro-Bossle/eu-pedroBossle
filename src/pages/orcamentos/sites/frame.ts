@@ -20,6 +20,33 @@ export function markSelected(d: Document | null, el: Element | null) {
  * Liga a prévia de um modelo: realce ao passar o mouse, clique seleciona,
  * texto vira editável no lugar e os links não navegam no modo edição.
  */
+/** Prévia é um iframe srcdoc: qualquer navegação dele para fora é um erro. */
+export const frameLeftTemplate = (w: Window | null | undefined) => {
+  try {
+    return Boolean(w && w.location.href !== "about:srcdoc" && !w.location.href.startsWith("about:srcdoc#"));
+  } catch {
+    return true;
+  }
+};
+
+/**
+ * No modo navegar, links nunca levam a prévia para outro endereço:
+ * âncoras rolam dentro do modelo, links externos abrem em nova aba,
+ * o resto é ignorado.
+ */
+function guardLink(d: Document, e: MouseEvent) {
+  const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+  if (!a) return;
+  const href = (a.getAttribute("href") ?? "").trim();
+  e.preventDefault();
+  if (href.startsWith("#")) {
+    const id = decodeURIComponent(href.slice(1));
+    if (id) d.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (/^(https?:|mailto:|tel:)/i.test(href)) {
+    window.open(href, "_blank", "noopener,noreferrer");
+  }
+}
+
 export function wireFrame(
   d: Document,
   opts: {
@@ -42,7 +69,7 @@ export function wireFrame(
   d.addEventListener(
     "click",
     (e) => {
-      if (!opts.editing()) return;
+      if (!opts.editing()) return guardLink(d, e);
       if ((e.target as Element).closest?.("[contenteditable=true]")) return; // posiciona o cursor no texto em edição
       e.preventDefault();
       e.stopPropagation();
@@ -57,7 +84,7 @@ export function wireFrame(
     },
     true,
   );
-  d.addEventListener("submit", (e) => opts.editing() && e.preventDefault(), true);
+  d.addEventListener("submit", (e) => e.preventDefault(), true);
   d.addEventListener("input", (e) => {
     const el = (e.target as Element).closest?.<HTMLElement>("[contenteditable=true]");
     if (el) opts.onInput(el);
