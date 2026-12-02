@@ -508,3 +508,8 @@ html::-webkit-scrollbar-track { background: var(--sb-track); }
 html::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; border: 2px solid var(--sb-track); }
 html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
 ::selection { background: rgb(37 211 102 / 0.28); }
+
+/* Aviso de cookies */
+.cookie-in { animation: cookie-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both; }
+@keyframes cookie-in { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .cookie-in { animation: none; } }
