@@ -247,6 +247,12 @@ const en: TranslationKeys = {
         pitch: "A 3D terrain you can rotate with the mouse, plans for city and countryside and a coverage check by postal code.",
         features: ["Interactive 3D terrain", "City and rural plans", "Coverage check"],
       },
+      cartomante: {
+        name: "Tarot Reader",
+        niche: "Esoteric",
+        pitch: "A crystal ball that answers on the spot and a real tarot draw: it shuffles, fans out and flips the cards with the reading.",
+        features: ["Interactive crystal ball", "3-card draw", "WhatsApp booking"],
+      },
     },
   },
   form: {
