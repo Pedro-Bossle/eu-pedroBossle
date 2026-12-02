@@ -40,12 +40,13 @@ import {
 import { KitSheet, KitSwatches } from "./Kits";
 import { DEVICE_W, emptyKit, type Device } from "./shared";
 import { BlocksPanel, IconPicker, MotionControls } from "./builder/BuilderPanels";
-import { createOverlay, placement, type DropTarget, type GridCell, type Overlay, type OverlayAction, type StyleProps, type TextCmd } from "./overlay";
+import { createOverlay, freeCanvasOf, placement, type DropTarget, type GridCell, type Overlay, type OverlayAction, type StyleProps, type TextCmd } from "./overlay";
 import { ElementsPanel, UploadsPanel, type LibraryPayload } from "./builder/LibraryPanels";
 import { ELEMENTS, wrapInSection } from "./builder/elements";
 import type { LayerAction } from "./panels/StructurePanel";
 import StructurePanel from "./panels/StructurePanel";
 import GridControls from "./panels/GridControls";
+import FreeControls, { type FreeInfo } from "./panels/FreeControls";
 import ItemColors, { type ItemColorValues } from "./panels/ItemColors";
 import Fold from "./panels/Fold";
 import { readOutline, type OutlineItem } from "./panels/outline";
@@ -80,6 +81,10 @@ import {
 type PanelTab = "adicionar" | "elementos" | "uploads" | "estrutura" | "item" | "aparencia" | "dados";
 type Sel = {
   id: string;
+  /** É uma tela livre (data-free)? Altura atual. */
+  free: { h: number } | null;
+  /** Está solto dentro de uma tela livre? Posição e camada. */
+  inFree: FreeInfo | null;
   tag: string;
   href: string;
   src: string;
@@ -307,10 +312,11 @@ export default function Editor({
     move: (a: string, b: string, w: "before" | "after") => void;
     resize: (id: string, p: StyleProps) => void;
     gridDrop: (a: string, g: string, c: GridCell) => void;
+    freeDrop: (a: string, f: string, x: number, y: number) => void;
     text: (cmd: TextCmd, value?: string) => void;
     drop: (p: string, t: DropTarget | null, img: string | null) => void;
     palette: () => { label: string; value: string }[];
-  }>({ act: () => {}, move: () => {}, resize: () => {}, gridDrop: () => {}, text: () => {}, drop: () => {}, palette: () => [] });
+  }>({ act: () => {}, move: () => {}, resize: () => {}, gridDrop: () => {}, freeDrop: () => {}, text: () => {}, drop: () => {}, palette: () => [] });
   /** Itens a mais na seleção (Shift+clique). */
   const multiRef = useRef<string[]>([]);
   const [multiN, setMultiN] = useState(0);
@@ -501,6 +507,14 @@ export default function Editor({
             }
           : null,
         inGrid: el.parentElement?.hasAttribute("data-grid") ? placementOf(el) : null,
+        free: el.hasAttribute("data-free") ? { h: Math.round(parseFloat(el.style.minHeight) || el.getBoundingClientRect().height) } : null,
+        inFree: freeCanvasOf(el)
+          ? {
+              x: el.style.left.endsWith("%") ? parseFloat(el.style.left) : Math.round((el.offsetLeft / el.parentElement!.clientWidth) * 1000) / 10,
+              y: Math.round(el.offsetTop),
+              z: parseInt(el.style.zIndex, 10) || 0,
+            }
+          : null,
         parentCols: el.parentElement ? (el.ownerDocument.defaultView?.getComputedStyle(el.parentElement).gridTemplateColumns.split(" ").filter(Boolean).length ?? 1) : 1,
         container: el.children.length > 0 && !["a", "button", "p", "h1", "h2", "h3", "h4", "span", "li", "svg", "img", "label", "summary"].includes(tag),
         topId: (() => {
@@ -589,6 +603,7 @@ export default function Editor({
       onAction: (a) => actionsRef.current.act(a),
       onMove: (a, b, where) => actionsRef.current.move(a, b, where),
       onGridDrop: (a, g, cell) => actionsRef.current.gridDrop(a, g, cell),
+      onFreeDrop: (a, f, x, y) => actionsRef.current.freeDrop(a, f, x, y),
       onResize: (id, p) => actionsRef.current.resize(id, p),
       label: (el) => TAG_LABEL[el.tagName.toLowerCase()] ?? el.tagName.toLowerCase(),
       editing: () => modeRef.current === "edit",
@@ -782,6 +797,7 @@ export default function Editor({
       if (!a || !t || a.contains(t)) continue;
       if (where === "before") t.before(a);
       else t.after(a);
+      leftFree(a);
     }
     commit();
     const el = frameDoc() ? byId(frameDoc()!, dragId) : null;
@@ -1008,7 +1024,14 @@ export default function Editor({
     const grid = target?.kind === "grid" ? byId(doc, target.grid) : null;
     const ref = target?.kind === "flow" ? byId(doc, target.id) : null;
     const selEl = sel ? byId(doc, sel.id) : null;
-    if (grid && target?.kind === "grid") {
+    const free = target?.kind === "free" ? byId(doc, target.free) : null;
+    if (free && target?.kind === "free") {
+      free.append(...nodes);
+      const inline = ["A", "SPAN", "BUTTON"].includes(nodes[0].tagName);
+      nodes[0].style.setProperty("left", `${target.x}%`);
+      nodes[0].style.setProperty("top", `${target.y}px`);
+      if (!inline) nodes[0].style.setProperty("width", nodes[0].tagName === "IMG" ? "30%" : "40%");
+    } else if (grid && target?.kind === "grid") {
       grid.append(...nodes);
       nodes[0].style.setProperty("grid-column", `${target.cell.col} / span 1`);
       nodes[0].style.setProperty("grid-row", `${target.cell.row} / span 1`);
@@ -1105,6 +1128,110 @@ export default function Editor({
     showToast(a === "hide" ? (on ? "Escondido (fica fora do site até mostrar de novo)" : "Visível de novo") : on ? "Travado" : "Destravado");
   };
 
+  // ---------- Tela livre (posição solta) ----------
+
+  /** Saiu de uma tela livre: tira a posição solta. */
+  const leftFree = (el: HTMLElement) => {
+    if (el.parentElement?.hasAttribute("data-free")) return;
+    for (const k of ["left", "top", "z-index"]) el.style.removeProperty(k);
+    if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+  };
+
+  /** Soltou um item (de fora) numa tela livre, no ponto exato. */
+  const freeDrop = (dragId: string, freeId: string, x: number, y: number) => {
+    const doc = srcRef.current;
+    const fd = frameDoc();
+    if (!doc) return;
+    const live = fd ? byId(fd, dragId) : null;
+    const canvas = fd ? byId(fd, freeId) : null;
+    // Mantém a largura que o item tinha na tela (em % da tela livre)
+    const wPct = live && canvas ? Math.min(100, Math.round((live.getBoundingClientRect().width / canvas.clientWidth) * 1000) / 10) : 40;
+    for (const d of [doc, fd]) {
+      const a = d ? byId(d, dragId) : null;
+      const f = d ? byId(d, freeId) : null;
+      if (!a || !f || a.contains(f)) continue;
+      f.appendChild(a);
+      for (const k of ["grid-column", "grid-row", "margin-left", "margin-right"]) a.style.removeProperty(k);
+      a.style.setProperty("left", `${x}%`);
+      a.style.setProperty("top", `${y}px`);
+      a.style.setProperty("width", `${wPct}%`);
+    }
+    commit();
+    const el = fd ? byId(fd, dragId) : null;
+    if (el) select(el, "keep");
+    overlayRef.current?.refresh();
+  };
+
+  /** Transforma o bloco numa tela livre mantendo cada item onde já estava. */
+  const makeFree = () => {
+    const doc = srcRef.current;
+    const fd = frameDoc();
+    const live = sel && fd ? byId(fd, sel.id) : null;
+    const el = sel && doc ? byId(doc, sel.id) : null;
+    if (!doc || !el || !live) return;
+    ensureBuilderKit(doc);
+    const lr = live.getBoundingClientRect();
+    const cw = live.clientWidth || lr.width;
+    const kids = (Array.from(live.children) as HTMLElement[]).filter((c) => c.hasAttribute(EDIT_ATTR) && c.getBoundingClientRect().width > 0);
+    for (const c of kids) {
+      const r = c.getBoundingClientRect();
+      const src = byId(doc, c.getAttribute(EDIT_ATTR)!);
+      if (!src) continue;
+      for (const k of ["grid-column", "grid-row", "margin-left", "margin-right"]) src.style.removeProperty(k);
+      src.style.setProperty("left", `${Math.round(((r.left - lr.left - live.clientLeft) / cw) * 1000) / 10}%`);
+      src.style.setProperty("top", `${Math.round(r.top - lr.top - live.clientTop)}px`);
+      src.style.setProperty("width", `${Math.min(100, Math.round((r.width / cw) * 1000) / 10)}%`);
+    }
+    if (el.hasAttribute("data-grid")) {
+      el.removeAttribute("data-grid");
+      for (const k of ["--cols", "--row-h", "--gap"]) el.style.removeProperty(k);
+    }
+    el.setAttribute("data-free", "");
+    el.style.setProperty("min-height", `${Math.max(240, Math.round(lr.height))}px`);
+    annotate(doc);
+    pendingSel.current = sel!.id;
+    afterStructural();
+    showToast("Mover livre ligado: arraste os itens para qualquer ponto.");
+  };
+
+  const removeFree = () => {
+    const doc = srcRef.current;
+    const el = sel && doc ? byId(doc, sel.id) : null;
+    if (!el) return;
+    el.removeAttribute("data-free");
+    el.style.removeProperty("min-height");
+    for (const c of Array.from(el.children) as HTMLElement[]) {
+      for (const k of ["left", "top", "width", "z-index"]) c.style.removeProperty(k);
+      if (!c.getAttribute("style")?.trim()) c.removeAttribute("style");
+    }
+    if (!el.getAttribute("style")?.trim()) el.removeAttribute("style");
+    pendingSel.current = sel!.id;
+    afterStructural();
+  };
+
+  const setFreePos = (x: number | null, y: number | null) => {
+    if (!sel?.inFree) return;
+    applyStyle(sel.id, { ...(x !== null && Number.isFinite(x) ? { left: `${x}%` } : {}), ...(y !== null && Number.isFinite(y) ? { top: `${Math.max(0, y)}px` } : {}) });
+  };
+
+  const centerFree = () => {
+    const fd = frameDoc();
+    const el = sel && fd ? byId(fd, sel.id) : null;
+    const canvas = el?.parentElement;
+    if (!sel || !el || !canvas) return;
+    applyStyle(sel.id, { left: `${Math.round(((canvas.clientWidth - el.offsetWidth) / 2 / canvas.clientWidth) * 1000) / 10}%` });
+  };
+
+  const freeLayer = (dir: 1 | -1) => {
+    const fd = frameDoc();
+    const el = sel && fd ? byId(fd, sel.id) : null;
+    const canvas = el?.parentElement;
+    if (!sel || !el || !canvas) return;
+    const zs = (Array.from(canvas.children) as HTMLElement[]).filter((c) => c !== el).map((c) => parseInt(c.style.zIndex, 10) || 0);
+    const z = dir > 0 ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
+    applyStyle(sel.id, { "z-index": String(z) });
+  };
+
   // ---------- Grade livre ----------
 
   /** Soltou um item numa célula de grade: entra na grade (se veio de fora) e fica na célula. */
@@ -1116,6 +1243,7 @@ export default function Editor({
       const g = d ? byId(d, gridId) : null;
       if (!a || !g || a.contains(g)) continue;
       if (a.parentElement !== g) g.appendChild(a);
+      leftFree(a);
       a.style.setProperty("grid-column", `${cell.col} / span ${cell.colSpan}`);
       a.style.setProperty("grid-row", `${cell.row} / span ${cell.rowSpan}`);
     }
@@ -1459,6 +1587,7 @@ export default function Editor({
       move: moveTo,
       resize: (id, p) => applyStyle(id, p),
       gridDrop,
+      freeDrop,
       text: textCmd,
       drop: (raw, t, img) => {
         try {
@@ -1540,6 +1669,7 @@ export default function Editor({
                   <li><b className="text-ink">Clique</b> seleciona; <b className="text-ink">clique de novo</b> no texto para escrever.</li>
                   <li><b className="text-ink">Aperte e arraste</b> qualquer item para mover (sem selecionar, move o bloco inteiro); a linha azul mostra onde ele cai.</li>
                   <li><b className="text-ink">Bordas</b> redimensionam; o canto do texto muda a letra.</li>
+                  <li><b className="text-ink">Mover livre</b>: selecione um bloco → Item → Mover livre (ou Seções → Tela livre) e arraste cada item para qualquer ponto, com guias de encaixe. Setas empurram 1px.</li>
                   <li><b className="text-ink">Grade</b>: selecione um bloco → Item → Transformar em grade.</li>
                   <li><b className="text-ink">Shift+clique</b> junta mais itens (apagar, duplicar e colar estilo em todos).</li>
                   <li><b className="text-ink">Elementos e Uploads</b>: arraste direto para a página.</li>
@@ -1796,7 +1926,30 @@ export default function Editor({
                     <p className="text-xs text-faint">Dica: arraste as bordas do item na página.</p>
                   </Fold>
 
-                  {sel.grid || sel.inGrid || sel.container ? (
+                  {sel.free || sel.inFree || (sel.container && !sel.grid && !sel.inGrid) ? (
+                    <Fold
+                      key={sel.free || sel.inFree ? "livre-ativa" : "livre"}
+                      id={sel.free || sel.inFree ? "livre-ativa" : "livre"}
+                      title="Mover livre"
+                      icon="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"
+                      summary={sel.free ? `Tela livre · ${sel.free.h}px` : sel.inFree ? `x ${sel.inFree.x}% · y ${sel.inFree.y}px` : "Arrastar para qualquer ponto"}
+                      defaultOpen={Boolean(sel.free || sel.inFree)}
+                    >
+                      <FreeControls
+                        free={sel.free}
+                        inFree={sel.inFree}
+                        container={sel.container}
+                        onMake={makeFree}
+                        onRemove={removeFree}
+                        onHeight={(px) => applyStyle(sel.id, { "min-height": `${px}px` })}
+                        onPos={setFreePos}
+                        onCenter={centerFree}
+                        onLayer={freeLayer}
+                      />
+                    </Fold>
+                  ) : null}
+
+                  {(sel.grid || sel.inGrid || sel.container) && !sel.free && !sel.inFree ? (
                     <Fold
                       key={sel.grid || sel.inGrid ? "grade-ativa" : "grade-livre"}
                       id={sel.grid || sel.inGrid ? "grade-ativa" : "grade-livre"}
