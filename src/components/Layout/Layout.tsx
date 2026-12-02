@@ -13,7 +13,7 @@ function Layout({ children }: { children: ReactNode }) {
     loadAnalytics();
   }, []);
   return (
-    <ReactLenis root options={{ autoRaf: true, anchors: true }}>
+    <ReactLenis root options={{ autoRaf: true }}>
       <div>
         <Seo />
         <Nav />
