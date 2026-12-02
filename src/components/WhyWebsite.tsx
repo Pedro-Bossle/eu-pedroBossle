@@ -69,7 +69,7 @@ function WhyWebsite() {
         md:px-8
       "
     >
-      <p className="text-sm font-medium uppercase tracking-widest opacity-60">
+      <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
         {t.why.eyebrow}
       </p>
       <h2 className="mt-2 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">

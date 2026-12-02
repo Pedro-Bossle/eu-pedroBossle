@@ -1,24 +1,24 @@
 [
   {
-    "title": "Site Capítulo Farrapos",
+    "title": "Maxi Metal",
     "description": {
-      "pt": "Site institucional do Capítulo Farrapos Nº 1111 da Ordem DeMolay, feito nos primeiros meses de curso da Alura.",
-      "en": "Institutional website for Capítulo Farrapos Nº 1111 of the DeMolay Order, built in the first months of the Alura course."
+      "pt": "Landing page para empresa metalúrgica, feita em conjunto com a equipe da VERSO Núcleo Criativo.",
+      "en": "Landing page for a metalworking company, built together with the VERSO Núcleo Criativo team."
     },
-    "stack": ["HTML", "CSS", "Javascript"],
+    "stack": ["Javascript", "CSS", "REACT", "VITE"],
     "visibility": "public",
     "category": {
-      "pt": ["Site institucional"],
+      "pt": ["Site Institucional"],
       "en": ["Institutional website"]
     },
-    "year": 2025,
+    "year": 2026,
     "featured": true,
     "openSource": false,
-    "image": "farrapos",
-    "link": "https://site-farrapos.vercel.app/",
+    "image": "maxi-logo",
+    "link": "https://www.maximmmetal.com.br/",
     "visual": {
-      "background": "#395937",
-      "accent": "#ff8989"
+      "background": "#011C52",
+      "accent": "#ffb200"
     }
   },
   {
@@ -72,112 +72,12 @@
     }
   },
   {
-    "title": "Emer LAB, Radar e Marketing",
-    "description": {
-      "pt": "Sistema privado que unifica 9+ ferramentas para automatizar o fluxo de trabalho dos setores de Venda, Credenciamento, Marketing e Prospecção de parceiros da Emerdog.",
-      "en": "Private system that unifies 9+ tools to automate workflows across Sales, Credentialing, Marketing, and partner prospecting at Emerdog."
-    },
-    "stack": [
-      "Javascript",
-      "CSS",
-      "Supabase SQL",
-      "Typescript",
-      "REACT",
-      "VITE"
-    ],
-    "visibility": "private",
-    "category": {
-      "pt": ["SaaS"],
-      "en": ["SaaS"]
-    },
-    "year": 2026,
-    "featured": true,
-    "openSource": false,
-    "image": "emerdog",
-    "visual": {
-      "background": "#a8bfff",
-      "accent": "#e8eeff"
-    },
-    "case": {
-      "context": {
-        "pt": "Emerdog Planos Pet · Sistema interno privado · 2026 · Projetado e desenvolvido por mim como Gestor de Credenciamento",
-        "en": "Emerdog Planos Pet · Private internal system · 2026 · Designed and built by me as Credentialing Manager"
-      },
-      "challenge": {
-        "pt": "A empresa se organizava com várias ferramentas soltas (Excel, Word, Canva, Meta e outras), e as informações dos setores se perdiam em planilhas.",
-        "en": "The company ran on scattered tools (Excel, Word, Canva, Meta and others), and each department's information got lost across spreadsheets."
-      },
-      "solution": {
-        "pt": "Uma plataforma única que junta mais de 9 ferramentas para Vendas, Credenciamento, Marketing e Prospecção de parceiros, com controle de repasses, cadastro de parceiros, tabelas de valores com impressão de planos, prospecção de credenciados, agenda de marketing e agendamento de postagens.",
-        "en": "A single platform that brings together 9+ tools for Sales, Credentialing, Marketing and partner prospecting: payout control, partner registration, pricing tables with plan printing, credentialed partner prospecting, a marketing calendar and post scheduling."
-      },
-      "result": {
-        "pt": "Todos os setores passaram a usar uma só ferramenta, e o fluxo de trabalho ficou mais ágil.",
-        "en": "Every department now works in one tool, with streamlined workflows."
-      }
-    }
-  },
-  {
-    "title": "Templo Virtual",
-    "description": {
-      "pt": "Sistema de código aberto multi-tenant e multi-realm para gerenciamento de Organizações Paramaçônicas e Lojas Maçônicas.",
-      "en": "Open-source multi-tenant, multi-realm system for managing para-Masonic organizations and Masonic lodges."
-    },
-    "stack": [
-      "Javascript",
-      "CSS",
-      "Supabase SQL",
-      "Typescript",
-      "REACT",
-      "VITE"
-    ],
-    "visibility": "public",
-    "category": {
-      "pt": ["SaaS"],
-      "en": ["SaaS"]
-    },
-    "year": 2026,
-    "featured": true,
-    "openSource": true,
-    "image": "templo-virtual",
-    "link": "https://templovirtual.app/",
-    "visual": {
-      "background": "#40556d",
-      "accent": "#cca655"
-    },
-    "case": {
-      "context": {
-        "pt": "Organizações Paramaçônicas e Lojas Maçônicas · Plataforma de código aberto, multi-tenant e multi-realm · 2026",
-        "en": "Para-Masonic organizations and Masonic lodges · Open-source, multi-tenant, multi-realm platform · 2026"
-      },
-      "challenge": {
-        "pt": "Uma pesquisa longa sobre a gestão administrativa dos capítulos mostrou que muitos tinham dificuldade com caixa, secretaria e gestão de eventos.",
-        "en": "Long-running research into chapter administration showed many chapters struggled with cash control, secretariat work and event management."
-      },
-      "solution": {
-        "pt": "Uma plataforma que reúne essas três frentes num só lugar, com tarefas resolvidas em poucos cliques e pensada primeiro para o celular.",
-        "en": "A platform that brings those three areas together, with tasks handled in a few clicks and a mobile-first design."
-      },
-      "result": {
-        "pt": "Os principais problemas de um capítulo cabem numa única ferramenta aberta, disponível em templovirtual.app.",
-        "en": "A chapter's main pain points now live in one open tool, available at templovirtual.app."
-      }
-    }
-  },
-  {
     "title": "Flow Finanças",
     "description": {
       "pt": "Um sistema feito sob medida para registro de despesas, visando a facilidade de registrar entradas e saídas na palma da mão, com ajudante de IA e relatórios mensais de análise bancária.",
       "en": "A custom expense tracker built for easy in/out recording on the phone, with an AI assistant and monthly banking analysis reports."
     },
-    "stack": [
-      "Javascript",
-      "CSS",
-      "Supabase SQL",
-      "Typescript",
-      "REACT",
-      "VITE"
-    ],
+    "stack": ["Javascript", "CSS", "Supabase SQL", "Typescript", "REACT", "VITE"],
     "visibility": "public",
     "category": {
       "pt": ["SaaS"],
@@ -212,25 +112,126 @@
     }
   },
   {
-    "title": "Maxi Metal",
+    "title": "Templo Virtual",
     "description": {
-      "pt": "Landing page para empresa metalúrgica, feita em conjunto com a equipe da VERSO Núcleo Criativo.",
-      "en": "Landing page for a metalworking company, built together with the VERSO Núcleo Criativo team."
+      "pt": "Sistema de código aberto multi-tenant e multi-realm para gerenciamento de Organizações Paramaçônicas e Lojas Maçônicas.",
+      "en": "Open-source multi-tenant, multi-realm system for managing para-Masonic organizations and Masonic lodges."
     },
-    "stack": ["Javascript", "CSS", "REACT", "VITE"],
+    "stack": ["Javascript", "CSS", "Supabase SQL", "Typescript", "REACT", "VITE"],
     "visibility": "public",
     "category": {
-      "pt": ["Site Institucional"],
-      "en": ["Institutional website"]
+      "pt": ["SaaS"],
+      "en": ["SaaS"]
+    },
+    "year": 2026,
+    "featured": true,
+    "openSource": true,
+    "image": "templo-virtual",
+    "link": "https://templovirtual.app/",
+    "visual": {
+      "background": "#40556d",
+      "accent": "#cca655"
+    },
+    "case": {
+      "context": {
+        "pt": "Organizações Paramaçônicas e Lojas Maçônicas · Plataforma de código aberto, multi-tenant e multi-realm · 2026",
+        "en": "Para-Masonic organizations and Masonic lodges · Open-source, multi-tenant, multi-realm platform · 2026"
+      },
+      "challenge": {
+        "pt": "Uma pesquisa longa sobre a gestão administrativa dos capítulos mostrou que muitos tinham dificuldade com caixa, secretaria e gestão de eventos.",
+        "en": "Long-running research into chapter administration showed many chapters struggled with cash control, secretariat work and event management."
+      },
+      "solution": {
+        "pt": "Uma plataforma que reúne essas três frentes num só lugar, com tarefas resolvidas em poucos cliques e pensada primeiro para o celular.",
+        "en": "A platform that brings those three areas together, with tasks handled in a few clicks and a mobile-first design."
+      },
+      "result": {
+        "pt": "Os principais problemas de um capítulo cabem numa única ferramenta aberta, disponível em templovirtual.app.",
+        "en": "A chapter's main pain points now live in one open tool, available at templovirtual.app."
+      }
+    }
+  },
+  {
+    "title": "Emer LAB, Radar e Marketing",
+    "description": {
+      "pt": "Sistema privado que unifica 9+ ferramentas para automatizar o fluxo de trabalho dos setores de Venda, Credenciamento, Marketing e Prospecção de parceiros da Emerdog.",
+      "en": "Private system that unifies 9+ tools to automate workflows across Sales, Credentialing, Marketing, and partner prospecting at Emerdog."
+    },
+    "stack": ["Javascript", "CSS", "Supabase SQL", "Typescript", "REACT", "VITE"],
+    "visibility": "private",
+    "category": {
+      "pt": ["SaaS"],
+      "en": ["SaaS"]
     },
     "year": 2026,
     "featured": true,
     "openSource": false,
-    "image": "maxi-logo",
-    "link": "https://www.maximmmetal.com.br/",
+    "image": "emerdog",
     "visual": {
-      "background": "#011C52",
-      "accent": "#ffb200"
+      "background": "#a8bfff",
+      "accent": "#e8eeff"
+    },
+    "case": {
+      "context": {
+        "pt": "Emerdog Planos Pet · Sistema interno privado · 2026 · Projetado e desenvolvido por mim como Gestor de Credenciamento",
+        "en": "Emerdog Planos Pet · Private internal system · 2026 · Designed and built by me as Credentialing Manager"
+      },
+      "challenge": {
+        "pt": "A empresa se organizava com várias ferramentas soltas (Excel, Word, Canva, Meta e outras), e as informações dos setores se perdiam em planilhas.",
+        "en": "The company ran on scattered tools (Excel, Word, Canva, Meta and others), and each department's information got lost across spreadsheets."
+      },
+      "solution": {
+        "pt": "Uma plataforma única que junta mais de 9 ferramentas para Vendas, Credenciamento, Marketing e Prospecção de parceiros, com controle de repasses, cadastro de parceiros, tabelas de valores com impressão de planos, prospecção de credenciados, agenda de marketing e agendamento de postagens.",
+        "en": "A single platform that brings together 9+ tools for Sales, Credentialing, Marketing and partner prospecting: payout control, partner registration, pricing tables with plan printing, credentialed partner prospecting, a marketing calendar and post scheduling."
+      },
+      "result": {
+        "pt": "Todos os setores passaram a usar uma só ferramenta, e o fluxo de trabalho ficou mais ágil.",
+        "en": "Every department now works in one tool, with streamlined workflows."
+      }
+    }
+  },
+  {
+    "title": "Site Capítulo Farrapos",
+    "description": {
+      "pt": "Site institucional do Capítulo Farrapos Nº 1111 da Ordem DeMolay: história, gestões, eventos e contato num só lugar.",
+      "en": "Institutional website for Capítulo Farrapos Nº 1111 of the DeMolay Order: history, terms, events and contact in one place."
+    },
+    "stack": ["HTML", "CSS", "Javascript"],
+    "visibility": "public",
+    "category": {
+      "pt": ["Site institucional"],
+      "en": ["Institutional website"]
+    },
+    "year": 2025,
+    "featured": true,
+    "openSource": false,
+    "image": "farrapos",
+    "link": "https://site-farrapos.vercel.app/",
+    "visual": {
+      "background": "#395937",
+      "accent": "#ff8989"
+    }
+  },
+  {
+    "title": "Biblioteca Farrapos",
+    "description": {
+      "pt": "Estante online com as minhas recomendações de livros: 42 títulos com capa, contracapa, lombada, sinopse, autor, nível de dificuldade e link de compra. Feita para o trabalho “Você tem brio?” do Capítulo Farrapos nº 1111.",
+      "en": "Online bookshelf with my book recommendations: 42 titles with front and back covers, spine, synopsis, author, difficulty level and a purchase link. Built for the “Você tem brio?” project of Capítulo Farrapos nº 1111."
+    },
+    "stack": ["HTML", "CSS", "Javascript"],
+    "visibility": "public",
+    "category": {
+      "pt": ["Site", "Catálogo de livros"],
+      "en": ["Website", "Book catalog"]
+    },
+    "year": 2026,
+    "featured": true,
+    "openSource": true,
+    "image": "biblioteca",
+    "link": "https://pedro-bossle.github.io/biblioteca/",
+    "visual": {
+      "background": "#14213D",
+      "accent": "#E0B44C"
     }
   },
   {
@@ -271,28 +272,6 @@
         "pt": "O jogo foi usado nas apresentações em aula, e o ranking registrou os melhores jogadores.",
         "en": "It was used during the class presentations, where the leaderboard recorded the top players."
       }
-    }
-  },
-  {
-    "title": "Biblioteca Farrapos",
-    "description": {
-      "pt": "Estante online com as minhas recomendações de livros: 42 títulos com capa, contracapa, lombada, sinopse, autor, nível de dificuldade e link de compra. Feita para o trabalho “Você tem brio?” do Capítulo Farrapos nº 1111.",
-      "en": "Online bookshelf with my book recommendations: 42 titles with front and back covers, spine, synopsis, author, difficulty level and a purchase link. Built for the “Você tem brio?” project of Capítulo Farrapos nº 1111."
-    },
-    "stack": ["HTML", "CSS", "Javascript"],
-    "visibility": "public",
-    "category": {
-      "pt": ["Site", "Catálogo de livros"],
-      "en": ["Website", "Book catalog"]
-    },
-    "year": 2026,
-    "featured": true,
-    "openSource": true,
-    "image": "biblioteca",
-    "link": "https://pedro-bossle.github.io/biblioteca/",
-    "visual": {
-      "background": "#14213D",
-      "accent": "#E0B44C"
     }
   }
 ]

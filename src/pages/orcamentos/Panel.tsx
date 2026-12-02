@@ -82,6 +82,7 @@ const Funnel = lazy(() => import("./Funnel"));
 const Instagram = lazy(() => import("./Instagram"));
 const Finance = lazy(() => import("./Finance"));
 const Sites = lazy(() => import("./sites/Sites"));
+const SiteProjects = lazy(() => import("./siteProjects/SiteProjects"));
 
 type Tab =
   | "today"
@@ -93,6 +94,7 @@ type Tab =
   | "instagram"
   | "finance"
   | "sites"
+  | "siteprojects"
   | "clients"
   | "proposals"
   | "projects"
@@ -246,6 +248,7 @@ function Field({
 }
 
 const navIcons: Record<Tab, string[]> = {
+  siteprojects: ["M2 6h20v12H2z", "M6 10h6M6 14h4", "M15 9h4v6h-4z"],
   today: ["M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8"],
   tasks: ["M9 11l3 3 8-8", "M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"],
   projects: ["M3 3h7v9H3z", "M14 3h7v5h-7z", "M14 12h7v9h-7z", "M3 16h7v5H3z"],
@@ -912,6 +915,7 @@ function Panel({
     { id: "sites", label: "Modelos de site", short: "Sites", group: "Vendas" },
     { id: "dashboard", label: "Resultados", short: "Resultados", group: "Vendas" },
     { id: "instagram", label: "Instagram", short: "Insta", group: "Marketing" },
+    { id: "siteprojects", label: "Projetos do site", short: "Portfólio", group: "Marketing" },
     { id: "finance", label: "Finanças", short: "Finanças", group: "Pessoal" },
     { id: "presets", label: "Presets", short: "Presets", group: "Ajustes" },
     { id: "profile", label: "Meus dados", short: "Dados", group: "Ajustes" },
@@ -2255,6 +2259,7 @@ function Panel({
 
           {!editing && tab === "finance" ? <Suspense fallback={<TabSkeleton />}><Finance showToast={showToast} /></Suspense> : null}
 
+          {!editing && tab === "siteprojects" ? <Suspense fallback={<TabSkeleton />}><SiteProjects showToast={showToast} /></Suspense> : null}
           {!editing && tab === "sites" ? <Suspense fallback={<TabSkeleton />}><Sites showToast={showToast} clients={clients} /></Suspense> : null}
 
           {!editing && tab === "inbox" ? (

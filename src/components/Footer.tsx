@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import resumeData from "../data/resume.json";
 import type { Resume } from "../types/resume";
 import { useLanguage } from "../i18n/LanguageContext";
+import { NICHES } from "../data/niches";
+import { tr } from "../data/business";
 
 const resume = resumeData as Resume;
 
@@ -9,7 +11,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/dev.bossle/";
 const GITHUB_URL = "https://github.com/Pedro-Bossle";
 
 function Footer() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
 
   const links = [
     {
@@ -79,7 +81,7 @@ function Footer() {
                   hover:opacity-70
                 "
               >
-                <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-50">
+                <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-70">
                   {link.label}
                 </span>
                 <span className="text-base font-medium tracking-tight sm:text-lg">
@@ -98,7 +100,7 @@ function Footer() {
                 hover:opacity-70
               "
             >
-              <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-50">
+              <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-70">
                 {t.contact.resumeLink}
               </span>
               <span className="text-base font-medium tracking-tight sm:text-lg">
@@ -107,6 +109,20 @@ function Footer() {
             </Link>
           </li>
         </ul>
+
+        <nav aria-label={locale === "pt" ? "Sites por ramo" : "Sites by niche"} className="mt-10">
+          <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-70">{locale === "pt" ? "Sites por ramo" : "Sites by niche"}</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-light">
+            {NICHES.map((n) => (
+              <li key={n.slug}>
+                <Link to={`/site-para/${n.slug}`} className="underline-offset-4 opacity-80 hover:underline hover:opacity-100">
+                  {locale === "pt" ? "Site para " : "Website for "}
+                  {tr(n.label, locale)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <nav
           aria-label="Links legais"
@@ -146,7 +162,7 @@ function Footer() {
               {t.contact.tagline}
             </p>
           </div>
-          <p className="text-xs font-light tracking-wide opacity-80">
+          <p className="text-xs tracking-wide">
             © {new Date().getFullYear()} Pedro Bossle. {t.contact.copyright}
           </p>
         </div>

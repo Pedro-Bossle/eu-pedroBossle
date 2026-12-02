@@ -1,36 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-/** Monta filhos só quando próximos da viewport (mobile LCP). */
-function DeferredMount({
-  children,
-  rootMargin = "200px 0px",
-}: {
-  children: ReactNode;
-  rootMargin?: string;
-}) {
+/** Evento que pede para montar tudo já (ex.: clique num link do menu). */
+export const MOUNT_ALL = "deferred:mount";
+
+/**
+ * Monta filhos só quando próximos da viewport (melhora o LCP no celular),
+ * ou antes disso: no primeiro toque/rolagem, com #âncora na URL ou quando
+ * um link pede (MOUNT_ALL).
+ */
+function DeferredMount({ children, rootMargin = "200px 0px" }: { children: ReactNode; rootMargin?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(() => typeof window !== "undefined" && (Boolean(window.location.hash) || typeof IntersectionObserver === "undefined"));
 
   useEffect(() => {
     const el = ref.current;
     if (!el || ready) return;
-
-    if (typeof IntersectionObserver === "undefined") {
-      setReady(true);
-      return;
-    }
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setReady(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin },
-    );
+    const go = () => setReady(true);
+    const io = new IntersectionObserver(([entry]) => entry?.isIntersecting && go(), { rootMargin });
     io.observe(el);
-    return () => io.disconnect();
+    const events = ["pointerdown", "keydown", "wheel", "touchstart", "hashchange", MOUNT_ALL] as const;
+    events.forEach((e) => window.addEventListener(e, go, { once: true, passive: true }));
+    return () => {
+      io.disconnect();
+      events.forEach((e) => window.removeEventListener(e, go));
+    };
   }, [ready, rootMargin]);
 
   return <div ref={ref}>{ready ? children : null}</div>;

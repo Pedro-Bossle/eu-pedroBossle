@@ -21,7 +21,7 @@ function Models() {
       id="modelos"
       className="mx-auto w-full max-w-5xl scroll-mt-(--header-h) px-4 py-16 sm:px-6 sm:py-20 md:px-8"
     >
-      <p className="text-sm font-medium uppercase tracking-widest opacity-60">
+      <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
         {t.models.eyebrow}
       </p>
       <h2 className="mt-2 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
@@ -31,13 +31,13 @@ function Models() {
         {t.models.subtitle}
       </p>
 
-      <ul className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
         {MODELS.map((m) => {
           const item = t.models.items[m.id];
           return (
             <li
               key={m.id}
-              className="flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10"
+              className="flex w-[82%] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-auto dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10"
             >
               <Link
                 to={`/modelos/${m.id}`}

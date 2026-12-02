@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type HeroIcon = "github" | "contact" | "blocks";
+export type HeroIcon = "github" | "contact" | "blocks" | "check";
 
 interface HeroBalloonProps {
   href: string;
@@ -77,7 +77,7 @@ const HeroBalloon = ({
           className="
             mt-1
             text-xs
-            opacity-50
+            opacity-70
             transition-opacity
             duration-300
             group-hover:opacity-80
