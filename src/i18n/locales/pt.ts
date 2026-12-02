@@ -444,6 +444,12 @@ const pt: TranslationKeys = {
         pitch: "Relevo 3D que dá pra girar com o mouse, planos para cidade e interior e consulta de cobertura por CEP.",
         features: ["Relevo 3D interativo", "Planos cidade e interior", "Consulta por CEP"],
       },
+      cartomante: {
+        name: "Cartomante",
+        niche: "Esotérico",
+        pitch: "Bola de cristal que responde a pergunta na hora e uma tiragem de tarot de verdade: embaralha, abre em leque e vira as cartas com a leitura.",
+        features: ["Bola de cristal interativa", "Tiragem de 3 cartas", "Agenda no WhatsApp"],
+      },
     },
   },
   form: {

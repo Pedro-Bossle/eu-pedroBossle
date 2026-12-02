@@ -136,6 +136,16 @@ export const NICHES: Niche[] = [
       { pt: "Segunda via e suporte fáceis de achar, menos ligação no SAC.", en: "Easy bill and support access, fewer calls." },
     ],
   },
+  {
+    slug: "cartomante",
+    model: "cartomante",
+    label: { pt: "cartomantes e tarólogas", en: "tarot and card readers" },
+    wins: [
+      { pt: "Quem chega pelo Instagram já brinca com as cartas e sai agendando no WhatsApp.", en: "Visitors from Instagram play with the cards and leave booking on WhatsApp." },
+      { pt: "Consultas, tempo e valor claros: menos “quanto é?” no direct.", en: "Readings, length and price up front: fewer “how much?” DMs." },
+      { pt: "Atendimento por vídeo aparece para quem procura no Google de qualquer cidade.", en: "Video readings show up for people searching on Google from any city." },
+    ],
+  },
 ];
 
 export const nicheBySlug = (slug: string | undefined) => NICHES.find((n) => n.slug === slug);
