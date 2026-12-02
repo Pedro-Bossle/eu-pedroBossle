@@ -513,4 +513,17 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
 .cookie-in { animation: cookie-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) 0.6s both; }
 @keyframes cookie-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .cookie-in { animation: none; } }
-.calc-bar { animation: menu-in 0.3s cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Topo: "WhatsApp" em verde com uma estrelinha piscando */
+.hero-star {
+  animation: hero-star 2.6s ease-in-out infinite both;
+  transform-origin: center;
+}
+@keyframes hero-star {
+  0% { opacity: 0; transform: scale(0) rotate(-45deg); }
+  15%, 55% { opacity: 1; transform: scale(1) rotate(0deg); }
+  80%, 100% { opacity: 0.55; transform: scale(0.7) rotate(30deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-star { animation: none; }
+}
