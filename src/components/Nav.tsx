@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useLenis } from "lenis/react";
 import { Link, useLocation } from "react-router";
+import { flushSync } from "react-dom";
 import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
@@ -100,6 +101,7 @@ function Nav() {
   const [atPageTop, setAtPageTop] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [spin, setSpin] = useState(0);
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const onHero = isHome ? heroInView : atPageTop;
@@ -184,21 +186,32 @@ function Nav() {
   const toggleDarkMode = (event: MouseEvent<HTMLButtonElement>) => {
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
-
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
+    const root = document.documentElement;
+    // Raio até o canto mais longe: o círculo cobre a tela toda
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.style.setProperty("--theme-x", `${x}px`);
+    root.style.setProperty("--theme-y", `${y}px`);
+    root.style.setProperty("--theme-r", `${Math.ceil(r)}px`);
+    setSpin((n) => n + 1);
 
-    document.documentElement.style.setProperty("--theme-x", `${x}px`);
-    document.documentElement.style.setProperty("--theme-y", `${y}px`);
-
-    if (!document.startViewTransition) {
-      setDark((prev) => !prev);
+    const apply = () => {
+      const next = !root.classList.contains("dark");
+      root.classList.toggle("dark", next);
+      flushSync(() => setDark(next));
+    };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduce) {
+      // Sem View Transitions: cores mudam com um fade suave
+      root.classList.add("theme-fade");
+      apply();
+      window.setTimeout(() => root.classList.remove("theme-fade"), 500);
       return;
     }
-
-    document.startViewTransition(() => {
-      setDark((prev) => !prev);
-    });
+    root.classList.add("theme-switching");
+    const t = document.startViewTransition(apply);
+    void t.finished.finally(() => root.classList.remove("theme-switching"));
   };
 
   const linkClass =
@@ -304,14 +317,15 @@ function Nav() {
 
           {langSwitcher}
 
-          <button type="button" id="modeToggle" onClick={toggleDarkMode}>
+          <button type="button" id="modeToggle" onClick={toggleDarkMode} aria-label={dark ? t.nav.lightMode : t.nav.darkMode}>
             <img
+              key={spin}
               src={`${import.meta.env.BASE_URL}${dark ? "sun.png" : "moon.png"}`}
               width={28}
               height={28}
               decoding="async"
               fetchPriority="low"
-              className={`cursor-pointer transition-[width] duration-300 ${
+              className={`cursor-pointer transition-[width] duration-300 ${spin ? "theme-icon-spin" : ""} ${
                 onHero ? "w-5 sm:w-6" : "w-6 sm:w-7"
               }`}
               alt={dark ? t.nav.lightMode : t.nav.darkMode}

@@ -8,9 +8,12 @@ import { tx, txList } from "../i18n/localize";
 
 const SWIPE_THRESHOLD = 60;
 const AUTO_PLAY_MS = 6000;
-const TRANSITION_MS = 550;
+const TRANSITION_MS = 720;
+const EASE = "cubic-bezier(0.16, 1, 0.3, 1)";
+/** Clones de cada lado: os vizinhos aparecem nas laterais sem buraco no loop. */
+const CLONES = 2;
 
-function ProjectSlide({ project, loadImage, active }: { project: Project; loadImage: boolean; active: boolean }) {
+function ProjectSlide({ project, loadImage, active, onActivate }: { project: Project; loadImage: boolean; active: boolean; onActivate?: () => void }) {
   const { locale, t } = useLanguage();
   const logo = projectImage(project.image);
   const live = project.visibility !== "private" && project.link;
@@ -18,14 +21,15 @@ function ProjectSlide({ project, loadImage, active }: { project: Project; loadIm
   return (
     <article
       aria-hidden={!active}
+      onClick={active ? undefined : onActivate}
       className={`
-        pc-slide relative flex w-full shrink-0 flex-col overflow-hidden
+        pc-slide relative flex w-(--pc-w) shrink-0 flex-col overflow-hidden
         rounded-[28px] bg-white shadow-[0_30px_80px_-50px_rgb(0_0_0/0.45)] ring-1 ring-black/5
-        transition-[opacity,scale] duration-500
+        transition-[opacity,scale,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]
         dark:bg-[#161616] dark:ring-white/10
         md:min-h-105 md:flex-row
         [--card-bg:#ffffff] dark:[--card-bg:#161616]
-        ${active ? "opacity-100" : "scale-[0.97] opacity-40"}
+        ${active ? "opacity-100" : "scale-[0.92] cursor-pointer opacity-45 saturate-50 hover:opacity-70"}
       `}
     >
       {/* Lado da marca: cor do projeto, pontilhado, brilho e logo flutuando */}
@@ -53,7 +57,7 @@ function ProjectSlide({ project, loadImage, active }: { project: Project; loadIm
         </span>
       </div>
 
-      <div className="relative order-2 flex flex-1 flex-col justify-center gap-3 px-6 py-7 md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
+      <div className="relative order-2 flex flex-1 flex-col justify-start gap-3 md:justify-center px-6 py-7 md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
         <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
           {txList(project.category, locale).map((c) => (
             <span key={c} className="rounded-full px-2.5 py-1" style={{ background: `color-mix(in srgb, ${project.visual.accent} 16%, transparent)`, color: "inherit" }}>
@@ -104,13 +108,17 @@ const ProjectsCarousel = () => {
   const { t } = useLanguage();
   const projects = useSiteProjects();
   const n = projects.length;
-  /** [clone último] + reais + [clone primeiro]: loop sem salto */
-  const track = useMemo(
-    () => (n === 0 ? [] : [{ p: projects[n - 1], key: `tail-${projects[n - 1].title}` }, ...projects.map((p) => ({ p, key: p.title })), { p: projects[0], key: `head-${projects[0].title}` }]),
-    [projects, n],
-  );
-  /** Posição no trilho: 1 = primeiro real; 0 e n+1 são clones */
-  const [pos, setPos] = useState(1);
+  /** [2 clones do fim] + reais + [2 clones do início]: loop sem salto e com vizinhos à vista */
+  const track = useMemo(() => {
+    if (n === 0) return [];
+    const at = (i: number) => projects[((i % n) + n) % n];
+    return Array.from({ length: n + CLONES * 2 }, (_, k) => {
+      const p = at(k - CLONES);
+      return { p, key: k < CLONES || k >= n + CLONES ? `clone-${k}-${p.title}` : p.title };
+    });
+  }, [projects, n]);
+  /** Posição no trilho: CLONES = primeiro real */
+  const [pos, setPos] = useState(CLONES);
   const [animate, setAnimate] = useState(true);
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -121,31 +129,31 @@ const ProjectsCarousel = () => {
   const dragStart = useRef<{ x: number; y: number; id: number } | null>(null);
   const dragged = useRef(false);
 
-  const logical = n === 0 ? 0 : pos === 0 ? n - 1 : pos === n + 1 ? 0 : pos - 1;
+  const logical = n === 0 ? 0 : (((pos - CLONES) % n) + n) % n;
   const current = projects[Math.min(logical, n - 1)];
 
   const goTo = useCallback((index: number) => {
     if (jumping.current) return;
     setAnimate(true);
-    setPos(index + 1);
+    setPos(index + CLONES);
   }, []);
   const next = useCallback(() => {
     if (n === 0 || jumping.current) return;
     setAnimate(true);
-    setPos((p) => Math.min(p + 1, n + 1));
+    setPos((p) => Math.min(p + 1, n + CLONES));
   }, [n]);
   const prev = useCallback(() => {
     if (n === 0 || jumping.current) return;
     setAnimate(true);
-    setPos((p) => Math.max(p - 1, 0));
+    setPos((p) => Math.max(p - 1, CLONES - 1));
   }, [n]);
 
   const onTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
     if (e.target !== e.currentTarget || e.propertyName !== "transform" || n === 0) return;
-    if (pos === n + 1 || pos === 0) {
+    if (pos >= n + CLONES || pos < CLONES) {
       jumping.current = true;
       setAnimate(false);
-      setPos(pos === 0 ? n : 1);
+      setPos(pos >= n + CLONES ? pos - n : pos + n);
     }
   };
 
@@ -238,22 +246,23 @@ const ProjectsCarousel = () => {
       style={{ "--pc-accent": current.visual.accent } as CSSProperties}
     >
       <div
-        className={`overflow-hidden rounded-[28px] touch-pan-y select-none ${dragX ? "cursor-grabbing" : "cursor-grab"}`}
+        className={`pc-viewport -mx-4 overflow-hidden px-0 py-4 touch-pan-y select-none sm:-mx-6 md:-mx-8 ${dragX ? "cursor-grabbing" : "cursor-grab"}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
         <div
-          className="flex gap-4"
+          className="flex gap-4 [--pc-w:86%] md:[--pc-w:78%]"
           style={{
-            transform: `translate3d(calc(-${pos} * (100% + 1rem) + ${dragX}px), 0, 0)`,
-            transition: animate && dragX === 0 ? `transform ${TRANSITION_MS}ms cubic-bezier(0.22, 0.8, 0.26, 1)` : "none",
+            transform: `translate3d(calc((100% - var(--pc-w)) / 2 - ${pos} * (var(--pc-w) + 1rem) + ${dragX}px), 0, 0)`,
+            transition: animate && dragX === 0 ? `transform ${TRANSITION_MS}ms ${EASE}` : "none",
+            willChange: "transform",
           }}
           onTransitionEnd={onTransitionEnd}
         >
           {track.map(({ p, key }, i) => (
-            <ProjectSlide key={key} project={p} loadImage={Math.abs(i - pos) <= 1} active={i === pos} />
+            <ProjectSlide key={key} project={p} loadImage={Math.abs(i - pos) <= 2} active={i === pos} onActivate={() => (i < pos ? prev() : next())} />
           ))}
         </div>
       </div>
@@ -268,7 +277,8 @@ const ProjectsCarousel = () => {
         >
           ←
         </button>
-        <div className="flex min-w-0 flex-1 justify-center gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        <div className="pc-thumbs min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]">
+          <div className="mx-auto flex w-max gap-2.5 px-4 py-3">
           {projects.map((p, i) => {
             const on = logical === i;
             const logo = projectImage(p.image);
@@ -280,7 +290,7 @@ const ProjectsCarousel = () => {
                 aria-label={`${t.projects.goTo} ${p.title}`}
                 aria-current={on ? "true" : undefined}
                 title={p.title}
-                className={`relative grid size-11 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl transition-all duration-300 sm:size-12 ${on ? "scale-110 ring-2 ring-offset-2 ring-offset-[#f9f9f9] dark:ring-offset-[#121212]" : "opacity-55 grayscale hover:opacity-100 hover:grayscale-0"}`}
+                className={`relative grid size-12 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl transition-all duration-500 ${on ? "-translate-y-1 shadow-lg ring-2 ring-offset-2 ring-offset-[#f9f9f9] dark:ring-offset-[#121212]" : "opacity-50 grayscale hover:-translate-y-0.5 hover:opacity-100 hover:grayscale-0"}`}
                 style={{ background: p.visual.background, ...(on ? { "--tw-ring-color": p.visual.accent } : {}) } as CSSProperties}
               >
                 {logo ? <img src={logo} alt="" loading="lazy" className="h-3/4 w-3/4 object-contain" draggable={false} /> : <span className="text-xs font-bold text-white">{p.title[0]}</span>}
@@ -288,6 +298,7 @@ const ProjectsCarousel = () => {
               </button>
             );
           })}
+          </div>
         </div>
         <button
           type="button"

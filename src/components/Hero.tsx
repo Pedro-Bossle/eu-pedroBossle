@@ -224,7 +224,7 @@ const Hero = () => {
                 <circle cx="12" cy="14" r="1.5" fill="currentColor" />
               </svg>
             }
-            onHover={hideIcon}
+            onHover={() => showIcon("check")}
             onLeave={hideIcon}
             onActivate={() => lenis?.scrollTo("#diagnostico", { duration: 1.2 })}
           />
@@ -248,6 +248,38 @@ const Hero = () => {
       {/* =====================================================
           ELEMENTOS ANIMADOS
           ===================================================== */}
+
+      {/* =====================================================
+          DIAGNÓSTICO — MEDIDOR ENTRA PELO CANTO DIREITO
+          ===================================================== */}
+
+      <div
+        aria-hidden
+        className={`pointer-events-none fixed top-1/2 right-0 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          active === "check" ? "-translate-x-8 -translate-y-1/2 rotate-0 opacity-100" : "translate-x-full -translate-y-1/2 rotate-12 opacity-0"
+        }`}
+      >
+        <div className="grid size-36 place-items-center rounded-full bg-white shadow-2xl ring-1 ring-black/5 sm:size-44 dark:bg-[#1a1a1a] dark:ring-white/10">
+          <svg viewBox="0 0 120 120" className="absolute size-36 -rotate-90 sm:size-44">
+            <circle cx="60" cy="60" r="50" fill="none" strokeWidth="9" className="stroke-black/8 dark:stroke-white/10" />
+            <circle
+              cx="60"
+              cy="60"
+              r="50"
+              fill="none"
+              strokeWidth="9"
+              strokeLinecap="round"
+              stroke="#16a34a"
+              strokeDasharray={`${active === "check" ? 0.92 * 314 : 0} 314`}
+              className="transition-[stroke-dasharray] delay-300 duration-[1200ms] ease-out"
+            />
+          </svg>
+          <span className="relative text-center">
+            <span className="block text-4xl font-black tabular-nums sm:text-5xl">92</span>
+            <span className="text-xs opacity-60">/ 100</span>
+          </span>
+        </div>
+      </div>
 
       {/* =====================================================
           AVIÃO — VOO ATÉ O CONTATO

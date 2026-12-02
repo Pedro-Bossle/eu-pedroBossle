@@ -13,6 +13,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
 import { WaIcon } from "./sales/ui";
+import { maskPhoneBr } from "../lib/phoneMask";
 
 /** Tipografia fixa da UI de seleção — não herda o estilo ativo. */
 const UI_FONT =
@@ -46,6 +47,11 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
   >("idle");
   const [errorMsg, setErrorMsg] = useState("");
   const [allStyles, setAllStyles] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [need, setNeed] = useState("");
+  const [budget, setBudget] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [sentSummary, setSentSummary] = useState("");
 
   // O catálogo de modelos pré-seleciona o modelo e rola até aqui
   useEffect(() => {
@@ -63,23 +69,24 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
     event.preventDefault();
     setErrorMsg("");
 
+    const pt = locale === "pt";
     const trimmedName = name.trim();
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedIdea = idea.trim();
 
     if (!trimmedName || trimmedName.length < 2) {
       setStatus("error");
-      setErrorMsg(t.hire.error);
+      setErrorMsg(pt ? "Coloque seu nome." : "Please add your name.");
       return;
     }
     if (!isEmail(trimmedEmail)) {
       setStatus("error");
-      setErrorMsg(t.hire.error);
+      setErrorMsg(pt ? "Esse e-mail parece incompleto." : "That email looks incomplete.");
       return;
     }
     if (!trimmedIdea || trimmedIdea.length < 8) {
       setStatus("error");
-      setErrorMsg(t.hire.error);
+      setErrorMsg(pt ? "Conte um pouco mais da ideia (uma frase já ajuda)." : "Tell me a bit more about the idea.");
       return;
     }
 
@@ -94,9 +101,16 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
         body: JSON.stringify({
           name: trimmedName,
           email: trimmedEmail,
-          idea: pickedName
-            ? `${t.form.modelPrefix}: ${pickedName}\n\n${trimmedIdea}`
-            : trimmedIdea,
+          idea: [
+            pickedName ? `${t.form.modelPrefix}: ${pickedName}` : "",
+            need ? `${pt ? "Precisa de" : "Needs"}: ${need}` : "",
+            budget ? `${pt ? "Orçamento" : "Budget"}: ${budget}` : "",
+            deadline ? `${pt ? "Prazo" : "Deadline"}: ${deadline}` : "",
+            phone.trim() ? `WhatsApp: ${phone.trim()}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n")
+            .concat(pickedName || need || budget || deadline || phone.trim() ? "\n\n" : "", trimmedIdea),
           style: style.label,
           styleId: picked ? `${style.id}|modelo:${picked.id}` : style.id,
           website: honeypot,
@@ -119,10 +133,15 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       }
       setStatus("success");
       track("lead_form", { place: "hire" });
+      setSentSummary([need, budget, deadline].filter(Boolean).join(" · "));
       setName("");
       setEmail("");
       setIdea("");
       setModel("");
+      setPhone("");
+      setNeed("");
+      setBudget("");
+      setDeadline("");
     } catch {
       setStatus("error");
       setErrorMsg(t.hire.error);
@@ -418,7 +437,20 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                 </label>
               </div>
 
-              <label className="block shrink-0 text-xs font-medium" style={labelStyle}>
+              <div className="grid shrink-0 gap-3.5 sm:grid-cols-2 sm:gap-4">
+              <label className="block text-xs font-medium" style={labelStyle}>
+                WhatsApp <span className="opacity-60">({locale === "pt" ? "opcional, respondo mais rápido" : "optional, faster reply"})</span>
+                <input
+                  value={phone}
+                  onChange={(e) => setPhone(maskPhoneBr(e.target.value))}
+                  inputMode="tel"
+                  autoComplete="tel"
+                  placeholder="(54) 9 9999-9999"
+                  className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
+                  style={fieldStyle}
+                />
+              </label>
+              <label className="block text-xs font-medium" style={labelStyle}>
                 {t.form.model}
                 <select
                   value={model}
@@ -434,6 +466,48 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                   ))}
                 </select>
               </label>
+              </div>
+
+              {/* Perguntas rápidas em chips: ajudam a mandar o orçamento certo de primeira */}
+              <div className="grid shrink-0 gap-3">
+                {(
+                  [
+                    [locale === "pt" ? "O que você precisa?" : "What do you need?", need, setNeed, locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
+                    [locale === "pt" ? "Quanto pensa investir?" : "Budget", budget, setBudget, ["até R$ 1.500", "R$ 1.500–3.000", "R$ 3.000–6.000", "R$ 6.000+", locale === "pt" ? "Quero uma sugestão" : "Suggest one"]],
+                    [locale === "pt" ? "Para quando?" : "When?", deadline, setDeadline, locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
+                  ] as const
+                ).map(([label, value, setValue, options]) => (
+                  <div key={label} role="radiogroup" aria-label={label}>
+                    <p className="text-xs font-medium" style={labelStyle}>
+                      {label}
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {options.map((o) => {
+                        const on = value === o;
+                        return (
+                          <button
+                            key={o}
+                            type="button"
+                            role="radio"
+                            aria-checked={on}
+                            onClick={() => setValue(on ? "" : o)}
+                            className="h-9 cursor-pointer px-3 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                            style={{
+                              borderRadius: "var(--hire-control-radius)",
+                              border: on ? "2px solid var(--hire-accent)" : "var(--hire-border-width) solid var(--hire-border)",
+                              background: on ? "color-mix(in srgb, var(--hire-accent) 18%, var(--hire-field))" : "var(--hire-field)",
+                              color: "var(--hire-field-ink)",
+                            }}
+                          >
+                            {on ? "✓ " : ""}
+                            {o}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
 
               <label
                 className="flex flex-col text-xs font-medium lg:min-h-0 lg:flex-1"
@@ -445,7 +519,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                   onChange={(e) => setIdea(e.target.value)}
                   required
                   maxLength={4000}
-                  placeholder={t.hire.ideaPlaceholder}
+                  placeholder={locale === "pt" ? "Ex.: Tenho uma barbearia e quero que o cliente marque horário pelo site e caia no meu WhatsApp." : t.hire.ideaPlaceholder}
                   rows={5}
                   className="hire-field mt-1.5 box-border h-40 w-full resize-y px-3.5 py-3 text-base outline-none sm:h-36 sm:resize-none sm:px-3 sm:py-2.5 sm:text-sm lg:h-auto lg:min-h-0 lg:flex-1"
                   style={areaStyle}
@@ -517,13 +591,31 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
               </p>
 
               {status === "success" ? (
-                <p
-                  className="shrink-0 text-sm font-medium"
+                <div
+                  className="hire-success shrink-0 p-4"
                   role="status"
-                  style={{ color: "var(--hire-ink)" }}
+                  style={{
+                    color: "var(--hire-ink)",
+                    background: "color-mix(in srgb, var(--hire-accent) 14%, var(--hire-field))",
+                    border: "var(--hire-border-width) solid var(--hire-accent)",
+                    borderRadius: "var(--hire-control-radius)",
+                  }}
                 >
-                  {t.hire.success}
-                </p>
+                  <p className="flex items-center gap-2 text-base font-bold">
+                    <span className="grid size-7 place-items-center rounded-full bg-[#16a34a] text-sm text-white">✓</span>
+                    {locale === "pt" ? "Recebi! Respondo em até 1 dia útil." : "Got it! I'll reply within 1 business day."}
+                  </p>
+                  {sentSummary ? <p className="mt-1 text-sm opacity-75">{sentSummary}</p> : null}
+                  <a
+                    href={waLink(locale === "pt" ? `Oi, Pedro! Acabei de mandar o formulário do site${sentSummary ? ` (${sentSummary})` : ""}.` : "Hi Pedro! I just sent the form on your site.")}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4"
+                  >
+                    <WaIcon className="size-4 text-[#25d366]" />
+                    {locale === "pt" ? "Quer agilizar? Me chama no WhatsApp" : "In a hurry? Message me on WhatsApp"}
+                  </a>
+                </div>
               ) : null}
               {status === "error" || status === "rate" ? (
                 <p

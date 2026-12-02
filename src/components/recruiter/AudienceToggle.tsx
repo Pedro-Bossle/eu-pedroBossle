@@ -3,7 +3,7 @@ import { setAudience, useAudience } from "../../lib/audience";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { track } from "../../lib/track";
 
-/** "Recrutador? clique aqui" ⇄ "Tem um negócio? ver serviços". */
+/** "Quer me conhecer? ver portfólio" ⇄ "Tem um negócio? ver serviços". */
 export default function AudienceToggle({ className = "" }: { className?: string }) {
   const audience = useAudience();
   const { locale } = useLanguage();
@@ -31,10 +31,10 @@ export default function AudienceToggle({ className = "" }: { className?: string 
             ? "Tem um negócio? "
             : "Own a business? "
           : locale === "pt"
-            ? "Recrutador? "
-            : "Recruiter? "}
+            ? "Quer me conhecer? "
+            : "Want to know me? "}
         <b className="font-semibold underline decoration-[#25d366] decoration-2 underline-offset-4">
-          {recruiter ? (locale === "pt" ? "ver serviços" : "see services") : locale === "pt" ? "clique aqui" : "click here"}
+          {recruiter ? (locale === "pt" ? "ver serviços" : "see services") : locale === "pt" ? "ver portfólio" : "see portfolio"}
         </b>
       </span>
       <span aria-hidden className="transition group-hover:translate-x-0.5">
