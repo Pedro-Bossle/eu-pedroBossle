@@ -9,8 +9,8 @@
   "linkedin": "https://www.linkedin.com/in/pedro-bossle-sandi-685625277/",
   "email": "pedro.bossle.s@gmail.com",
   "summary": {
-    "pt": "Desenvolvedor Web com experiência prática em HTML, CSS, JavaScript, TypeScript, SQL e React, atuando atualmente na VERSO Núcleo Criativo. Estudante de Análise e Desenvolvimento de Sistemas (UniFTEC). Nos últimos anos como Gestor de Credenciamentos na Emerdog Planos Pet, projetei e desenvolvi o EmerLAB, EmerMarketing e EmeRadar, plataforma interna que unificou operações de credenciamento, tabelas de valores, contratos, pagamentos, prospecção em massa, gerenciamento de redes sociais e processos de vendas. A ferramenta também auxilia as equipes de vendas a fornecer informações corretas aos clientes sem consultar diversas páginas e sistemas, centralizando informações e tornando o trabalho mais ágil e confiável, além de apoiar o crescimento da presença digital da empresa no Instagram e YouTube. Busco seguir expandindo habilidades técnicas em projetos reais de produto.",
-    "en": "Web developer with hands-on experience in HTML, CSS, JavaScript, TypeScript, SQL, and React, currently at VERSO Núcleo Criativo. Student of Systems Analysis and Development at UniFTEC. As Credentialing Manager at Emerdog Planos Pet, I designed and built EmerLAB, EmerMarketing, and EmeRadar — an internal platform that unified credentialing, pricing tables, contracts, payments, bulk prospecting, social media management, and sales workflows. It helps sales teams give accurate answers without jumping across tools, centralizes company data, and supports Emerdog's presence on Instagram and YouTube. I want to keep growing my technical skills on real product work."
+    "pt": "Desenvolvedor Web com experiência prática em HTML, CSS, JavaScript, TypeScript, SQL e React. Estudante de Análise e Desenvolvimento de Sistemas (UniFTEC). Nos últimos anos como Gestor de Credenciamentos na Emerdog Planos Pet, projetei e desenvolvi o EmerLAB, EmerMarketing e EmeRadar, plataforma interna que unificou operações de credenciamento, tabelas de valores, contratos, pagamentos, prospecção em massa, gerenciamento de redes sociais e processos de vendas. A ferramenta também auxilia as equipes de vendas a fornecer informações corretas aos clientes sem consultar diversas páginas e sistemas, centralizando informações e tornando o trabalho mais ágil e confiável, além de apoiar o crescimento da presença digital da empresa no Instagram e YouTube. Busco seguir expandindo habilidades técnicas em projetos reais de produto.",
+    "en": "Web developer with hands-on experience in HTML, CSS, JavaScript, TypeScript, SQL, and React. Student of Systems Analysis and Development at UniFTEC. As Credentialing Manager at Emerdog Planos Pet, I designed and built EmerLAB, EmerMarketing, and EmeRadar — an internal platform that unified credentialing, pricing tables, contracts, payments, bulk prospecting, social media management, and sales workflows. It helps sales teams give accurate answers without jumping across tools, centralizes company data, and supports Emerdog's presence on Instagram and YouTube. I want to keep growing my technical skills on real product work."
   },
   "skills": [
     {
@@ -77,32 +77,35 @@
   "experience": [
     {
       "title": {
-        "pt": "Desenvolvedor Web (sites e sistemas próprios)",
-        "en": "Web Developer (own studio)"
+        "pt": "Gestor de Credenciamento e Tecnologia",
+        "en": "Credentialing & Technology Manager"
       },
-      "place": ".dev Bossle - Caxias do Sul / RS",
-      "instagram": "https://www.instagram.com/dev.bossle/",
-      "site": "https://www.devbossle.com.br",
+      "place": "Emerdog Planos Pet - Caxias do Sul / RS",
+      "instagram": "",
+      "site": "",
       "period": {
-        "pt": "2025 — presente",
-        "en": "2025 — present"
+        "pt": "Abril 2026 — presente",
+        "en": "April 2026 — present"
       },
       "summary": {
-        "pt": "Sites, landing pages e sistemas sob medida para negócios locais da Serra Gaúcha.",
-        "en": "Websites, landing pages and custom systems for local businesses in Serra Gaúcha."
+        "pt": "Lidero o time de credenciamento e parcerias e desenvolvo soluções tecnológicas para a empresa, como o EmerLAB e derivados.",
+        "en": "I lead the credentialing and partnerships team and build technology solutions for the company, such as EmerLAB and related products."
       },
       "points": {
         "pt": [
-          "Sites institucionais e páginas de vendas com foco em WhatsApp e Google local.",
-          "Sistemas sob medida: Casa de Axé, Flow Finanças e Templo Virtual.",
-          "Do atendimento à entrega: proposta, design, desenvolvimento e manutenção."
+          "Situação: Operação de credenciamento espalhada em planilhas, documentos e ferramentas soltas, sem rastreabilidade.",
+          "Tarefa: Liderar o time de credenciamento e parcerias e unificar as operações em uma plataforma própria.",
+          "Ação: Projetou e desenvolveu o EmerLAB, plataforma web interna completa que unificou tabelas de valores, negociações, credenciamento, geração de contratos com assinatura digital, registro de pagamentos, impressão de planos e RCs, mapa georreferenciado e prospecção — substituindo o uso fragmentado de Excel, Jotform, Word, Canva e Google Maps.",
+          "Resultado: Com o EmerLAB, padronizou a operação, acelerou entregas documentais, reduziu retrabalho e inconsistências entre planilhas e documentos, e trouxe rastreabilidade e controle de permissões ao processo."
         ],
         "en": [
-          "Institutional sites and landing pages focused on WhatsApp and local search.",
-          "Custom systems: Casa de Axé, Flow Finanças and Templo Virtual.",
-          "End to end: proposal, design, development and maintenance."
+          "Situation: Credentialing work scattered across spreadsheets, documents and loose tools, with no traceability.",
+          "Task: Lead the credentialing and partnerships team and unify operations in one proprietary platform.",
+          "Action: Designed and developed EmerLAB, an internal web platform for pricing tables, negotiations, credentialing, digital-signature contracts, payments, plan/RC printing, maps, and prospecting — replacing fragmented Excel, Jotform, Word, Canva, and Google Maps workflows.",
+          "Result: With EmerLAB, standardized operations, sped up documents, cut rework between spreadsheets, and added permissions and traceability."
         ]
-      }
+      },
+      "start": "2026-04"
     },
     {
       "title": {
@@ -131,38 +134,70 @@
           "Institutional websites and landing pages.",
           "TypeScript, JavaScript, SQL, HTML, CSS, and React."
         ]
-      }
+      },
+      "start": "2026-04"
     },
     {
       "title": {
-        "pt": "Gestor de Credenciamento e Tecnologia",
-        "en": "Credentialing & Technology Manager"
+        "pt": "Desenvolvedor Web (sites e sistemas próprios)",
+        "en": "Web Developer (own studio)"
+      },
+      "place": ".dev Bossle - Caxias do Sul / RS",
+      "instagram": "https://www.instagram.com/dev.bossle/",
+      "site": "https://www.devbossle.com.br",
+      "period": {
+        "pt": "2025 — presente",
+        "en": "2025 — present"
+      },
+      "summary": {
+        "pt": "Sites, landing pages e sistemas sob medida para negócios locais da Serra Gaúcha.",
+        "en": "Websites, landing pages and custom systems for local businesses in Serra Gaúcha."
+      },
+      "points": {
+        "pt": [
+          "Sites institucionais e páginas de vendas com foco em WhatsApp e Google local.",
+          "Sistemas sob medida: Casa de Axé, Flow Finanças e Templo Virtual.",
+          "Do atendimento à entrega: proposta, design, desenvolvimento e manutenção."
+        ],
+        "en": [
+          "Institutional sites and landing pages focused on WhatsApp and local search.",
+          "Custom systems: Casa de Axé, Flow Finanças and Templo Virtual.",
+          "End to end: proposal, design, development and maintenance."
+        ]
+      },
+      "start": "2025-01"
+    },
+    {
+      "title": {
+        "pt": "Auxiliar Administrativo",
+        "en": "Administrative Assistant"
       },
       "place": "Emerdog Planos Pet - Caxias do Sul / RS",
       "instagram": "",
       "site": "",
       "period": {
-        "pt": "Setembro 2023 — presente",
-        "en": "September 2023 — present"
+        "pt": "Setembro 2023 — Abril 2026",
+        "en": "September 2023 — April 2026"
       },
       "summary": {
-        "pt": "Atuei inicialmente como Auxiliar Administrativo na área de credenciamentos, parcerias e negociações, além das tarefas mais simples. Posteriormente assumi o posto de Gestor de Credenciamentos e Parcerias, liderando o time de credenciamento e desenvolvendo soluções tecnológicas para a empresa, como no caso do EmerLAB e derivados.",
-        "en": "I started as an Administrative Assistant handling credentialing, partnerships, negotiations, and day-to-day tasks. I later became Credentialing and Partnerships Manager, leading the team and building internal tools such as EmerLAB and related products."
+        "pt": "Atuei na área de credenciamentos, parcerias e negociações, além das tarefas administrativas do dia a dia.",
+        "en": "I worked on credentialing, partnerships and negotiations, plus day-to-day administrative tasks."
       },
       "points": {
         "pt": [
           "Situação: Empresa com processos administrativos manuais e baixa presença digital, demandando soluções de eficiência interna.",
-          "Tarefa: Automatizar rotinas do setor, credenciar parceiros veterinários, ampliar o alcance nas mídias sociais e, posteriormente, unificar as operações em uma plataforma própria.",
-          "Ação: Desenvolveu ferramentas em Excel e Office que eliminaram etapas manuais repetitivas; conduziu reuniões de negociação e credenciamento com clínicas parceiras; criou e editou conteúdo para Instagram e YouTube da empresa. Projetou e desenvolveu o EmerLAB, plataforma web interna completa que unificou tabelas de valores, negociações, credenciamento, geração de contratos com assinatura digital, registro de pagamentos, impressão de planos e RCs, mapa georreferenciado e prospecção — substituindo o uso fragmentado de Excel, Jotform, Word, Canva e Google Maps.",
-          "Resultado: Redução de tempo em processos administrativos por outros setores; expansão da rede de parceiros credenciados; aumento de engajamento nas redes sociais com produção de vídeos e imagens consistentes. Com o EmerLAB, padronizou a operação, acelerou entregas documentais, reduziu retrabalho e inconsistências entre planilhas e documentos, e trouxe rastreabilidade e controle de permissões ao processo."
+          "Tarefa: Automatizar rotinas do setor, credenciar parceiros veterinários e ampliar o alcance nas mídias sociais.",
+          "Ação: Desenvolveu ferramentas em Excel e Office que eliminaram etapas manuais repetitivas; conduziu reuniões de negociação e credenciamento com clínicas parceiras; criou e editou conteúdo para Instagram e YouTube da empresa.",
+          "Resultado: Redução de tempo em processos administrativos por outros setores; expansão da rede de parceiros credenciados; aumento de engajamento nas redes sociais com produção de vídeos e imagens consistentes."
         ],
         "en": [
           "Situation: Manual admin processes and weak digital presence, with a clear need for internal efficiency.",
-          "Task: Automate team routines, credential veterinary partners, grow social reach, and later unify operations in one proprietary platform.",
-          "Action: Built Excel and Office tools that removed repetitive work; led negotiation and credentialing meetings with partner clinics; created Instagram and YouTube content. Designed and developed EmerLAB, an internal web platform for pricing tables, negotiations, credentialing, digital-signature contracts, payments, plan/RC printing, maps, and prospecting — replacing fragmented Excel, Jotform, Word, Canva, and Google Maps workflows.",
-          "Result: Faster admin work for other teams, a larger credentialed partner network, and stronger social engagement. EmerLAB standardized operations, sped up documents, cut rework between spreadsheets, and added permissions and traceability."
+          "Task: Automate team routines, credential veterinary partners and grow social reach.",
+          "Action: Built Excel and Office tools that removed repetitive work; led negotiation and credentialing meetings with partner clinics; created Instagram and YouTube content.",
+          "Result: Faster admin work for other teams, a larger credentialed partner network, and stronger social engagement."
         ]
-      }
+      },
+      "start": "2023-09"
     },
     {
       "title": {
@@ -193,7 +228,8 @@
           "Action: Communicated proactively, handled day-to-day requests, and used a consultative sales approach.",
           "Result: Stronger interpersonal and sales skills in a high-pressure setting."
         ]
-      }
+      },
+      "start": "2022-11"
     },
     {
       "title": {
@@ -224,7 +260,8 @@
           "Action: Redesigned the physical stock layout, made products easier to find, and supported the sales team.",
           "Result: Faster service and easier product location for staff."
         ]
-      }
+      },
+      "start": "2021-02"
     }
   ],
   "featuredProjects": [
@@ -288,7 +325,8 @@
       "graduation": {
         "pt": "Previsão de formação em 2027",
         "en": "Expected graduation: 2027"
-      }
+      },
+      "start": "2023-03"
     }
   ],
   "courses": [

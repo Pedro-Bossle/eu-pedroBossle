@@ -78,12 +78,21 @@ function WhyWebsite() {
                   }`}
                 >
                   <span className={`w-5 shrink-0 font-mono text-sm tabular-nums ${on ? "" : "opacity-50"}`}>{index + 1}.</span>
+                  {/* O risco "se desenha" da esquerda para a direita quando o passo fica para trás */}
                   <span
-                    className={`text-sm leading-snug font-medium decoration-red-500/70 decoration-2 transition-colors duration-300 sm:text-lg ${on ? "text-neutral-900 dark:text-white" : ""} ${
-                      done ? "line-through" : ""
-                    }`}
+                    className={`text-sm leading-snug font-medium transition-colors duration-300 sm:text-lg ${on ? "text-neutral-900 dark:text-white" : ""}`}
+                    style={{
+                      backgroundImage: "linear-gradient(rgb(239 68 68 / 0.8), rgb(239 68 68 / 0.8))",
+                      backgroundRepeat: "no-repeat",
+                      backgroundPosition: "0 58%",
+                      backgroundSize: passed ? "100% 2px" : "0% 2px",
+                      transition: "background-size 0.55s cubic-bezier(0.22, 0.8, 0.28, 1), color 0.3s",
+                      WebkitBoxDecorationBreak: "clone",
+                      boxDecorationBreak: "clone",
+                    }}
                   >
                     {step}
+                    {passed ? <span className="sr-only"> (descartado)</span> : null}
                   </span>
                 </li>
               );

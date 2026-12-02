@@ -272,7 +272,7 @@ const pt: TranslationKeys = {
       "Faça o cliente procurar as informações",
       "Repita até o concorrente ficar com eles",
     ],
-    punchline: "Ou faça o contrário — e seja encontrado.",
+    punchline: "Agora vire o jogo: apareça, mostre o que faz e deixe o cliente chegar até você.",
     cta: "Quero ser encontrado",
   },
   hire: {
