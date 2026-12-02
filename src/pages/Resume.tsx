@@ -304,34 +304,6 @@ function ResumePage() {
     resume.phone
       ? { key: "phone", node: maskPhoneBr(resume.phone) }
       : null,
-    resume.linkedin
-      ? {
-          key: "linkedin",
-          node: (
-            <a
-              href={resume.linkedin}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-9 items-center underline decoration-emerald-800/30 underline-offset-4 sm:min-h-0 dark:decoration-emerald-300/30"
-            >
-              LinkedIn
-            </a>
-          ),
-        }
-      : null,
-    resume.email
-      ? {
-          key: "email",
-          node: (
-            <a
-              href={`mailto:${resume.email}`}
-              className="inline-flex min-h-9 max-w-full items-center underline decoration-emerald-800/30 underline-offset-4 sm:min-h-0 dark:decoration-emerald-300/30 [overflow-wrap:anywhere]"
-            >
-              {resume.email}
-            </a>
-          ),
-        }
-      : null,
   ].filter((bit) => bit !== null);
 
   return (
@@ -370,6 +342,23 @@ function ResumePage() {
             <p className="mt-1 text-sm opacity-80 sm:text-base">
               {tx(resume.role, locale)}
             </p>
+            <nav aria-label={locale === "pt" ? "Atalhos" : "Shortcuts"} className="mt-5 flex flex-wrap gap-2 print:hidden">
+              {[
+                { href: "/?modo=portfolio", label: locale === "pt" ? "← Portfólio" : "← Portfolio", ext: false },
+                { href: resume.linkedin, label: "LinkedIn ↗", ext: true },
+                { href: "https://github.com/Pedro-Bossle", label: "GitHub ↗", ext: true },
+                { href: `mailto:${resume.email}`, label: "E-mail", ext: false },
+              ].map((l) => (
+                <a
+                  key={l.label}
+                  href={l.href}
+                  {...(l.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                  className="inline-flex min-h-10 items-center rounded-full border border-emerald-900/20 px-4 text-xs font-medium transition hover:-translate-y-0.5 hover:bg-emerald-900 hover:text-[#f4f6f3] sm:text-sm dark:border-emerald-300/30 dark:hover:bg-emerald-300 dark:hover:text-[#0c1210]"
+                >
+                  {l.label}
+                </a>
+              ))}
+            </nav>
             {headerBits.length > 0 && (
               <div className="mt-3 flex flex-col gap-0.5 text-xs opacity-75 sm:mt-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:text-sm">
                 {headerBits.map((bit, index) => (
@@ -388,7 +377,7 @@ function ResumePage() {
             <section className="mt-6 sm:mt-8">
               <Prompt>{t.resume.promptSummary}</Prompt>
               <h2 className="sr-only">{t.resume.summaryHeading}</h2>
-              <p className="mt-3 max-w-4xl text-xs leading-relaxed opacity-85 sm:text-[15px]">
+              <p className="mt-3 max-w-3xl font-sans text-sm leading-relaxed opacity-85 sm:text-[15px] print:text-xs">
                 {tx(resume.summary, locale)}
               </p>
             </section>

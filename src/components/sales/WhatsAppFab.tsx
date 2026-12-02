@@ -1,3 +1,4 @@
+import { useLocation } from "react-router";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../../data/business";
 import { track } from "../../lib/track";
@@ -9,7 +10,9 @@ import { WaIcon } from "./ui";
 export default function WhatsAppFab() {
   const { locale } = useLanguage();
   const label = tr(COPY.fab, locale);
-  if (useAudience() === "recruiter") return null;
+  const audience = useAudience();
+  const { pathname } = useLocation();
+  if (audience === "recruiter" || pathname.startsWith("/curriculo")) return null;
   return (
     <a
       href={waLink(tr(WA_DEFAULT, locale))}
