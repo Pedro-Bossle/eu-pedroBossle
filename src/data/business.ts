@@ -45,7 +45,7 @@ export const PACKAGES: Package[] = [
     id: "landing",
     name: { pt: "Página de vendas", en: "Landing page" },
     for: { pt: "Para quem precisa aparecer e receber pedidos no WhatsApp rápido.", en: "To show up online and get WhatsApp leads fast." },
-    from: 1200,
+    from: 1800,
     deadline: { pt: "pronta em até 7 dias", en: "live in up to 7 days" },
     items: [
       { pt: "1 página completa, feita para celular", en: "1 complete page, mobile-first" },
