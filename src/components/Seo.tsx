@@ -15,7 +15,7 @@ const PAGES: Record<string, PageSeo> = {
   "/": {
     title: "Criação de Sites em Caxias do Sul | .dev Bossle — Pedro Bossle",
     description:
-      "Criação de sites em Caxias do Sul que levam o cliente para o WhatsApp. Página de vendas pronta em até 7 dias, com Google local. Sistemas sob medida na Serra Gaúcha.",
+      "Criação de sites em Caxias do Sul que levam o cliente para o WhatsApp. Com Google local e prazo combinado por escrito. Sistemas sob medida na Serra Gaúcha.",
     path: "/",
   },
   "/estudos-de-caso": {

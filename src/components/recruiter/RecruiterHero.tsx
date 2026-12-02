@@ -53,7 +53,7 @@ export default function RecruiterHero() {
         </div>
 
         {/* Cartão de perfil */}
-        <aside className="relative rotate-[1.5deg] rounded-[28px] bg-white p-7 shadow-[0_40px_90px_-50px_rgb(0_0_0/0.5)] ring-1 ring-black/5 transition hover:rotate-0 dark:bg-[#161616] dark:ring-white/10">
+        <aside className="relative md:rotate-[1.5deg] rounded-[28px] bg-white p-7 shadow-[0_40px_90px_-50px_rgb(0_0_0/0.5)] ring-1 ring-black/5 transition md:hover:rotate-0 dark:bg-[#161616] dark:ring-white/10">
           <div className="flex items-center gap-3">
             <span className="grid size-14 place-items-center rounded-2xl bg-neutral-900 text-xl font-black text-white dark:bg-white dark:text-neutral-900">PB</span>
             <div>
