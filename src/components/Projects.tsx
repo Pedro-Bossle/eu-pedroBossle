@@ -10,7 +10,7 @@ function Projects() {
 
       <div className="mx-auto w-full max-w-5xl px-4 py-4 sm:px-6 sm:py-5 md:px-8">
         <div className="my-5 text-center">
-          <p className="text-sm font-medium uppercase tracking-widest opacity-60">
+          <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
             {t.projects.eyebrow}
           </p>
           <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">

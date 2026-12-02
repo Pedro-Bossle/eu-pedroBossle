@@ -10,6 +10,7 @@ import { WA_DEFAULT, tr, waLink } from "../data/business";
 import projectsData from "../data/projects.json";
 import { track } from "../lib/track";
 import { COPY } from "./sales/copy";
+import AudienceToggle from "./recruiter/AudienceToggle";
 import { WaIcon, btnLine, btnWa } from "./sales/ui";
 
 const H = COPY.hero;
@@ -123,6 +124,7 @@ const Hero = () => {
           {/* H1 = identificador (profissão + cidade) + nome — mesmo visual de antes,
               mas o Google lê "Desenvolvedor web em Caxias do Sul — Pedro Bossle" */}
 
+          <AudienceToggle className="mb-7" />
           <h1>
             <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
             <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">

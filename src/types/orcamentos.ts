@@ -620,3 +620,24 @@ export type BrandAnalysis = {
   } | null;
   logo: string;
 };
+
+// ---------- Projetos do carrossel do site ----------
+
+export type SiteProject = {
+  id: string;
+  position: number;
+  title: string;
+  description: { pt: string; en: string };
+  category: { pt: string[]; en: string[] };
+  stack: string[];
+  year: number;
+  visibility: "public" | "private";
+  featured: boolean;
+  openSource: boolean;
+  image: string;
+  link: string;
+  visual: { background: string; accent: string; text?: string };
+  case?: unknown;
+  hidden: boolean;
+};
+export type SiteProjectDraft = Omit<SiteProject, "id" | "position"> & { id?: string };

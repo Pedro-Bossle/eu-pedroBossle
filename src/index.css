@@ -434,3 +434,20 @@ body {
   .nf-balloon-body, .nf-trail, .nf-caret, .nf-out { animation: none; }
   .nf-d, .nf-balloon { translate: none; }
 }
+
+/* ---------- Carrossel de projetos ---------- */
+.pc-progress { transform-origin: left; animation: pc-progress linear forwards; }
+@keyframes pc-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.pc-logo { animation: pc-float 6s ease-in-out infinite; }
+@keyframes pc-float { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+.pc-glow { animation: pc-glow 5s ease-in-out infinite; }
+@keyframes pc-glow { 50% { opacity: 0.6; scale: 1.12; } }
+.pc:focus-visible { outline: 3px solid var(--pc-accent, #38bdf8); outline-offset: 6px; border-radius: 30px; }
+@media (prefers-reduced-motion: reduce) { .pc-logo, .pc-glow { animation: none; } }
+
+/* ---------- Seções: marca verde no "olho" do título e faixas ---------- */
+.eyebrow::before { content: ""; display: inline-block; width: 22px; height: 2px; margin-right: 10px; vertical-align: middle; border-radius: 2px; background: #25d366; }
+.band { position: relative; background: #ffffff; border-block: 1px solid rgb(0 0 0 / 0.06); }
+.dark .band { background: #151515; border-color: rgb(255 255 255 / 0.06); }
+.band-dots { background-image: radial-gradient(rgb(0 0 0 / 0.07) 1px, transparent 1.2px); background-size: 22px 22px; }
+.dark .band-dots { background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1.2px); }
