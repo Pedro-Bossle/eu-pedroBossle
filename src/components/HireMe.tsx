@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useState,
   type CSSProperties,
@@ -46,7 +47,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
     "idle" | "loading" | "success" | "error" | "rate"
   >("idle");
   const [errorMsg, setErrorMsg] = useState("");
-  const [allStyles, setAllStyles] = useState(false);
+  const [step, setStep] = useState(0);
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState("");
   const [features, setFeatures] = useState<string[]>([]);
@@ -65,8 +66,29 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
   }, []);
 
   const cssVars = hireCssVars(style);
+  const stepLabels = locale === "pt" ? ["Você", "Projeto", "Ideia"] : ["You", "Project", "Idea"];
   /** "Nada ainda" desmarca o resto (e vice-versa). */
   const nothing = tr(ALREADY_HAS[ALREADY_HAS.length - 1], locale);
+
+  /** Avança de passo; no primeiro, confere nome e e-mail antes. */
+  const goNext = () => {
+    if (step === 0) {
+      const pt = locale === "pt";
+      if (name.trim().length < 2) {
+        setStatus("error");
+        setErrorMsg(pt ? "Coloque seu nome." : "Please add your name.");
+        return;
+      }
+      if (!isEmail(email.trim().toLowerCase())) {
+        setStatus("error");
+        setErrorMsg(pt ? "Esse e-mail parece incompleto." : "That email looks incomplete.");
+        return;
+      }
+    }
+    setStatus("idle");
+    setErrorMsg("");
+    setStep((s) => Math.min(2, s + 1));
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -138,6 +160,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       }
       setStatus("success");
       track("lead_form", { place: "hire" });
+      setStep(0);
       setSentSummary([need, deadline].filter(Boolean).join(" · "));
       setName("");
       setEmail("");
@@ -264,377 +287,373 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
           </p>
         </div>
 
-        {/* Mobile: estilos em faixa | Desktop: 30% / 70% */}
-        <div className="mt-8 grid min-w-0 gap-8 lg:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:items-stretch lg:gap-8">
-          <div
-            className="flex min-w-0 flex-col lg:h-full"
-            style={{ fontFamily: UI_FONT }}
-          >
-            <p
-              className="text-sm font-semibold"
-              style={{ color: "var(--hire-ink)" }}
-            >
-              <span style={{ color: "var(--hire-accent)" }}>1.</span>{" "}
-              {t.hire.step1}
+        {/* Estilo à esquerda (paleta compacta) e formulário em 3 passos à direita */}
+        <div className="mt-8 grid min-w-0 gap-8 lg:mt-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,7fr)] lg:items-start lg:gap-10">
+          <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-h,72px)+16px)]" style={{ fontFamily: UI_FONT }}>
+            <p className="text-sm font-semibold" style={{ color: "var(--hire-ink)" }}>
+              <span style={{ color: "var(--hire-accent)" }}>1.</span> {t.hire.step1}
             </p>
             <p className="mt-1 text-xs" style={{ color: "var(--hire-muted)" }}>
               {t.hire.styleHint}
             </p>
 
-            <div className="relative mt-3 min-w-0 sm:mt-4">
-              {/* Fade indicando mais estilos à direita (só mobile) */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-linear-to-l from-[var(--hire-field)] to-transparent opacity-90 sm:hidden"
-              />
-              <div
-                className="
-                  flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain
-                  px-1 pb-2 touch-pan-x
-                  scroll-px-1
-                  [-webkit-overflow-scrolling:touch]
-                  [scrollbar-width:thin]
-                  snap-x snap-mandatory
-                  sm:grid sm:grid-cols-3 sm:gap-2 sm:overflow-visible sm:px-0 sm:pb-0 sm:snap-none sm:scroll-px-0
-                  lg:grid-cols-1 lg:content-start lg:flex-1 xl:grid-cols-2
-                "
-                role="listbox"
-                aria-label={t.hire.step1}
-              >
-              {(allStyles ? HIRE_STYLES : HIRE_STYLES.filter((x, i) => i < 6 || x.id === styleId)).map((item) => {
+            <div role="radiogroup" aria-label={t.hire.step1} className="mt-4 flex flex-wrap gap-2.5">
+              {HIRE_STYLES.map((item) => {
                 const on = item.id === styleId;
-                const tint = item.tokens.accent;
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    role="option"
-                    aria-selected={on}
+                    role="radio"
+                    aria-checked={on}
+                    aria-label={item.label}
+                    title={item.label}
                     onClick={() => setStyleId(item.id)}
                     onPointerEnter={() => void preloadHireFont(item)}
-                    className="
-                      flex h-11 w-max max-w-[70vw] shrink-0 cursor-pointer snap-start items-center gap-2
-                      px-3 text-left text-xs font-semibold leading-tight
-                      transition-all duration-200
-                      sm:h-11 sm:w-full sm:max-w-none sm:min-w-0 sm:px-2.5 sm:text-[11px] md:text-xs
-                    "
+                    className="relative size-9 shrink-0 cursor-pointer overflow-hidden rounded-full transition-[transform,box-shadow] duration-200 hover:scale-110"
                     style={{
-                      fontFamily: UI_FONT,
-                      borderRadius: 10,
-                      border: on
-                        ? `2px solid ${tint}`
-                        : `1px solid color-mix(in srgb, ${tint} 28%, #d4d4d8)`,
-                      background: on
-                        ? `color-mix(in srgb, ${tint} 24%, #ffffff)`
-                        : `color-mix(in srgb, ${tint} 8%, #ffffff)`,
-                      color: "#171717",
                       boxShadow: on
-                        ? `0 2px 10px color-mix(in srgb, ${tint} 28%, transparent)`
-                        : "0 1px 2px rgba(0,0,0,0.08)",
-                      transform: on ? "translateY(-1px)" : undefined,
+                        ? `0 0 0 2px var(--hire-bg), 0 0 0 4px ${item.tokens.accent}`
+                        : "0 0 0 1px rgb(0 0 0 / 0.15)",
+                      transform: on ? "scale(1.1)" : undefined,
                     }}
                   >
-                    <span
-                      className="inline-flex size-3.5 shrink-0 overflow-hidden rounded-full ring-1 ring-black/10"
-                      aria-hidden
-                    >
+                    <span className="flex h-full w-full" aria-hidden>
                       {item.swatch.map((c) => (
-                        <span
-                          key={`${item.id}-${c}`}
-                          className="h-full flex-1"
-                          style={{ background: c }}
-                        />
+                        <span key={`${item.id}-${c}`} className="h-full flex-1" style={{ background: c }} />
                       ))}
                     </span>
-                    <span className="min-w-0 truncate">{item.label}</span>
                   </button>
                 );
               })}
-              </div>
-              {!allStyles ? (
-                <button
-                  type="button"
-                  onClick={() => setAllStyles(true)}
-                  className="flex h-11 w-max shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-dashed px-3 text-xs font-semibold sm:w-full mt-2"
-                  style={{ fontFamily: UI_FONT, borderColor: "var(--hire-muted)", color: "var(--hire-ink)" }}
-                >
-                  {locale === "pt" ? `+ ${HIRE_STYLES.length - 6} estilos` : `+ ${HIRE_STYLES.length - 6} styles`}
-                </button>
-              ) : null}
             </div>
+
+            <p
+              className="mt-5 truncate text-lg font-semibold sm:text-xl"
+              style={{ fontFamily: "var(--hire-font)", letterSpacing: "var(--hire-tracking)", color: "var(--hire-ink)" }}
+            >
+              {style.label}
+            </p>
+            <p
+              className="mt-1 line-clamp-3 min-h-[4.25rem] text-sm leading-relaxed sm:line-clamp-2 sm:min-h-[2.85rem]"
+              style={{ color: "color-mix(in srgb, var(--hire-ink) 72%, var(--hire-muted))" }}
+            >
+              {t.hire.vibes[style.id] ?? style.label}
+            </p>
           </div>
 
           <div
-            className="hire-card flex min-w-0 flex-col transition-[border-radius,box-shadow,background,border-color] duration-500 lg:h-full lg:min-h-0 lg:overflow-hidden"
+            className="hire-card flex min-w-0 flex-col transition-[border-radius,box-shadow,background,border-color] duration-500"
             style={{
-              background:
-                "color-mix(in srgb, var(--hire-surface) 92%, var(--hire-field))",
+              background: "color-mix(in srgb, var(--hire-surface) 92%, var(--hire-field))",
               color: "var(--hire-ink)",
-              border:
-                "var(--hire-border-width) solid var(--hire-border)",
+              border: "var(--hire-border-width) solid var(--hire-border)",
               borderRadius: "var(--hire-radius)",
               boxShadow: "var(--hire-shadow)",
               fontFamily: "var(--hire-font)",
             }}
           >
-            <div className="shrink-0" style={{ fontFamily: UI_FONT }}>
-              <p
-                className="text-sm font-semibold"
-                style={{ color: "var(--hire-ink)" }}
-              >
-                <span style={{ color: "var(--hire-accent)" }}>2.</span>{" "}
-                {t.hire.step2}
-              </p>
-              <p
-                className="mt-1.5 truncate text-base font-semibold sm:mt-2 sm:text-lg md:text-xl"
+            {status === "success" ? (
+              <div
+                className="hire-success p-4"
+                role="status"
                 style={{
-                  fontFamily: "var(--hire-font)",
-                  letterSpacing: "var(--hire-tracking)",
+                  fontFamily: UI_FONT,
                   color: "var(--hire-ink)",
+                  background: "color-mix(in srgb, var(--hire-accent) 14%, var(--hire-field))",
+                  border: "var(--hire-border-width) solid var(--hire-accent)",
+                  borderRadius: "var(--hire-control-radius)",
                 }}
               >
-                {style.label}
-              </p>
-              <p
-                className="mt-1 line-clamp-3 min-h-[4.25rem] text-sm leading-relaxed sm:line-clamp-2 sm:min-h-[2.85rem]"
-                style={{
-                  color:
-                    "color-mix(in srgb, var(--hire-ink) 72%, var(--hire-muted))",
-                }}
-              >
-                {t.hire.vibes[style.id] ?? style.label}
-              </p>
-            </div>
-
-            <form
-              onSubmit={submit}
-              className="relative mt-4 flex flex-col gap-3.5 sm:mt-5 sm:gap-4 lg:min-h-0 lg:flex-1"
-              style={{ fontFamily: UI_FONT }}
-            >
-              {/* Mobile: empilha; sm+: nome | e-mail lado a lado */}
-              <div className="grid shrink-0 gap-3.5 sm:grid-cols-2 sm:gap-4">
-                <label className="block text-xs font-medium" style={labelStyle}>
-                  {t.hire.name}
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    maxLength={120}
-                    autoComplete="name"
-                    enterKeyHint="next"
-                    className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
-                    style={fieldStyle}
-                  />
-                </label>
-
-                <label className="block text-xs font-medium" style={labelStyle}>
-                  {t.hire.email}
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    maxLength={200}
-                    autoComplete="email"
-                    enterKeyHint="next"
-                    inputMode="email"
-                    className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
-                    style={fieldStyle}
-                  />
-                </label>
-              </div>
-
-              <div className="grid shrink-0 gap-3.5 sm:grid-cols-2 sm:gap-4">
-              <label className="block text-xs font-medium" style={labelStyle}>
-                WhatsApp <span className="opacity-60">({locale === "pt" ? "opcional, respondo mais rápido" : "optional, faster reply"})</span>
-                <input
-                  value={phone}
-                  onChange={(e) => setPhone(maskPhoneBr(e.target.value))}
-                  inputMode="tel"
-                  autoComplete="tel"
-                  placeholder="(54) 9 9999-9999"
-                  className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
-                  style={fieldStyle}
-                />
-              </label>
-              <label className="block text-xs font-medium" style={labelStyle}>
-                {t.form.model}
-                <select
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
-                  style={fieldStyle}
-                >
-                  <option value="">{t.form.modelNone}</option>
-                  {MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {t.models.items[m.id].name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              </div>
-
-              {/* Perguntas rápidas em chips: a proposta já sai certa e a conversa rende mais */}
-              <div className="grid shrink-0 gap-3">
-                {(
-                  [
-                    [locale === "pt" ? "O que você precisa?" : "What do you need?", false, need ? [need] : [], (o: string) => setNeed(need === o ? "" : o), locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
-                    [locale === "pt" ? "O que o site precisa fazer? (marque quantos quiser)" : "What should it do? (pick any)", true, features, (o: string) => setFeatures((v) => (v.includes(o) ? v.filter((x) => x !== o) : [...v, o])), FEATURES.map((f) => tr(f, locale))],
-                    [locale === "pt" ? "Você já tem…" : "You already have…", true, has, (o: string) => setHas((v) => (v.includes(o) ? v.filter((x) => x !== o) : o === nothing ? [o] : [...v.filter((x) => x !== nothing), o])), ALREADY_HAS.map((f) => tr(f, locale))],
-                    [locale === "pt" ? "Para quando?" : "When?", false, deadline ? [deadline] : [], (o: string) => setDeadline(deadline === o ? "" : o), locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
-                  ] as const
-                ).map(([label, multi, value, toggle, options]) => (
-                  <div key={label} role={multi ? "group" : "radiogroup"} aria-label={label}>
-                    <p className="text-xs font-medium" style={labelStyle}>
-                      {label}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {options.map((o) => {
-                        const on = value.includes(o);
-                        return (
-                          <button
-                            key={o}
-                            type="button"
-                            role={multi ? "checkbox" : "radio"}
-                            aria-checked={on}
-                            onClick={() => toggle(o)}
-                            className="h-9 cursor-pointer px-3 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5"
-                            style={{
-                              borderRadius: "var(--hire-control-radius)",
-                              border: on ? "2px solid var(--hire-accent)" : "var(--hire-border-width) solid var(--hire-border)",
-                              background: on ? "color-mix(in srgb, var(--hire-accent) 18%, var(--hire-field))" : "var(--hire-field)",
-                              color: "var(--hire-field-ink)",
-                            }}
-                          >
-                            {on ? "✓ " : ""}
-                            {o}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <label
-                className="flex flex-col text-xs font-medium lg:min-h-0 lg:flex-1"
-                style={labelStyle}
-              >
-                {t.hire.idea}
-                <textarea
-                  value={idea}
-                  onChange={(e) => setIdea(e.target.value)}
-                  maxLength={3500}
-                  placeholder={locale === "pt" ? "Ex.: Tenho uma barbearia e quero que o cliente marque horário pelo site e caia no meu WhatsApp." : t.hire.ideaPlaceholder}
-                  rows={5}
-                  className="hire-field mt-1.5 box-border h-40 w-full resize-y px-3.5 py-3 text-base outline-none sm:h-36 sm:resize-none sm:px-3 sm:py-2.5 sm:text-sm lg:h-auto lg:min-h-0 lg:flex-1"
-                  style={areaStyle}
-                />
-              </label>
-
-              <input
-                type="text"
-                name="website"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-                tabIndex={-1}
-                autoComplete="off"
-                className="absolute -left-[9999px] h-0 w-0 opacity-0"
-                aria-hidden
-              />
-
-              <div className="flex shrink-0 flex-col-reverse gap-3 pt-1 sm:mt-auto sm:flex-row sm:items-center sm:justify-between sm:pt-0">
-                <p
-                  className="text-center text-xs leading-relaxed sm:text-left"
-                  style={{ color: "var(--hire-muted)" }}
-                >
-                  {t.hire.promise}
+                <p className="flex items-center gap-2 text-base font-bold">
+                  <span className="grid size-7 place-items-center rounded-full bg-[#16a34a] text-sm text-white">✓</span>
+                  {locale === "pt" ? "Recebi! Respondo em até 1 dia útil." : "Got it! I'll reply within 1 business day."}
                 </p>
-                <button
-                  type="submit"
-                  disabled={status === "loading"}
-                  className="box-border h-12 w-full px-5 text-sm font-bold transition hover:opacity-90 disabled:opacity-50 sm:h-11 sm:w-auto sm:min-w-[180px]"
-                  style={{
-                    background: "var(--hire-accent)",
-                    color: "var(--hire-accent-ink)",
-                    borderRadius: "var(--hire-control-radius)",
-                    boxShadow: "var(--hire-shadow)",
-                    border:
-                      "var(--hire-border-width) solid var(--hire-border)",
-                    fontFamily: UI_FONT,
-                  }}
-                >
-                  {status === "loading" ? t.hire.submitting : locale === "pt" ? "Quero marcar a conversa" : "Book the chat"}
-                </button>
-              </div>
-
-              <a
-                href={waLink(tr(WA_DEFAULT, locale))}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track("whatsapp_click", { place: "hire" })}
-                className="inline-flex shrink-0 items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline"
-                style={{ color: "var(--hire-ink)", fontFamily: UI_FONT }}
-              >
-                <WaIcon className="size-4 text-[#25d366]" />
-                {locale === "pt" ? "Prefere o WhatsApp? Chama direto, respondo rápido →" : "Prefer WhatsApp? Message me directly →"}
-              </a>
-
-              <p
-                className="shrink-0 text-xs"
-                style={{ color: "var(--hire-muted)" }}
-              >
-                {t.form.noticePre}{" "}
-                <Link
-                  to="/politica-de-privacidade"
+                {sentSummary ? <p className="mt-1 text-sm opacity-75">{sentSummary}</p> : null}
+                <a
+                  href={waLink(locale === "pt" ? `Oi, Pedro! Acabei de mandar o formulário do site${sentSummary ? ` (${sentSummary})` : ""}.` : "Hi Pedro! I just sent the form on your site.")}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="underline underline-offset-2"
+                  className="mt-3 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4"
                 >
-                  {t.form.consentLink}
-                </Link>{" "}
-                {t.form.noticePost}
-              </p>
-
-              {status === "success" ? (
-                <div
-                  className="hire-success shrink-0 p-4"
-                  role="status"
-                  style={{
-                    color: "var(--hire-ink)",
-                    background: "color-mix(in srgb, var(--hire-accent) 14%, var(--hire-field))",
-                    border: "var(--hire-border-width) solid var(--hire-accent)",
-                    borderRadius: "var(--hire-control-radius)",
+                  <WaIcon className="size-4 text-[#25d366]" />
+                  {locale === "pt" ? "Quer agilizar? Me chama no WhatsApp" : "In a hurry? Message me on WhatsApp"}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStatus("idle");
+                    setStep(0);
                   }}
+                  className="mt-3 block cursor-pointer text-xs font-semibold underline underline-offset-4"
                 >
-                  <p className="flex items-center gap-2 text-base font-bold">
-                    <span className="grid size-7 place-items-center rounded-full bg-[#16a34a] text-sm text-white">✓</span>
-                    {locale === "pt" ? "Recebi! Respondo em até 1 dia útil." : "Got it! I'll reply within 1 business day."}
-                  </p>
-                  {sentSummary ? <p className="mt-1 text-sm opacity-75">{sentSummary}</p> : null}
-                  <a
-                    href={waLink(locale === "pt" ? `Oi, Pedro! Acabei de mandar o formulário do site${sentSummary ? ` (${sentSummary})` : ""}.` : "Hi Pedro! I just sent the form on your site.")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4"
+                  {locale === "pt" ? "Enviar outra mensagem" : "Send another message"}
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  if (step < 2) {
+                    e.preventDefault();
+                    goNext();
+                  } else submit(e);
+                }}
+                className="relative flex flex-col gap-5"
+                style={{ fontFamily: UI_FONT }}
+              >
+                {/* Trilha dos 3 passos */}
+                <ol className="flex items-center gap-2" aria-label={locale === "pt" ? "Passos do formulário" : "Form steps"}>
+                  {stepLabels.map((label, i) => (
+                    <Fragment key={label}>
+                      {i > 0 ? (
+                        <li aria-hidden className="h-px min-w-4 flex-1" style={{ background: i <= step ? "var(--hire-accent)" : "var(--hire-border)" }} />
+                      ) : null}
+                      <li>
+                        <button
+                          type="button"
+                          disabled={i > step}
+                          aria-current={i === step ? "step" : undefined}
+                          onClick={() => setStep(i)}
+                          className="flex cursor-pointer items-center gap-2 text-xs font-semibold disabled:cursor-default"
+                        >
+                          <span
+                            className="grid size-7 place-items-center rounded-full text-xs font-bold transition-colors duration-300"
+                            style={{
+                              background: i <= step ? "var(--hire-accent)" : "var(--hire-field)",
+                              color: i <= step ? "var(--hire-accent-ink)" : "var(--hire-muted)",
+                              border: "1px solid var(--hire-border)",
+                            }}
+                          >
+                            {i < step ? "✓" : i + 1}
+                          </span>
+                          <span className={i === step ? "" : "hidden sm:inline"} style={{ color: i === step ? "var(--hire-ink)" : "var(--hire-muted)" }}>
+                            {label}
+                          </span>
+                        </button>
+                      </li>
+                    </Fragment>
+                  ))}
+                </ol>
+
+                {step === 0 ? (
+                  <div className="grid gap-4">
+                    <p className="text-base font-semibold sm:text-lg" style={{ color: "var(--hire-ink)" }}>
+                      {locale === "pt" ? "Para quem eu respondo?" : "Who do I reply to?"}
+                    </p>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="block text-xs font-medium" style={labelStyle}>
+                        {t.hire.name}
+                        <input
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          required
+                          maxLength={120}
+                          autoComplete="name"
+                          enterKeyHint="next"
+                          className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
+                          style={fieldStyle}
+                        />
+                      </label>
+                      <label className="block text-xs font-medium" style={labelStyle}>
+                        {t.hire.email}
+                        <input
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                          maxLength={200}
+                          autoComplete="email"
+                          enterKeyHint="next"
+                          inputMode="email"
+                          className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
+                          style={fieldStyle}
+                        />
+                      </label>
+                    </div>
+                    <label className="block text-xs font-medium sm:max-w-[calc(50%-0.5rem)]" style={labelStyle}>
+                      WhatsApp <span className="opacity-60">({locale === "pt" ? "opcional, respondo mais rápido" : "optional, faster reply"})</span>
+                      <input
+                        value={phone}
+                        onChange={(e) => setPhone(maskPhoneBr(e.target.value))}
+                        inputMode="tel"
+                        autoComplete="tel"
+                        placeholder="(54) 9 9999-9999"
+                        className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
+                        style={fieldStyle}
+                      />
+                    </label>
+                  </div>
+                ) : null}
+
+                {step === 1 ? (
+                  <div className="grid gap-4">
+                    <p className="text-base font-semibold sm:text-lg" style={{ color: "var(--hire-ink)" }}>
+                      {locale === "pt" ? "Sobre o projeto" : "About the project"}
+                    </p>
+                    <label className="block text-xs font-medium sm:max-w-[calc(50%-0.5rem)]" style={labelStyle}>
+                      {t.form.model}
+                      <select
+                        value={model}
+                        onChange={(e) => setModel(e.target.value)}
+                        className="hire-field mt-1.5 box-border h-12 w-full px-3.5 text-base outline-none sm:h-11 sm:px-3 sm:text-sm"
+                        style={fieldStyle}
+                      >
+                        <option value="">{t.form.modelNone}</option>
+                        {MODELS.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {t.models.items[m.id].name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    {/* Perguntas rápidas em chips: a proposta já sai certa e a conversa rende mais */}
+                    {(
+                      [
+                        [locale === "pt" ? "O que você precisa?" : "What do you need?", false, need ? [need] : [], (o: string) => setNeed(need === o ? "" : o), locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
+                        [locale === "pt" ? "O que o site precisa fazer? (marque quantos quiser)" : "What should it do? (pick any)", true, features, (o: string) => setFeatures((v) => (v.includes(o) ? v.filter((x) => x !== o) : [...v, o])), FEATURES.map((f) => tr(f, locale))],
+                        [locale === "pt" ? "Você já tem…" : "You already have…", true, has, (o: string) => setHas((v) => (v.includes(o) ? v.filter((x) => x !== o) : o === nothing ? [o] : [...v.filter((x) => x !== nothing), o])), ALREADY_HAS.map((f) => tr(f, locale))],
+                        [locale === "pt" ? "Para quando?" : "When?", false, deadline ? [deadline] : [], (o: string) => setDeadline(deadline === o ? "" : o), locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
+                      ] as const
+                    ).map(([label, multi, value, toggle, options]) => (
+                      <div key={label} role={multi ? "group" : "radiogroup"} aria-label={label}>
+                        <p className="text-xs font-medium" style={labelStyle}>
+                          {label}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {options.map((o) => {
+                            const on = value.includes(o);
+                            return (
+                              <button
+                                key={o}
+                                type="button"
+                                role={multi ? "checkbox" : "radio"}
+                                aria-checked={on}
+                                onClick={() => toggle(o)}
+                                className="h-9 cursor-pointer px-3 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5"
+                                style={{
+                                  borderRadius: "var(--hire-control-radius)",
+                                  border: on ? "2px solid var(--hire-accent)" : "var(--hire-border-width) solid var(--hire-border)",
+                                  background: on ? "color-mix(in srgb, var(--hire-accent) 18%, var(--hire-field))" : "var(--hire-field)",
+                                  color: "var(--hire-field-ink)",
+                                }}
+                              >
+                                {on ? "✓ " : ""}
+                                {o}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+
+                {step === 2 ? (
+                  <div className="grid gap-4">
+                    <p className="text-base font-semibold sm:text-lg" style={{ color: "var(--hire-ink)" }}>
+                      {locale === "pt" ? "Conte a ideia" : "Tell me the idea"}
+                    </p>
+                    <label className="block text-xs font-medium" style={labelStyle}>
+                      {t.hire.idea}
+                      <textarea
+                        value={idea}
+                        onChange={(e) => setIdea(e.target.value)}
+                        maxLength={3500}
+                        placeholder={locale === "pt" ? "Ex.: Tenho uma barbearia e quero que o cliente marque horário pelo site e caia no meu WhatsApp." : t.hire.ideaPlaceholder}
+                        rows={5}
+                        className="hire-field mt-1.5 box-border h-40 w-full resize-y px-3.5 py-3 text-base outline-none sm:h-40 sm:resize-none sm:px-3 sm:py-2.5 sm:text-sm"
+                        style={areaStyle}
+                      />
+                    </label>
+                    <p className="text-xs leading-relaxed" style={{ color: "var(--hire-muted)" }}>
+                      {t.hire.promise}
+                    </p>
+                  </div>
+                ) : null}
+
+                <input
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                  aria-hidden
+                />
+
+                {/* Navegação */}
+                <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  {step > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatus("idle");
+                        setStep((s) => Math.max(0, s - 1));
+                      }}
+                      className="h-11 cursor-pointer px-2 text-sm font-semibold underline-offset-4 hover:underline"
+                      style={{ color: "var(--hire-ink)" }}
+                    >
+                      ← {locale === "pt" ? "Voltar" : "Back"}
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="submit"
+                    disabled={status === "loading"}
+                    className="box-border h-12 w-full px-5 text-sm font-bold transition hover:opacity-90 disabled:opacity-50 sm:h-11 sm:w-auto sm:min-w-[180px]"
+                    style={{
+                      background: "var(--hire-accent)",
+                      color: "var(--hire-accent-ink)",
+                      borderRadius: "var(--hire-control-radius)",
+                      boxShadow: "var(--hire-shadow)",
+                      border: "var(--hire-border-width) solid var(--hire-border)",
+                    }}
                   >
-                    <WaIcon className="size-4 text-[#25d366]" />
-                    {locale === "pt" ? "Quer agilizar? Me chama no WhatsApp" : "In a hurry? Message me on WhatsApp"}
-                  </a>
+                    {step < 2
+                      ? locale === "pt"
+                        ? "Continuar →"
+                        : "Continue →"
+                      : status === "loading"
+                        ? t.hire.submitting
+                        : locale === "pt"
+                          ? "Quero marcar a conversa"
+                          : "Book the chat"}
+                  </button>
                 </div>
-              ) : null}
-              {status === "error" || status === "rate" ? (
-                <p
-                  className="shrink-0 text-sm font-medium"
-                  role="alert"
-                  style={{ color: "var(--hire-ink)" }}
-                >
-                  {errorMsg ||
-                    (status === "rate" ? t.hire.rateLimit : t.hire.error)}
-                </p>
-              ) : null}
-            </form>
+
+                {status === "error" || status === "rate" ? (
+                  <p className="text-sm font-medium" role="alert" style={{ color: "var(--hire-ink)" }}>
+                    {errorMsg || (status === "rate" ? t.hire.rateLimit : t.hire.error)}
+                  </p>
+                ) : null}
+
+                {step === 2 ? (
+                  <div className="grid gap-3 border-t pt-4" style={{ borderColor: "var(--hire-border)" }}>
+                    <a
+                      href={waLink(tr(WA_DEFAULT, locale))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => track("whatsapp_click", { place: "hire" })}
+                      className="inline-flex items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline"
+                      style={{ color: "var(--hire-ink)" }}
+                    >
+                      <WaIcon className="size-4 text-[#25d366]" />
+                      {locale === "pt" ? "Prefere o WhatsApp? Chama direto, respondo rápido →" : "Prefer WhatsApp? Message me directly →"}
+                    </a>
+                    <p className="text-xs" style={{ color: "var(--hire-muted)" }}>
+                      {t.form.noticePre}{" "}
+                      <Link to="/politica-de-privacidade" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
+                        {t.form.consentLink}
+                      </Link>{" "}
+                      {t.form.noticePost}
+                    </p>
+                  </div>
+                ) : null}
+              </form>
+            )}
           </div>
         </div>
 

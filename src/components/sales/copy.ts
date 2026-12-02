@@ -30,17 +30,12 @@ export const COPY = {
   },
   hero: {
     eyebrow: { pt: "Sites e sistemas · Caxias do Sul e Serra Gaúcha", en: "Websites and systems · Caxias do Sul, Brazil" },
-    title1: { pt: "Sites que fazem o cliente", en: "Websites that make customers" },
-    title2: { pt: "te chamar no WhatsApp.", en: "message you on WhatsApp." },
-    text: { pt: "Crio sites rápidos, bonitos e fáceis de usar para negócios locais: aparecem no Google, mostram o que você faz e levam o cliente direto para a conversa. Página de vendas pronta em até 7 dias.", en: "I build fast, beautiful, easy websites for local businesses: they show up on Google, explain what you do and send customers straight to a conversation. Landing pages live in up to 7 days." },
+    title1: { pt: "Seu negócio no Google,", en: "Your business on Google," },
+    title2: { pt: "o cliente no seu WhatsApp.", en: "customers on your WhatsApp." },
+    text: { pt: "Faço o site do seu negócio para aparecer nas buscas, mostrar o que você faz e levar o cliente direto para a conversa. Você acompanha cada etapa, aprova antes de pagar o restante e recebe tudo funcionando no celular.", en: "I build your business a website that shows up in search, shows what you do and takes customers straight into a conversation. You follow every step, approve before paying the rest and get everything working on your phone." },
     cta: { pt: "Pedir orçamento no WhatsApp", en: "Get a quote on WhatsApp" },
     call: { pt: "Marcar uma conversa", en: "Book a quick chat" },
     models: { pt: "Ver modelos prontos", en: "See ready templates" },
-    trust: [
-      { pt: "sites e sistemas no ar", en: "sites and systems live" },
-      { pt: "dias para a página de vendas", en: "days for a landing page" },
-      { pt: "metade só quando aprovar", en: "half only after approval" },
-    ],
   },
   niche: {
     eyebrow: { pt: "Site para", en: "Website for" },
