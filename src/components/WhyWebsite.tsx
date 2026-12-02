@@ -88,8 +88,8 @@ function WhyWebsite() {
               }}
               aria-current={on ? "step" : undefined}
               className={`
-                flex w-full items-center gap-4 border-l-2 px-4 py-3 transition
-                duration-300
+                flex w-full items-center gap-4 border-l-2 px-4 py-3
+                transition-[opacity,background-color,border-color] duration-300
                 min-h-[calc(1.5rem+2.75rem)]
                 sm:min-h-0 sm:items-baseline
                 ${
@@ -111,9 +111,9 @@ function WhyWebsite() {
               </span>
               <span
                 className={`
-                  line-clamp-2 text-base leading-snug transition
-                  sm:line-clamp-none sm:text-lg
-                  ${on ? "font-medium tracking-tight" : ""}
+                  text-base leading-snug font-medium transition-colors duration-300
+                  sm:text-lg
+                  ${on ? "text-neutral-900 dark:text-white" : ""}
                 `}
               >
                 {step}
