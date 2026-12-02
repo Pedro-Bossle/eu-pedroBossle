@@ -23,10 +23,9 @@ const DESKTOP_MQ = "(min-width: 1024px)";
 
 const NAV_LINKS = [
   { hash: "projetos", label: { pt: "Projetos", en: "Work" } },
-  { hash: "precos", label: { pt: "Preços", en: "Pricing" } },
   { hash: "modelos", label: { pt: "Modelos", en: "Templates" } },
   { hash: "diagnostico", label: { pt: "Diagnóstico grátis", en: "Free check-up" } },
-  { hash: "contratar", label: { pt: "Contato", en: "Contact" } },
+  { hash: "contratar", label: { pt: "Marcar conversa", en: "Book a chat" } },
 ] as const;
 
 const RECRUITER_LINKS = [
