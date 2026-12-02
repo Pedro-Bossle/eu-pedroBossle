@@ -33,12 +33,13 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
       `}
     >
       {/* Lado da marca: cor do projeto, pontilhado, brilho e logo flutuando */}
-      <div className="relative order-1 h-56 overflow-hidden sm:h-64 md:order-2 md:h-auto md:w-[50%] md:self-stretch" style={{ backgroundColor: project.visual.background }}>
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-25" style={{ color: project.visual.accent }} />
-        <div aria-hidden className="pc-glow absolute top-1/2 left-1/2 h-44 w-44 -translate-1/2 rounded-full opacity-45 blur-2xl md:h-64 md:w-64 md:blur-3xl" style={{ backgroundColor: project.visual.accent }} />
-        <div aria-hidden className="pointer-events-none absolute -right-10 -bottom-10 size-48 rounded-full border-[18px] opacity-15" style={{ borderColor: project.visual.accent }} />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-1 h-16 md:hidden" style={{ background: "linear-gradient(to bottom, transparent, var(--card-bg))" }} />
-        <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-1 hidden w-[45%] md:block" style={{ background: "linear-gradient(to right, var(--card-bg), transparent)" }} />
+      <div className="relative order-1 h-56 overflow-hidden sm:h-64 md:order-2 md:h-auto md:w-[50%] md:self-stretch">
+        {/* Fundo de cor que se dissolve no cartão por máscara (sem camada branca por cima: não aparece emenda ao trocar) */}
+        <div aria-hidden className="pc-brand-bg pointer-events-none absolute inset-0 overflow-hidden" style={{ backgroundColor: project.visual.background }}>
+          <div className="absolute inset-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-25" style={{ color: project.visual.accent }} />
+          <div className="pc-glow absolute top-1/2 left-1/2 h-44 w-44 -translate-1/2 rounded-full opacity-45 blur-2xl md:h-64 md:w-64 md:blur-3xl" style={{ backgroundColor: project.visual.accent }} />
+          <div className="absolute -right-10 -bottom-10 size-48 rounded-full border-[18px] opacity-15" style={{ borderColor: project.visual.accent }} />
+        </div>
         {logo && loadImage ? (
           <img
             src={logo}
