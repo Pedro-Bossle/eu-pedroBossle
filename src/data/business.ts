@@ -11,9 +11,8 @@ export const tr = (v: L, locale: Locale) => v[locale] ?? v.pt;
 /**
  * WhatsApp comercial (só números, com 55 + DDD).
  * Pode vir do ambiente (VITE_WHATSAPP) para trocar sem mexer no código.
- * TODO: confirmar o número oficial.
  */
-export const WHATSAPP = (import.meta.env.VITE_WHATSAPP as string | undefined)?.replace(/\D/g, "") || "5554999999999";
+export const WHATSAPP = (import.meta.env.VITE_WHATSAPP as string | undefined)?.replace(/\D/g, "") || "5554996742031";
 
 /** Link do WhatsApp com a mensagem já escrita. */
 export const waLink = (message: string) => `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(message)}`;
@@ -46,7 +45,7 @@ export const PACKAGES: Package[] = [
     id: "landing",
     name: { pt: "Página de vendas", en: "Landing page" },
     for: { pt: "Para quem precisa aparecer e receber pedidos no WhatsApp rápido.", en: "To show up online and get WhatsApp leads fast." },
-    from: 900,
+    from: 1200,
     deadline: { pt: "pronta em até 7 dias", en: "live in up to 7 days" },
     items: [
       { pt: "1 página completa, feita para celular", en: "1 complete page, mobile-first" },
@@ -59,7 +58,7 @@ export const PACKAGES: Package[] = [
     id: "site",
     name: { pt: "Site completo", en: "Full website" },
     for: { pt: "Para negócios que querem mostrar serviços, preços e fotos e passar confiança.", en: "For businesses that want to show services, prices and photos." },
-    from: 1500,
+    from: 2200,
     deadline: { pt: "no ar em 2 a 3 semanas", en: "live in 2 to 3 weeks" },
     highlight: true,
     items: [
@@ -74,7 +73,7 @@ export const PACKAGES: Package[] = [
     id: "system",
     name: { pt: "Sistema sob medida", en: "Custom system" },
     for: { pt: "Para organizar pedidos, orçamentos, clientes ou o caixa num lugar só.", en: "To manage orders, quotes, clients or cash flow in one place." },
-    from: 2500,
+    from: 3500,
     deadline: { pt: "entregue em fases, a primeira em 2 a 4 semanas", en: "delivered in phases, the first in 2 to 4 weeks" },
     items: [
       { pt: "Painel com login, no celular e no computador", en: "Dashboard with login, on phone and desktop" },
@@ -86,7 +85,7 @@ export const PACKAGES: Package[] = [
 ];
 
 export const MAINTENANCE = {
-  from: 89,
+  from: 120,
   name: { pt: "Plano de cuidado mensal", en: "Monthly care plan" } as L,
   text: {
     pt: "Hospedagem, domínio, cópias de segurança, pequenas mudanças (preço, foto, horário) e um olho no Google todo mês. Você não precisa se preocupar com nada técnico.",
@@ -130,7 +129,10 @@ export const GUARANTEES: { title: L; text: L }[] = [
 export const FAQ: { q: L; a: L }[] = [
   {
     q: { pt: "Quanto custa um site?", en: "How much does a website cost?" },
-    a: { pt: "Uma página de vendas começa em R$ 900 e um site completo em R$ 1.500. O valor final depende do que o site precisa fazer; a calculadora aqui embaixo dá uma ideia e a proposta vem fechada, por escrito.", en: "A landing page starts at R$ 900 and a full site at R$ 1,500. The final price depends on what the site must do; the calculator below gives you an idea and the proposal comes in writing." },
+    a: {
+      pt: `Uma página de vendas começa em ${brl(PACKAGES[0].from!)} e um site completo em ${brl(PACKAGES[1].from!)}. O valor final depende do que o site precisa fazer; a calculadora aqui embaixo dá uma ideia e a proposta vem fechada, por escrito.`,
+      en: `A landing page starts at ${brl(PACKAGES[0].from!)} and a full site at ${brl(PACKAGES[1].from!)}. The final price depends on what the site must do; the calculator below gives you an idea and the proposal comes in writing.`,
+    },
   },
   {
     q: { pt: "Em quanto tempo fica pronto?", en: "How long does it take?" },
@@ -163,20 +165,20 @@ export const FAQ: { q: L; a: L }[] = [
 export type CalcOption = { id: string; label: L; price: number; hint?: L };
 
 export const CALC_BASE: CalcOption[] = [
-  { id: "landing", label: { pt: "Página de vendas (1 página)", en: "Landing page (1 page)" }, price: 900 },
-  { id: "site", label: { pt: "Site completo (até 5 seções)", en: "Full website (up to 5 sections)" }, price: 1500 },
-  { id: "system", label: { pt: "Sistema com login e painel", en: "System with login and dashboard" }, price: 2500 },
+  { id: "landing", label: { pt: "Página de vendas (1 página)", en: "Landing page (1 page)" }, price: PACKAGES[0].from! },
+  { id: "site", label: { pt: "Site completo (até 5 seções)", en: "Full website (up to 5 sections)" }, price: PACKAGES[1].from! },
+  { id: "system", label: { pt: "Sistema com login e painel", en: "System with login and dashboard" }, price: PACKAGES[2].from! },
 ];
 
 export const CALC_EXTRAS: CalcOption[] = [
-  { id: "booking", label: { pt: "Agendamento online", en: "Online booking" }, price: 450, hint: { pt: "horários livres, confirmação no WhatsApp", en: "open slots, WhatsApp confirmation" } },
-  { id: "catalog", label: { pt: "Catálogo ou cardápio que você mesmo edita", en: "Self-editable catalog or menu" }, price: 600 },
-  { id: "order", label: { pt: "Monte seu pedido → WhatsApp", en: "Build your order → WhatsApp" }, price: 500 },
-  { id: "quote", label: { pt: "Simulador ou calculadora de preço", en: "Price simulator or calculator" }, price: 400 },
-  { id: "blog", label: { pt: "Blog / novidades", en: "Blog / news" }, price: 350 },
-  { id: "en", label: { pt: "Versão em inglês ou espanhol", en: "English or Spanish version" }, price: 400 },
-  { id: "pages", label: { pt: "Páginas extras (cada 3)", en: "Extra pages (each 3)" }, price: 300 },
-  { id: "brand", label: { pt: "Ajuda com logo e identidade", en: "Help with logo and branding" }, price: 350 },
+  { id: "booking", label: { pt: "Agendamento online", en: "Online booking" }, price: 600, hint: { pt: "horários livres, confirmação no WhatsApp", en: "open slots, WhatsApp confirmation" } },
+  { id: "catalog", label: { pt: "Catálogo ou cardápio que você mesmo edita", en: "Self-editable catalog or menu" }, price: 800 },
+  { id: "order", label: { pt: "Monte seu pedido → WhatsApp", en: "Build your order → WhatsApp" }, price: 650 },
+  { id: "quote", label: { pt: "Simulador ou calculadora de preço", en: "Price simulator or calculator" }, price: 550 },
+  { id: "blog", label: { pt: "Blog / novidades", en: "Blog / news" }, price: 450 },
+  { id: "en", label: { pt: "Versão em inglês ou espanhol", en: "English or Spanish version" }, price: 550 },
+  { id: "pages", label: { pt: "Páginas extras (cada 3)", en: "Extra pages (each 3)" }, price: 400 },
+  { id: "brand", label: { pt: "Ajuda com logo e identidade", en: "Help with logo and branding" }, price: 450 },
 ];
 
 /** Faixa de preço: o valor estimado e +25% (varia com o conteúdo). */

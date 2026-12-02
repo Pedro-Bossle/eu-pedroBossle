@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { nicheBySlug } from "../data/niches";
+import { PACKAGES, brl } from "../data/business";
 
 const SITE = "https://www.devbossle.com.br";
 
@@ -15,7 +16,7 @@ const PAGES: Record<string, PageSeo> = {
   "/": {
     title: "Criação de Sites em Caxias do Sul | .dev Bossle — Pedro Bossle",
     description:
-      "Criação de sites e landing pages em Caxias do Sul (RS) que levam o cliente para o WhatsApp: prontos em até 7 dias, a partir de R$ 900, com Google local. Sistemas sob medida para empresas da Serra Gaúcha.",
+      "Criação de sites e landing pages em Caxias do Sul (RS) que levam o cliente para o WhatsApp: prontos em até 7 dias, a partir de R$ 1.200, com Google local. Sistemas sob medida para empresas da Serra Gaúcha.",
     path: "/",
   },
   "/estudos-de-caso": {
@@ -94,7 +95,7 @@ function Seo() {
     const niche = pathname.startsWith("/site-para/") ? nicheBySlug(pathname.split("/")[2]) : undefined;
     const nichePage: PageSeo | undefined = niche && {
       title: `Site para ${niche.label.pt} em Caxias do Sul | .dev Bossle`,
-      description: `Criação de site para ${niche.label.pt} em Caxias do Sul e na Serra Gaúcha: modelo pronto do ramo, botão de WhatsApp, Google local e preço a partir de R$ 900.`,
+      description: `Criação de site para ${niche.label.pt} em Caxias do Sul e na Serra Gaúcha: modelo pronto do ramo, botão de WhatsApp, Google local e preço a partir de ${brl(PACKAGES[0].from!)}.`,
       path: `/site-para/${niche.slug}`,
     };
     const known = nichePage ?? PAGES[pathname.replace(/\/+$/, "") || "/"] ?? (pathname.startsWith("/modelos/") ? PAGES["/"] : undefined);
