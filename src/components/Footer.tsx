@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import resumeData from "../data/resume.json";
 import type { Resume } from "../types/resume";
@@ -13,6 +14,7 @@ const GITHUB_URL = "https://github.com/Pedro-Bossle";
 
 function Footer() {
   const { t, locale } = useLanguage();
+  const [allNiches, setAllNiches] = useState(false);
 
   const links = [
     {
@@ -114,8 +116,8 @@ function Footer() {
         <nav aria-label={locale === "pt" ? "Sites por ramo" : "Sites by niche"} className="mt-10">
           <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-70">{locale === "pt" ? "Sites por ramo" : "Sites by niche"}</p>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-light">
-            {NICHES.map((n) => (
-              <li key={n.slug}>
+            {NICHES.map((n, i) => (
+              <li key={n.slug} className={!allNiches && i >= 4 ? "hidden md:list-item" : ""}>
                 <Link to={`/site-para/${n.slug}`} className="underline-offset-4 opacity-80 hover:underline hover:opacity-100">
                   {locale === "pt" ? "Site para " : "Website for "}
                   {tr(n.label, locale)}
@@ -123,6 +125,11 @@ function Footer() {
               </li>
             ))}
           </ul>
+          {!allNiches ? (
+            <button type="button" onClick={() => setAllNiches(true)} className="mt-2 cursor-pointer text-sm underline underline-offset-4 opacity-80 md:hidden">
+              {locale === "pt" ? `+ ${NICHES.length - 4} ramos` : `+ ${NICHES.length - 4} more`}
+            </button>
+          ) : null}
         </nav>
 
         <nav
