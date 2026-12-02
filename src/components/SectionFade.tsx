@@ -12,6 +12,8 @@ const SECTION_IDS = [
   "calculadora",
   "duvidas",
   "contratar",
+  "experiencia",
+  "stack",
 ] as const;
 
 const PASSED_OPACITY = 0.62;

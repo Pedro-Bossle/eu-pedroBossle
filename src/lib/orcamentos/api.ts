@@ -1,4 +1,6 @@
 import type {
+  SiteProject,
+  SiteProjectDraft,
   BrandAnalysis,
   BrandKit,
   BrandKitDraft,
@@ -305,6 +307,15 @@ export const orcamentosApi = {
       method: "POST",
       body: JSON.stringify({ action: "save", content }),
     }),
+  siteProjects: () => request<{ projects: SiteProject[] }>("/api/orcamentos/site/projects"),
+  saveSiteProject: (p: SiteProjectDraft) =>
+    request<{ project: SiteProject }>("/api/orcamentos/site/projects", { method: "POST", body: JSON.stringify(p) }),
+  deleteSiteProject: (id: string) =>
+    request<{ ok: boolean }>(`/api/orcamentos/site/projects?id=${encodeURIComponent(id)}`, { method: "DELETE" }),
+  orderSiteProjects: (ids: string[]) =>
+    request<{ ok: boolean }>("/api/orcamentos/site/projects", { method: "PUT", body: JSON.stringify({ ids }) }),
+  importSiteProjects: (projects: unknown[]) =>
+    request<{ projects: SiteProject[] }>("/api/orcamentos/site/projects?action=import", { method: "POST", body: JSON.stringify({ projects }) }),
   siteKits: () => request<{ kits: BrandKit[] }>("/api/orcamentos/sites/kits"),
   saveSiteKit: (kit: BrandKitDraft) =>
     request<{ kit: BrandKit }>("/api/orcamentos/sites/kits", { method: "POST", body: JSON.stringify(kit) }),

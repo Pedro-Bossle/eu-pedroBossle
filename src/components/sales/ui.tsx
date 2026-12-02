@@ -11,9 +11,9 @@ export const card = "rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-
 
 export function SectionHead({ eyebrow, title, text, center }: { eyebrow: string; title: ReactNode; text?: ReactNode; center?: boolean }) {
   return (
-    <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
-      <p className="text-sm font-medium tracking-widest uppercase opacity-60">{eyebrow}</p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight text-balance sm:text-3xl md:text-4xl">{title}</h2>
+    <div className={center ? "eyebrow-center mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      <p className="eyebrow text-sm font-medium tracking-widest uppercase opacity-60">{eyebrow}</p>
+      <h2 className="mt-3 text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-4xl md:text-[2.75rem]">{title}</h2>
       {text ? <p className="mt-3 text-base leading-relaxed opacity-70">{text}</p> : null}
     </div>
   );

@@ -12,6 +12,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
 import { WaIcon } from "./sales/ui";
+import { useAudience } from "../lib/audience";
 import type { Locale } from "../i18n/localize";
 
 const TOP_SCROLL_THRESHOLD = 48;
@@ -23,6 +24,13 @@ const NAV_LINKS = [
   { hash: "modelos", label: { pt: "Modelos", en: "Templates" } },
   { hash: "diagnostico", label: { pt: "Diagnóstico grátis", en: "Free check-up" } },
   { hash: "contratar", label: { pt: "Contato", en: "Contact" } },
+] as const;
+
+const RECRUITER_LINKS = [
+  { hash: "projetos", label: { pt: "Projetos", en: "Projects" } },
+  { hash: "experiencia", label: { pt: "Experiência", en: "Experience" } },
+  { hash: "stack", label: { pt: "Stack", en: "Stack" } },
+  { hash: "contato", label: { pt: "Contato", en: "Contact" } },
 ] as const;
 
 function LangButton({
@@ -86,6 +94,7 @@ function Nav() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
   const { locale, setLocale, t } = useLanguage();
+  const recruiter = useAudience() === "recruiter";
   const [isBouncing, setIsBouncing] = useState(false);
   const [heroInView, setHeroInView] = useState(true);
   const [atPageTop, setAtPageTop] = useState(true);
@@ -275,7 +284,7 @@ function Nav() {
             className="hidden items-center gap-5 font-light lg:flex xl:gap-8"
             aria-label="Primary"
           >
-            {NAV_LINKS.map((item) => (
+            {(recruiter ? RECRUITER_LINKS : NAV_LINKS).map((item) => (
               <SectionLink key={item.hash} hash={item.hash} className={linkClass}>
                 {tr(item.label, locale)}
               </SectionLink>
@@ -287,7 +296,7 @@ function Nav() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => track("whatsapp_click", { place: "nav" })}
-            className="hidden items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 py-1.5 text-sm font-semibold text-[#06301a] transition hover:brightness-105 md:inline-flex"
+            className={`${recruiter ? "!hidden" : ""} hidden items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 py-1.5 text-sm font-semibold text-[#06301a] transition hover:brightness-105 md:inline-flex`}
           >
             <WaIcon className="size-4" />
             {locale === "pt" ? "Orçamento" : "Quote"}
@@ -348,7 +357,7 @@ function Nav() {
             className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6 md:px-8"
             aria-label="Mobile"
           >
-            {NAV_LINKS.map((item) => (
+            {(recruiter ? RECRUITER_LINKS : NAV_LINKS).map((item) => (
               <SectionLink
                 key={item.hash}
                 hash={item.hash}
