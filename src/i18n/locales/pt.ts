@@ -181,6 +181,18 @@ export type TranslationKeys = {
     terms: string;
     privacy: string;
   };
+  notFound: {
+    eyebrow: string;
+    title: string;
+    text: string;
+    home: string;
+    projects: string;
+    contact: string;
+    balloon: string;
+    hint: string;
+    popped: string;
+    noRoute: string;
+  };
 };
 
 const pt: TranslationKeys = {
@@ -497,6 +509,18 @@ const pt: TranslationKeys = {
     modelsLink: "Ver os modelos",
     skinTitle: "Estilo da página",
     skinDefault: "Padrão",
+  },
+  notFound: {
+    eyebrow: "Erro 404 · página não encontrada",
+    title: "Esse avião de papel saiu da rota.",
+    text: "O endereço que você abriu não existe (ou mudou de lugar). Sem problema: dá para voltar ao início, ver os projetos ou falar comigo direto.",
+    home: "Voltar ao início",
+    projects: "Ver projetos",
+    contact: "Falar comigo",
+    balloon: "Estourar o balão",
+    hint: "Dica: o zero é um balão. Pode estourar.",
+    popped: "Pou! Balões estourados: {n}",
+    noRoute: "rota não encontrada",
   },
   legal: {
     terms: "Termos de Uso",

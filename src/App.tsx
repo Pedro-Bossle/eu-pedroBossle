@@ -14,6 +14,7 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import("./pages/Legal").then((m) => ({ default: m.TermsPage })),
 );
+const NotFound = lazy(() => import("./pages/NotFound"));
 const OrcamentosApp = lazy(() => import("./pages/orcamentos/OrcamentosApp"));
 
 function isOrcamentosHost() {
@@ -102,6 +103,16 @@ function App() {
             <Layout>
               <Suspense fallback={null}>
                 <PrivacyPage />
+              </Suspense>
+            </Layout>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <Layout>
+              <Suspense fallback={<div className="min-h-[calc(100vh-50px)]" />}>
+                <NotFound />
               </Suspense>
             </Layout>
           }
