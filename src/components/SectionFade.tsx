@@ -3,11 +3,15 @@ import { useLenis } from "lenis/react";
 
 const SECTION_IDS = [
   "inicio",
-  "projetos",
   "por-que",
+  "projetos",
+  "precos",
+  "como-funciona",
   "modelos",
+  "diagnostico",
+  "calculadora",
+  "duvidas",
   "contratar",
-  "stack",
 ] as const;
 
 const PASSED_OPACITY = 0.62;

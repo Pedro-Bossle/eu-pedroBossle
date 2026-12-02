@@ -9,17 +9,20 @@ import {
 import { useLenis } from "lenis/react";
 import { Link, useLocation } from "react-router";
 import { useLanguage } from "../i18n/LanguageContext";
+import { WA_DEFAULT, tr, waLink } from "../data/business";
+import { track } from "../lib/track";
+import { WaIcon } from "./sales/ui";
 import type { Locale } from "../i18n/localize";
 
 const TOP_SCROLL_THRESHOLD = 48;
 const DESKTOP_MQ = "(min-width: 1024px)";
 
 const NAV_LINKS = [
-  { hash: "projetos", key: "highlights" },
-  { hash: "modelos", key: "models" },
-  { hash: "contratar", key: "hire" },
-  { hash: "stack", key: "stack" },
-  { hash: "contato", key: "contactPage" },
+  { hash: "projetos", label: { pt: "Projetos", en: "Work" } },
+  { hash: "precos", label: { pt: "Preços", en: "Pricing" } },
+  { hash: "modelos", label: { pt: "Modelos", en: "Templates" } },
+  { hash: "diagnostico", label: { pt: "Diagnóstico grátis", en: "Free check-up" } },
+  { hash: "contratar", label: { pt: "Contato", en: "Contact" } },
 ] as const;
 
 function LangButton({
@@ -274,10 +277,21 @@ function Nav() {
           >
             {NAV_LINKS.map((item) => (
               <SectionLink key={item.hash} hash={item.hash} className={linkClass}>
-                {t.nav[item.key]}
+                {tr(item.label, locale)}
               </SectionLink>
             ))}
           </nav>
+
+          <a
+            href={waLink(tr(WA_DEFAULT, locale))}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("whatsapp_click", { place: "nav" })}
+            className="hidden items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 py-1.5 text-sm font-semibold text-[#06301a] transition hover:brightness-105 md:inline-flex"
+          >
+            <WaIcon className="size-4" />
+            {locale === "pt" ? "Orçamento" : "Quote"}
+          </a>
 
           {langSwitcher}
 
@@ -341,7 +355,7 @@ function Nav() {
                 className={menuLinkClass}
                 onClick={closeMenu}
               >
-                {t.nav[item.key]}
+                {tr(item.label, locale)}
               </SectionLink>
             ))}
           </nav>

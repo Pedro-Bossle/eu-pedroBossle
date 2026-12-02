@@ -2,6 +2,8 @@ import { Link } from "react-router";
 import resumeData from "../data/resume.json";
 import type { Resume } from "../types/resume";
 import { useLanguage } from "../i18n/LanguageContext";
+import { NICHES } from "../data/niches";
+import { tr } from "../data/business";
 
 const resume = resumeData as Resume;
 
@@ -9,7 +11,7 @@ const INSTAGRAM_URL = "https://www.instagram.com/dev.bossle/";
 const GITHUB_URL = "https://github.com/Pedro-Bossle";
 
 function Footer() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
 
   const links = [
     {
@@ -107,6 +109,20 @@ function Footer() {
             </Link>
           </li>
         </ul>
+
+        <nav aria-label={locale === "pt" ? "Sites por ramo" : "Sites by niche"} className="mt-10">
+          <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-50">{locale === "pt" ? "Sites por ramo" : "Sites by niche"}</p>
+          <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-light">
+            {NICHES.map((n) => (
+              <li key={n.slug}>
+                <Link to={`/site-para/${n.slug}`} className="underline-offset-4 opacity-80 hover:underline hover:opacity-100">
+                  {locale === "pt" ? "Site para " : "Website for "}
+                  {tr(n.label, locale)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         <nav
           aria-label="Links legais"
