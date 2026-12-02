@@ -495,3 +495,6 @@ body {
 @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .mobile-menu { animation: none; } }
 html { -webkit-tap-highlight-color: transparent; }
+/* Lado da marca some em degradê para dentro do cartão (embaixo no celular, à esquerda no computador) */
+.pc-brand-bg { mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); }
+@media (min-width: 768px) { .pc-brand-bg { mask-image: linear-gradient(to right, transparent 0, #000 45%); } }
