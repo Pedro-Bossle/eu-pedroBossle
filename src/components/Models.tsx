@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLenis } from "lenis/react";
 import { Link } from "react-router";
 import { MODELS } from "../data/models";
@@ -6,6 +7,10 @@ import { useLanguage } from "../i18n/LanguageContext";
 function Models() {
   const { t, locale } = useLanguage();
   const lenis = useLenis();
+  // 3 modelos sorteados a cada visita; o resto só no "ver mais"
+  const [order] = useState(() => [...MODELS].sort(() => Math.random() - 0.5));
+  const [all, setAll] = useState(false);
+  const shown = all ? order : order.slice(0, 3);
   const choose = (id: string) => {
     window.dispatchEvent(new CustomEvent("hire:model", { detail: id }));
     goHire();
@@ -32,7 +37,7 @@ function Models() {
       </p>
 
       <ul className="-mx-4 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
-        {MODELS.map((m) => {
+        {shown.map((m) => {
           const item = t.models.items[m.id];
           return (
             <li
@@ -92,6 +97,17 @@ function Models() {
           );
         })}
       </ul>
+
+      {!all && order.length > 3 ? (
+        <button
+          type="button"
+          onClick={() => setAll(true)}
+          className="mt-6 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-black/15 px-5 text-sm font-semibold transition hover:border-neutral-900 dark:border-white/15 dark:hover:border-neutral-300"
+        >
+          {locale === "pt" ? `Ver mais ${order.length - 3} modelos` : `See ${order.length - 3} more templates`}
+          <span aria-hidden>↓</span>
+        </button>
+      ) : null}
 
       <p className="mt-4 text-xs opacity-50">{t.models.sampleNote}</p>
 
