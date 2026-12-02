@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { nicheBySlug } from "../data/niches";
-import { PACKAGES, brl } from "../data/business";
 
 const SITE = "https://www.devbossle.com.br";
 
@@ -95,7 +94,7 @@ function Seo() {
     const niche = pathname.startsWith("/site-para/") ? nicheBySlug(pathname.split("/")[2]) : undefined;
     const nichePage: PageSeo | undefined = niche && {
       title: `Site para ${niche.label.pt} em Caxias do Sul | .dev Bossle`,
-      description: `Criação de site para ${niche.label.pt} em Caxias do Sul e na Serra Gaúcha: modelo pronto do ramo, botão de WhatsApp, Google local e preço a partir de ${brl(PACKAGES[0].from!)}.`,
+      description: `Criação de site para ${niche.label.pt} em Caxias do Sul e na Serra Gaúcha: modelo pronto do ramo, botão de WhatsApp, Google local e orçamento sem compromisso.`,
       path: `/site-para/${niche.slug}`,
     };
     const known = nichePage ?? PAGES[pathname.replace(/\/+$/, "") || "/"] ?? (pathname.startsWith("/modelos/") ? PAGES["/"] : undefined);

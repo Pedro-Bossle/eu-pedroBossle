@@ -7,10 +7,8 @@ const Projects = lazy(() => import("../components/Projects"));
 const Models = lazy(() => import("../components/Models"));
 const WhyWebsite = lazy(() => import("../components/WhyWebsite"));
 const HireMe = lazy(() => import("../components/HireMe"));
-const Packages = lazy(() => import("../components/sales/Packages"));
 const Process = lazy(() => import("../components/sales/Process"));
 const Diagnostico = lazy(() => import("../components/sales/Diagnostico"));
-const Calculator = lazy(() => import("../components/sales/Calculator"));
 const Testimonials = lazy(() => import("../components/sales/Testimonials"));
 const Faq = lazy(() => import("../components/sales/Faq"));
 const Stack = lazy(() => import("../components/Stack"));
@@ -38,14 +36,12 @@ function Home() {
           <WhyWebsite />
           <Projects />
           <div className="band">
-            <Packages />
+            <Process />
           </div>
-          <Process />
           <Models />
           <div className="band band-dots">
             <Diagnostico />
           </div>
-          <Calculator />
           <Testimonials />
           <div className="band">
             <Faq />

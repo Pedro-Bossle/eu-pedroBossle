@@ -1,17 +1,7 @@
 /** Textos das seções de venda (PT e EN). */
 export const COPY = {
   fab: { pt: "Orçamento no WhatsApp", en: "Quote on WhatsApp" },
-  packages: {
-    eyebrow: { pt: "Pacotes e preços", en: "Packages and pricing" },
-    title: { pt: "Quanto custa ter um site que vende", en: "What a site that sells costs" },
-    text: { pt: "Preço “a partir de”, prazo e o que está incluso. A proposta final vem por escrito, sem surpresa.", en: "Starting prices, deadlines and what's included. The final proposal comes in writing, no surprises." },
-    from: { pt: "A partir de", en: "Starting at" },
-    consult: { pt: "sob consulta", en: "on request" },
-    popular: { pt: "Mais pedido", en: "Most popular" },
-    want: { pt: "Quero esse", en: "I want this" },
-    perMonth: { pt: "/mês", en: "/month" },
-    optional: { pt: "opcional", en: "optional" },
-  },
+
   process: {
     eyebrow: { pt: "Como funciona", en: "How it works" },
     title: { pt: "Do primeiro oi ao site no ar, sem dor de cabeça", en: "From first hello to a live site, hassle-free" },
@@ -22,17 +12,7 @@ export const COPY = {
     title: { pt: "O que todo mundo pergunta antes de fechar", en: "What everyone asks before hiring" },
     more: { pt: "Ficou alguma dúvida? Me chama no WhatsApp.", en: "Still have a question? Message me on WhatsApp." },
   },
-  calc: {
-    eyebrow: { pt: "Calculadora", en: "Calculator" },
-    title: { pt: "Monte o seu site e veja uma faixa de preço", en: "Build your site and see a price range" },
-    text: { pt: "Escolha o tipo e os recursos. É uma estimativa: a proposta fecha o valor certo.", en: "Pick the type and features. It's an estimate: the proposal sets the exact price." },
-    base: { pt: "1. O que você precisa?", en: "1. What do you need?" },
-    extras: { pt: "2. Recursos extras", en: "2. Extra features" },
-    care: { pt: "Quero o plano de cuidado mensal", en: "I want the monthly care plan" },
-    estimate: { pt: "Estimativa", en: "Estimate" },
-    send: { pt: "Mandar no WhatsApp", en: "Send on WhatsApp" },
-    deadline: { pt: "Prazo", en: "Deadline" },
-  },
+
   diag: {
     eyebrow: { pt: "Diagnóstico grátis", en: "Free check-up" },
     title: { pt: "Seu site está perdendo clientes? Descubra em 10 segundos", en: "Is your site losing customers? Find out in 10 seconds" },
@@ -54,7 +34,7 @@ export const COPY = {
     title2: { pt: "te chamar no WhatsApp.", en: "message you on WhatsApp." },
     text: { pt: "Crio sites rápidos, bonitos e fáceis de usar para negócios locais: aparecem no Google, mostram o que você faz e levam o cliente direto para a conversa. Página de vendas pronta em até 7 dias.", en: "I build fast, beautiful, easy websites for local businesses: they show up on Google, explain what you do and send customers straight to a conversation. Landing pages live in up to 7 days." },
     cta: { pt: "Pedir orçamento no WhatsApp", en: "Get a quote on WhatsApp" },
-    prices: { pt: "Ver preços", en: "See pricing" },
+    call: { pt: "Marcar uma conversa", en: "Book a quick chat" },
     models: { pt: "Ver modelos prontos", en: "See ready templates" },
     trust: [
       { pt: "sites e sistemas no ar", en: "sites and systems live" },
