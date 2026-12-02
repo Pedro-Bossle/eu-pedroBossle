@@ -1,8 +1,8 @@
 {
   "name": "Pedro Bossle Sandi",
   "role": {
-    "pt": "Desenvolvedor",
-    "en": "Developer"
+    "pt": "Desenvolvedor Web · Gestor de Credenciamento e Tecnologia",
+    "en": "Web Developer · Credentialing & Technology Manager"
   },
   "city": "Caxias do Sul / RS",
   "phone": "",
@@ -77,6 +77,35 @@
   "experience": [
     {
       "title": {
+        "pt": "Desenvolvedor Web (sites e sistemas próprios)",
+        "en": "Web Developer (own studio)"
+      },
+      "place": ".dev Bossle - Caxias do Sul / RS",
+      "instagram": "https://www.instagram.com/dev.bossle/",
+      "site": "https://www.devbossle.com.br",
+      "period": {
+        "pt": "2025 — presente",
+        "en": "2025 — present"
+      },
+      "summary": {
+        "pt": "Sites, landing pages e sistemas sob medida para negócios locais da Serra Gaúcha.",
+        "en": "Websites, landing pages and custom systems for local businesses in Serra Gaúcha."
+      },
+      "points": {
+        "pt": [
+          "Sites institucionais e páginas de vendas com foco em WhatsApp e Google local.",
+          "Sistemas sob medida: Casa de Axé, Flow Finanças e Templo Virtual.",
+          "Do atendimento à entrega: proposta, design, desenvolvimento e manutenção."
+        ],
+        "en": [
+          "Institutional sites and landing pages focused on WhatsApp and local search.",
+          "Custom systems: Casa de Axé, Flow Finanças and Templo Virtual.",
+          "End to end: proposal, design, development and maintenance."
+        ]
+      }
+    },
+    {
+      "title": {
         "pt": "Desenvolvedor Web",
         "en": "Web Developer"
       },
@@ -106,8 +135,8 @@
     },
     {
       "title": {
-        "pt": "Gestor de Credenciamento",
-        "en": "Credentialing Manager"
+        "pt": "Gestor de Credenciamento e Tecnologia",
+        "en": "Credentialing & Technology Manager"
       },
       "place": "Emerdog Planos Pet - Caxias do Sul / RS",
       "instagram": "",
@@ -205,7 +234,12 @@
         "pt": "Planilhas, documentos e redes soltas viraram um sistema com repasses, parceiros, prospecção e agenda de marketing.",
         "en": "Scattered spreadsheets, documents, and social tools became one system for payouts, partners, prospecting, and marketing scheduling."
       },
-      "stack": ["React", "TypeScript", "Vite", "Supabase SQL"]
+      "stack": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Supabase SQL"
+      ]
     },
     {
       "name": "Casa de Axé Sango & Ossun",
@@ -213,7 +247,12 @@
         "pt": "Mensalidades, caixa, agenda e eventos saíram do caderno e passaram para uma plataforma usada no dia a dia da casa.",
         "en": "Membership fees, cash, agenda, and events moved from a notebook into a day-to-day platform for the house."
       },
-      "stack": ["TypeScript", "Supabase SQL", "HTML", "CSS"],
+      "stack": [
+        "TypeScript",
+        "Supabase SQL",
+        "HTML",
+        "CSS"
+      ],
       "url": "https://www.casadease.com.br/"
     },
     {
@@ -222,7 +261,12 @@
         "pt": "Plataforma de código aberto para caixa, secretaria e eventos de capítulos, pensada para o celular.",
         "en": "Open-source platform for chapter cash, secretariat, and events — designed for mobile."
       },
-      "stack": ["React", "TypeScript", "Vite", "Supabase SQL"],
+      "stack": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "Supabase SQL"
+      ],
       "url": "https://templovirtual.app/"
     }
   ],

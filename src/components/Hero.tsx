@@ -9,6 +9,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import projectsData from "../data/projects.json";
 import { track } from "../lib/track";
+import { scrollToSection } from "../lib/scrollToSection";
 import { COPY } from "./sales/copy";
 import AudienceToggle from "./recruiter/AudienceToggle";
 import { WaIcon, btnLine, btnWa } from "./sales/ui";
@@ -58,7 +59,7 @@ const Hero = () => {
     const scrollAt = Math.round(animMs * 0.72);
 
     scrollTimeoutRef.current = window.setTimeout(() => {
-      lenis?.scrollTo(hash, { duration: 1.35 });
+      scrollToSection(hash, lenis, 1.35);
     }, scrollAt);
 
     clearTimeoutRef.current = window.setTimeout(() => {
@@ -151,7 +152,7 @@ const Hero = () => {
               href="#precos"
               onClick={(event) => {
                 event.preventDefault();
-                lenis?.scrollTo("#precos", { duration: 1.15 });
+                scrollToSection("#precos", lenis, 1.15);
               }}
               className={btnLine}
             >
@@ -172,7 +173,7 @@ const Hero = () => {
           {/* Selos de confiança */}
           <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-black/10 pt-6 dark:border-white/10">
             {[String(LIVE_COUNT), "7", "50%"].map((n, i) => (
-              <div key={n}>
+              <div key={i}>
                 <dt className="sr-only">{tr(H.trust[i], locale)}</dt>
                 <dd className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{i === 0 ? `${n}+` : n}</dd>
                 <dd className="mt-0.5 text-xs leading-snug opacity-60 sm:text-sm">{tr(H.trust[i], locale)}</dd>
@@ -226,7 +227,7 @@ const Hero = () => {
             }
             onHover={() => showIcon("check")}
             onLeave={hideIcon}
-            onActivate={() => lenis?.scrollTo("#diagnostico", { duration: 1.2 })}
+            onActivate={() => scrollToSection("#diagnostico", lenis, 1.2)}
           />
 
           {/* =================================================
@@ -392,7 +393,7 @@ const Hero = () => {
           motion-reduce:animate-none
 
           text-xs
-          opacity-50
+          opacity-70
 
           transition-opacity
           hover:opacity-100

@@ -471,3 +471,27 @@ body {
 .theme-icon-spin { animation: theme-icon 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes theme-icon { from { transform: rotate(-120deg) scale(0.4); opacity: 0; } to { transform: rotate(0) scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .theme-icon-spin { animation: none; } }
+
+/* ---------- Transição entre seções: cada uma entra subindo de leve ao aparecer (só CSS) ---------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    main section:not(#inicio),
+    main .band {
+      animation: sec-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 28%;
+    }
+    main .band section { animation: none; }
+  }
+}
+@keyframes sec-in {
+  from { opacity: 0; translate: 0 48px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.resume-terminal section { animation: none !important; }
+
+/* ---------- Menu do celular ---------- */
+.mobile-menu { animation: menu-in 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .mobile-menu { animation: none; } }
+html { -webkit-tap-highlight-color: transparent; }

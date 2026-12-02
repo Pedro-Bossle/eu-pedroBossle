@@ -81,7 +81,7 @@ function Footer() {
                   hover:opacity-70
                 "
               >
-                <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-50">
+                <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-70">
                   {link.label}
                 </span>
                 <span className="text-base font-medium tracking-tight sm:text-lg">
@@ -100,7 +100,7 @@ function Footer() {
                 hover:opacity-70
               "
             >
-              <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-50">
+              <span className="text-xs font-medium uppercase tracking-[0.14em] opacity-70">
                 {t.contact.resumeLink}
               </span>
               <span className="text-base font-medium tracking-tight sm:text-lg">
@@ -111,7 +111,7 @@ function Footer() {
         </ul>
 
         <nav aria-label={locale === "pt" ? "Sites por ramo" : "Sites by niche"} className="mt-10">
-          <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-50">{locale === "pt" ? "Sites por ramo" : "Sites by niche"}</p>
+          <p className="text-xs font-medium tracking-[0.14em] uppercase opacity-70">{locale === "pt" ? "Sites por ramo" : "Sites by niche"}</p>
           <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-light">
             {NICHES.map((n) => (
               <li key={n.slug}>
@@ -162,7 +162,7 @@ function Footer() {
               {t.contact.tagline}
             </p>
           </div>
-          <p className="text-xs font-light tracking-wide opacity-80">
+          <p className="text-xs tracking-wide">
             © {new Date().getFullYear()} Pedro Bossle. {t.contact.copyright}
           </p>
         </div>

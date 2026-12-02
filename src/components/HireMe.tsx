@@ -5,7 +5,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { HIRE_STYLES } from "../data/hireStyles";
+import { HIRE_STYLES, preloadHireFont } from "../data/hireStyles";
 import { hireCssVars, useHireStyle } from "../lib/useHireStyle";
 import { Link } from "react-router";
 import { MODELS, isModelId } from "../data/models";
@@ -305,6 +305,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                     role="option"
                     aria-selected={on}
                     onClick={() => setStyleId(item.id)}
+                    onPointerEnter={() => void preloadHireFont(item)}
                     className="
                       flex h-11 w-max max-w-[70vw] shrink-0 cursor-pointer snap-start items-center gap-2
                       px-3 text-left text-xs font-semibold leading-tight
@@ -343,17 +344,17 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                   </button>
                 );
               })}
+              </div>
               {!allStyles ? (
                 <button
                   type="button"
                   onClick={() => setAllStyles(true)}
-                  className="flex h-11 w-max shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-dashed px-3 text-xs font-semibold sm:w-full"
+                  className="flex h-11 w-max shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-dashed px-3 text-xs font-semibold sm:w-full mt-2"
                   style={{ fontFamily: UI_FONT, borderColor: "var(--hire-muted)", color: "var(--hire-ink)" }}
                 >
                   {locale === "pt" ? `+ ${HIRE_STYLES.length - 6} estilos` : `+ ${HIRE_STYLES.length - 6} styles`}
                 </button>
               ) : null}
-              </div>
             </div>
           </div>
 

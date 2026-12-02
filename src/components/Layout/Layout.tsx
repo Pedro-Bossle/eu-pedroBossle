@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { ReactLenis } from "lenis/react";
 import Nav from "../Nav";
 import Footer from "../Footer";
@@ -7,7 +7,6 @@ import Seo from "../Seo";
 import WhatsAppFab from "../sales/WhatsAppFab";
 import { loadAnalytics } from "../../lib/track";
 
-const SectionFade = lazy(() => import("../SectionFade"));
 
 function Layout({ children }: { children: ReactNode }) {
   useEffect(() => {
@@ -22,9 +21,6 @@ function Layout({ children }: { children: ReactNode }) {
         <Footer />
         <WhatsAppFab />
         <ScrollToTop />
-        <Suspense fallback={null}>
-          <SectionFade />
-        </Suspense>
       </div>
     </ReactLenis>
   );

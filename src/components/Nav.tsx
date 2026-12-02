@@ -14,6 +14,8 @@ import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
 import { WaIcon } from "./sales/ui";
 import { useAudience } from "../lib/audience";
+import { scrollToSection } from "../lib/scrollToSection";
+import AudienceToggle from "./recruiter/AudienceToggle";
 import type { Locale } from "../i18n/localize";
 
 const TOP_SCROLL_THRESHOLD = 48;
@@ -51,10 +53,10 @@ function LangButton({
     <button
       type="button"
       onClick={() => onSelect(code)}
-      aria-label={ariaLabel}
+      aria-label={`${label} — ${ariaLabel}`}
       aria-pressed={active}
       className={`cursor-pointer text-xs font-medium tracking-wide transition-opacity sm:text-sm ${
-        active ? "opacity-100" : "opacity-40 hover:opacity-70"
+        active ? "opacity-100" : "opacity-65 hover:opacity-90"
       }`}
     >
       {label}
@@ -74,11 +76,18 @@ function SectionLink({
   onClick?: () => void;
 }) {
   const { pathname } = useLocation();
+  const lenis = useLenis();
   const href = `#${hash}`;
 
   if (pathname === "/") {
+    // Seções montam sob demanda: pede para montar, espera aparecer e rola
+    const go = (e: MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
+      onClick?.();
+      scrollToSection(hash, lenis);
+    };
     return (
-      <a href={href} className={className} onClick={onClick}>
+      <a href={href} className={className} onClick={go}>
         {children}
       </a>
     );
@@ -119,6 +128,13 @@ function Nav() {
   useEffect(() => {
     closeMenu();
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -365,22 +381,43 @@ function Nav() {
       {menuOpen ? (
         <div
           id={menuId}
-          className="border-t border-gray-200/80 lg:hidden dark:border-gray-800"
+          className="mobile-menu max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-gray-200/80 lg:hidden dark:border-gray-800"
         >
           <nav
-            className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6 md:px-8"
+            className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6 md:px-8"
             aria-label="Mobile"
           >
             {(recruiter ? RECRUITER_LINKS : NAV_LINKS).map((item) => (
               <SectionLink
                 key={item.hash}
                 hash={item.hash}
-                className={menuLinkClass}
+                className={`${menuLinkClass} flex min-h-12 items-center justify-between border-b border-black/5 dark:border-white/5`}
                 onClick={closeMenu}
               >
-                {tr(item.label, locale)}
+                <span>{tr(item.label, locale)}</span>
+                <span aria-hidden className="opacity-40">→</span>
               </SectionLink>
             ))}
+            <div className="flex flex-col gap-3 py-4">
+              {!recruiter ? (
+                <a
+                  href={waLink(tr(WA_DEFAULT, locale))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    track("whatsapp_click", { place: "mobile_menu" });
+                    closeMenu();
+                  }}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#25d366] text-base font-semibold text-[#06301a]"
+                >
+                  <WaIcon className="size-5" />
+                  {locale === "pt" ? "Pedir orçamento no WhatsApp" : "Get a quote on WhatsApp"}
+                </a>
+              ) : null}
+              <span onClickCapture={closeMenu} className="flex justify-center">
+                <AudienceToggle />
+              </span>
+            </div>
           </nav>
         </div>
       ) : null}
