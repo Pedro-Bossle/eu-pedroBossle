@@ -14,7 +14,11 @@ export const OVERLAY_ID = "de-ov";
 export type StyleProps = Record<string, string | null>;
 export type OverlayAction = "up" | "down" | "dup" | "del" | "parent" | "more" | "esc" | "undo" | "redo" | "wide" | "copystyle" | "pastestyle";
 export type TextCmd = "font" | "size+" | "size-" | "bold" | "italic" | "underline" | "color" | "link";
-export type DropTarget = { kind: "grid"; grid: string; cell: GridCell } | { kind: "flow"; id: string; where: "before" | "after" };
+export type DropTarget =
+  | { kind: "grid"; grid: string; cell: GridCell }
+  | { kind: "flow"; id: string; where: "before" | "after" }
+  /** Tela livre: x em % da largura, y em px a partir do topo. */
+  | { kind: "free"; free: string; x: number; y: number };
 
 export type GridCell = { col: number; row: number; colSpan: number; rowSpan: number };
 
@@ -22,6 +26,8 @@ export type OverlayHandlers = {
   onMove: (dragId: string, targetId: string, where: "before" | "after") => void;
   /** Soltou numa célula de uma grade (data-grid). */
   onGridDrop: (dragId: string, gridId: string, cell: GridCell) => void;
+  /** Soltou um item de fora dentro de uma tela livre. */
+  onFreeDrop: (dragId: string, freeId: string, x: number, y: number) => void;
   onResize: (id: string, props: StyleProps) => void;
   onAction: (action: OverlayAction) => void;
   label: (el: HTMLElement) => string;
@@ -64,6 +70,8 @@ const CSS = `
 #${OVERLAY_ID} .ov-ghost{position:absolute;padding:6px 10px;border-radius:8px;background:#2f6fed;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #${OVERLAY_ID} .ov-multi{position:absolute;border:2px dashed #2f8f6a;border-radius:3px;background:rgba(47,143,106,.06)}
 #${OVERLAY_ID} .ov-guide{position:absolute;border-left:2px dashed #e0457b}
+#${OVERLAY_ID} .ov-guide-h{position:absolute;border-top:2px dashed #e0457b}
+#${OVERLAY_ID} .ov-free{position:absolute;border:2px dashed #2f6fed;border-radius:6px;background:rgba(47,111,237,.05)}
 #${OVERLAY_ID} .ov-bar select{all:unset;height:28px;padding:0 8px;border-radius:7px;background:rgba(255,255,255,.1);color:#fff;font:600 12px/28px system-ui,sans-serif;max-width:130px;cursor:pointer}
 #${OVERLAY_ID} .ov-bar select option{color:#111}
 #${OVERLAY_ID} .ov-bar button.on{background:rgba(168,230,201,.28);color:#a8e6c9}
@@ -140,8 +148,20 @@ export function placement(el: HTMLElement): { col: number; row: number; colSpan:
  * primeiro elemento cujo pai organiza filhos lado a lado ou em grade (cartão de
  * uma lista, coluna do topo, item de grade). Sem isso, move o próprio item.
  */
+/** Tela livre ativa (no celular ela vira coluna e deixa de ser livre). */
+export function freeCanvasOf(el: Element | null): HTMLElement | null {
+  const parent = el?.parentElement;
+  if (!parent?.hasAttribute("data-free")) return null;
+  const w = el!.ownerDocument.defaultView!;
+  return w.getComputedStyle(el!).position === "absolute" ? (parent as HTMLElement) : null;
+}
+
 function movableUnit(el: HTMLElement): HTMLElement {
   const w = el.ownerDocument.defaultView!;
+  // Dentro de uma tela livre: sempre o item solto inteiro
+  for (let cur: HTMLElement | null = el; cur && cur.parentElement; cur = cur.parentElement) {
+    if (cur.parentElement.hasAttribute("data-free") && cur.hasAttribute(EDIT_ATTR)) return cur;
+  }
   for (let cur: HTMLElement | null = el; cur && cur.parentElement && cur.parentElement !== el.ownerDocument.body; cur = cur.parentElement) {
     const parent = cur.parentElement;
     if (!cur.hasAttribute(EDIT_ATTR)) continue;
@@ -277,9 +297,11 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   );
   const multiLayer = d.createElement("div");
   const guide = Object.assign(d.createElement("div"), { className: "ov-guide" });
-  root.append(gridLayer, multiLayer, box, ...handles, bar, badge, drop, ghost, guide, pop);
+  const guideH = Object.assign(d.createElement("div"), { className: "ov-guide-h" });
+  const freeHint = Object.assign(d.createElement("div"), { className: "ov-free" });
+  root.append(gridLayer, multiLayer, box, ...handles, bar, badge, drop, ghost, guide, guideH, freeHint, pop);
   d.body.appendChild(root);
-  for (const el of [badge, drop, ghost, guide]) el.style.display = "none";
+  for (const el of [badge, drop, ghost, guide, guideH, freeHint]) el.style.display = "none";
   let extras: HTMLElement[] = [];
 
   let target: HTMLElement | null = null;
@@ -352,8 +374,9 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     const inGrid = Boolean(el.parentElement?.hasAttribute("data-grid"));
     // Dentro de grade: alças nos quatro lados (cresce para casas vizinhas); fora, só direita/baixo
     handles[1].style.display = isText && !inGrid ? "none" : "";
-    handles[3].style.display = inGrid ? "" : "none";
-    handles[4].style.display = inGrid ? "" : "none";
+    const inFree = Boolean(freeCanvasOf(el));
+    handles[3].style.display = inGrid || inFree ? "" : "none";
+    handles[4].style.display = inGrid || inFree ? "" : "none";
     wideBtn.style.display = inGrid ? "" : "none";
     const locked = Boolean(el.closest("[data-de-lock]"));
     lockTag.style.display = locked ? "" : "none";
@@ -409,12 +432,24 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
    * (null quando vem do painel).
    */
   const dropAt = (x: number, y: number, dragged: HTMLElement | null, own: GridCell): DropTarget | null => {
+    const x0 = x;
     const hit = d.elementFromPoint(x, y);
     const inside = (el: Element | null) => Boolean(dragged && el && (el === dragged || dragged.contains(el)));
     let cand = hit?.closest?.<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
     while (cand && inside(cand)) cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
     // Nunca soltar no meio de um texto (link, negrito, itálico…): sobe até um bloco de verdade
     while (cand && w.getComputedStyle(cand).display === "inline") cand = cand.parentElement?.closest<HTMLElement>(`[${EDIT_ATTR}]`) ?? null;
+    // Tela livre: cai exatamente onde soltou
+    const free = hit?.closest?.<HTMLElement>("[data-free]") ?? null;
+    freeHint.style.display = "none";
+    if (free && !inside(free) && w.getComputedStyle(free).display === "block") {
+      const fr = free.getBoundingClientRect();
+      drop.style.display = "none";
+      if (shownGrid) drawGrid(null);
+      Object.assign(freeHint.style, { display: "block", left: `${fr.left}px`, top: `${fr.top}px`, width: `${fr.width}px`, height: `${fr.height}px` });
+      const x = Math.max(0, Math.min(95, ((x0 - fr.left - free.clientLeft) / free.clientWidth) * 100));
+      return { kind: "free", free: free.getAttribute(EDIT_ATTR) ?? "", x: +x.toFixed(2), y: Math.max(0, Math.round(y - fr.top - free.clientTop)) };
+    }
     // Dentro de uma grade, soltar vai para uma célula (mesmo sobre o conteúdo de um cartão)
     const grid = hit?.closest?.<HTMLElement>("[data-grid]") ?? null;
     if (grid && !inside(grid)) {
@@ -460,6 +495,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
   const endExternal = () => {
     w.clearInterval(extTimer);
     drop.style.display = "none";
+    freeHint.style.display = "none";
     drawGrid(null);
     if (!target) root.style.display = "none";
   };
@@ -477,8 +513,136 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     h.onExternalDrop(payload, t, img?.getAttribute(EDIT_ATTR) ?? null);
   });
 
-  const beginDrag = (dragged: HTMLElement) => {
+  /**
+   * Arrastar dentro de uma tela livre: o item segue o mouse e fica onde soltar,
+   * com guias rosa encaixando nas bordas e no centro da tela e dos outros itens.
+   * Alt solta sem encaixe. Levar para fora da tela volta ao arrastar normal.
+   */
+  const freeDrag = (el: HTMLElement, canvas: HTMLElement, sx: number, sy: number) => {
+    busy = true;
+    d.getSelection()?.removeAllRanges();
+    d.documentElement.style.setProperty("user-select", "none");
+    const id = el.getAttribute(EDIT_ATTR) ?? "";
+    const orig = { left: el.style.left, top: el.style.top };
+    const l0 = el.offsetLeft;
+    const t0 = el.offsetTop;
+    const ew = el.offsetWidth;
+    const eh = el.offsetHeight;
+    const cw = canvas.clientWidth;
+    const ch = canvas.clientHeight;
+    const sib = (Array.from(canvas.children) as HTMLElement[]).filter((c) => c !== el && c.hasAttribute(EDIT_ATTR) && c.offsetParent);
+    const xs = [0, cw / 2, cw, ...sib.flatMap((c) => [c.offsetLeft, c.offsetLeft + c.offsetWidth / 2, c.offsetLeft + c.offsetWidth])];
+    const ys = [0, ch / 2, ...sib.flatMap((c) => [c.offsetTop, c.offsetTop + c.offsetHeight / 2, c.offsetTop + c.offsetHeight])];
+    const scroll0 = w.scrollY;
+    bar.style.display = "none";
+    handles.forEach((x) => (x.style.display = "none"));
+    badge.style.display = "block";
+    let pos = { x: l0, y: t0 };
+    let out = false;
+    let flow: DropTarget | null = null;
+    let scrollTimer = 0;
+    const snap = (v: number, size: number, lines: number[]) => {
+      let best: { d: number; v: number; line: number } | null = null;
+      for (const [k, off] of [[0, 0], [1, size / 2], [2, size]] as const) {
+        void k;
+        for (const line of lines) {
+          const dd = Math.abs(v + off - line);
+          if (dd <= 6 && (!best || dd < best.d)) best = { d: dd, v: line - off, line };
+        }
+      }
+      return best;
+    };
+    const move = (e: PointerEvent) => {
+      w.clearInterval(scrollTimer);
+      const edge = e.clientY < 40 ? -12 : e.clientY > w.innerHeight - 40 ? 12 : 0;
+      if (edge) scrollTimer = w.setInterval(() => w.scrollBy(0, edge), 16);
+      const cr = canvas.getBoundingClientRect();
+      const away = e.clientX < cr.left - 40 || e.clientX > cr.right + 40 || e.clientY < cr.top - 40 || e.clientY > cr.bottom + 60;
+      if (away) {
+        // Fora da tela livre: volta para o lugar e mostra onde cai no resto da página
+        if (!out) {
+          out = true;
+          el.style.left = orig.left;
+          el.style.top = orig.top;
+          el.setAttribute("data-de-dragging", "");
+          guide.style.display = guideH.style.display = "none";
+          badge.style.display = "none";
+          ghost.style.display = "block";
+          ghost.textContent = `Movendo: ${h.label(el)}`;
+        }
+        Object.assign(ghost.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+        flow = dropAt(e.clientX, e.clientY, el, placement(el));
+        if (flow?.kind === "free" && flow.free === canvas.getAttribute(EDIT_ATTR)) flow = null;
+        return;
+      }
+      if (out) {
+        out = false;
+        flow = null;
+        el.removeAttribute("data-de-dragging");
+        ghost.style.display = "none";
+        drop.style.display = "none";
+        freeHint.style.display = "none";
+        drawGrid(null);
+        badge.style.display = "block";
+      }
+      let x = l0 + e.clientX - sx;
+      let y = t0 + e.clientY - sy + (w.scrollY - scroll0);
+      guide.style.display = guideH.style.display = "none";
+      if (!e.altKey) {
+        const bx = snap(x, ew, xs);
+        const by = snap(y, eh, ys);
+        if (bx) {
+          x = bx.v;
+          Object.assign(guide.style, { display: "block", left: `${cr.left + canvas.clientLeft + bx.line}px`, top: `${cr.top}px`, height: `${cr.height}px` });
+        }
+        if (by) {
+          y = by.v;
+          Object.assign(guideH.style, { display: "block", top: `${cr.top + canvas.clientTop + by.line}px`, left: `${cr.left}px`, width: `${cr.width}px` });
+        }
+      }
+      x = Math.round(Math.max(-ew + 24, Math.min(cw - 24, x)));
+      y = Math.round(Math.max(0, y));
+      pos = { x, y };
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      badge.textContent = `x ${Math.round((x / cw) * 100)}% · y ${y}px${e.altKey ? "" : " · Alt solta sem encaixe"}`;
+      Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+      place();
+    };
+    const up = () => {
+      w.clearInterval(scrollTimer);
+      d.removeEventListener("pointermove", move, true);
+      d.removeEventListener("pointerup", up, true);
+      d.removeEventListener("pointercancel", up, true);
+      d.documentElement.style.removeProperty("user-select");
+      el.removeAttribute("data-de-dragging");
+      for (const x of [guide, guideH, badge, ghost, drop, freeHint]) x.style.display = "none";
+      drawGrid(null);
+      bar.style.display = "";
+      handles.forEach((x) => (x.style.display = ""));
+      busy = false;
+      if (out) {
+        if (flow?.kind === "grid") h.onGridDrop(id, flow.grid, flow.cell);
+        else if (flow?.kind === "flow") h.onMove(id, flow.id, flow.where);
+        else if (flow?.kind === "free") h.onFreeDrop(id, flow.free, flow.x, flow.y);
+      } else if (pos.x !== l0 || pos.y !== t0) {
+        // Grava em % da largura (acompanha telas de outros tamanhos) e cresce a tela se passou do fim
+        h.onResize(id, { left: `${+((pos.x / cw) * 100).toFixed(2)}%`, top: `${pos.y}px` });
+        const need = pos.y + eh + 24;
+        const cid = canvas.getAttribute(EDIT_ATTR);
+        if (cid && need > ch) h.onResize(cid, { "min-height": `${need}px` });
+      }
+      if (target) show(target);
+    };
+    d.addEventListener("pointermove", move, true);
+    d.addEventListener("pointerup", up, true);
+    d.addEventListener("pointercancel", up, true);
+  };
+
+  const beginDrag = (dragged: HTMLElement, sx = 0, sy = 0) => {
     if (dragged.closest("[data-de-lock]")) return;
+    const canvas = freeCanvasOf(dragged);
+    if (canvas) return freeDrag(dragged, canvas, sx, sy);
     busy = true;
     d.getSelection()?.removeAllRanges();
     d.documentElement.style.setProperty("user-select", "none");
@@ -491,6 +655,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     ghost.style.display = "block";
     let drop_: { id: string; where: "before" | "after" } | null = null;
     let gridDrop: { grid: string; cell: GridCell } | null = null;
+    let freeDrop: { free: string; x: number; y: number } | null = null;
     const own = placement(dragged);
     let scrollTimer = 0;
 
@@ -504,6 +669,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       const t = dropAt(e.clientX, e.clientY, dragged, own);
       gridDrop = t?.kind === "grid" ? { grid: t.grid, cell: t.cell } : null;
       drop_ = t?.kind === "flow" ? { id: t.id, where: t.where } : null;
+      freeDrop = t?.kind === "free" ? { free: t.free, x: t.x, y: t.y } : null;
       ghost.textContent = t?.kind === "grid" ? `${h.label(dragged)} → coluna ${t.cell.col}, linha ${t.cell.row}` : `Movendo: ${h.label(dragged)}`;
     };
     const up = () => {
@@ -520,7 +686,9 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       handles.forEach((x) => (x.style.display = ""));
       busy = false;
       drawGrid(null);
-      if (gridDrop && gridDrop.grid && dragId) h.onGridDrop(dragId, gridDrop.grid, gridDrop.cell);
+      freeHint.style.display = "none";
+      if (freeDrop && freeDrop.free && dragId) h.onFreeDrop(dragId, freeDrop.free, freeDrop.x, freeDrop.y);
+      else if (gridDrop && gridDrop.grid && dragId) h.onGridDrop(dragId, gridDrop.grid, gridDrop.cell);
       else if (drop_ && drop_.id && dragId) h.onMove(dragId, drop_.id, drop_.where);
       if (target) show(target);
     };
@@ -535,7 +703,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
     ev.preventDefault();
     ev.stopPropagation();
     grip.setPointerCapture(ev.pointerId);
-    beginDrag(target);
+    beginDrag(target, ev.clientX, ev.clientY);
   });
 
   // Imagens e links têm arrasto nativo do navegador: no modo Editar quem arrasta é o editor
@@ -554,15 +722,24 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       if (!hit) return;
       // Agarrou algo de dentro do item selecionado: move o selecionado (como no Canva).
       // Sem seleção ali: move o bloco inteiro (cartão, coluna, imagem com moldura).
-      const dragged = target && target.contains(hit) ? target : movableUnit(hit);
+      // Dentro de uma tela livre: sempre o item solto (mesmo com a seção inteira selecionada)
+      let fu: HTMLElement | null = null;
+      for (let cur: HTMLElement | null = hit; cur && cur.parentElement; cur = cur.parentElement)
+        if (cur.parentElement.hasAttribute("data-free") && cur.hasAttribute(EDIT_ATTR) && freeCanvasOf(cur)) {
+          fu = cur;
+          break;
+        }
+      const dragged = fu ?? (target && target.contains(hit) ? target : movableUnit(hit));
       const x0 = ev.clientX;
       const y0 = ev.clientY;
       const watch = (e: PointerEvent) => {
         if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
         stop();
         swallowClick = true;
+        // Soltou longe de onde apertou: o navegador não manda clique; não engole o próximo clique de verdade
+        d.addEventListener("pointerup", () => w.setTimeout(() => (swallowClick = false), 0), { once: true, capture: true });
         if (dragged !== target) h.onPick(dragged);
-        beginDrag(dragged);
+        beginDrag(dragged, x0, y0);
       };
       const stop = () => {
         d.removeEventListener("pointermove", watch, true);
@@ -597,6 +774,9 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       bar.style.display = "none";
       badge.style.display = "block";
       const inGrid = Boolean(parent?.hasAttribute("data-grid"));
+      const freeC = freeCanvasOf(el);
+      const fl0 = el.offsetLeft;
+      const ft0 = el.offsetTop;
       const tracks = inGrid ? gridTracks(parent!, w) : null;
       const startCol = tracks ? indexAt(tracks.cols, r0.left + 2) + 1 : 1;
       const startRow = tracks ? indexAt(tracks.rows, r0.top + 2) + 1 : 1;
@@ -635,8 +815,30 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
           place();
           return;
         }
+        // Tela livre: alça esquerda e de cima mexem a posição junto
+        if (freeC && (kind === "w" || kind === "n")) {
+          const cw = freeC.clientWidth;
+          if (kind === "w") {
+            const nw = Math.max(24, r0.width - dx);
+            const nl = fl0 + (r0.width - nw);
+            props.left = `${+((nl / cw) * 100).toFixed(2)}%`;
+            props.width = `${+((nw / cw) * 100).toFixed(2)}%`;
+            info = `${Math.round((nw / cw) * 100)}% da largura`;
+          } else {
+            const nh = Math.max(16, Math.round(r0.height - dy));
+            props.top = `${ft0 + (r0.height - nh)}px`;
+            props[isImg ? "height" : "min-height"] = `${nh}px`;
+            info = `${nh}px de altura`;
+          }
+          for (const [k, v] of Object.entries(props)) if (v) el.style.setProperty(k, v);
+          badge.textContent = info;
+          Object.assign(badge.style, { left: `${e.clientX + 14}px`, top: `${e.clientY + 14}px` });
+          place();
+          return;
+        }
         const setW = () => {
-          let pct = Math.round((Math.max(24, Math.min(parentW, r0.width + dx)) / parentW) * 100);
+          const baseW = freeC ? freeC.clientWidth : parentW;
+          let pct = Math.round((Math.max(24, Math.min(baseW, r0.width + dx)) / baseW) * 100);
           // Guias: encaixa em ¼, ⅓, ½, ⅔, ¾ e inteira quando chega perto
           const stops: [number, string][] = [[25, "¼"], [33.33, "⅓"], [50, "½"], [66.67, "⅔"], [75, "¾"], [100, "inteira"]];
           const near = stops.find(([v]) => Math.abs(pct - v) <= 2);
@@ -646,7 +848,7 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
           info = near ? `${near[1]} da largura · encaixado` : `${pct}% da largura`;
           if (parent && near) {
             const pr = parent.getBoundingClientRect();
-            const x = pr.left + parseFloat(pcs!.paddingLeft) + (parentW * pct) / 100;
+            const x = freeC ? pr.left + freeC.clientLeft + fl0 + (baseW * pct) / 100 : pr.left + parseFloat(pcs!.paddingLeft) + (parentW * pct) / 100;
             Object.assign(guide.style, { display: "block", left: `${x}px`, top: `${pr.top}px`, height: `${pr.height}px` });
           } else guide.style.display = "none";
         };
@@ -718,8 +920,25 @@ export function createOverlay(d: Document, w: Window, h: OverlayHandlers) {
       h.onAction("dup");
     } else if (e.key === "Escape") {
       h.onAction("esc");
+    } else if (e.key.startsWith("Arrow") && freeCanvasOf(target) && !target.closest("[data-de-lock]")) {
+      // Setas empurram o item solto (Shift = 10px)
+      e.preventDefault();
+      const el = target;
+      const cw = freeCanvasOf(el)!.clientWidth;
+      const step = e.shiftKey ? 10 : 1;
+      const x = el.offsetLeft + (e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0);
+      const y = Math.max(0, el.offsetTop + (e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0));
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      place();
+      w.clearTimeout(nudgeTimer);
+      nudgeTimer = w.setTimeout(() => {
+        const id = el.getAttribute(EDIT_ATTR);
+        if (id) h.onResize(id, { left: `${+((el.offsetLeft / cw) * 100).toFixed(2)}%`, top: `${el.offsetTop}px` });
+      }, 400);
     }
   });
+  let nudgeTimer = 0;
 
   hide();
   return { show, hide, setExtras, refresh: schedule, current: () => target };

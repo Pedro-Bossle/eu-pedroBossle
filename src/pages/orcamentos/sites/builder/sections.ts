@@ -31,6 +31,20 @@ export const SECTIONS: SectionDef[] = [
 </div></header>`,
   },
   {
+    id: "free-canvas",
+    name: "Tela livre",
+    group: "Estrutura",
+    hint: "Como no Canva: arraste cada item para qualquer ponto, com guias de encaixe",
+    html: () => `<section class="b-section"><div class="b-wrap"><div data-free style="min-height:520px">
+  <div role="presentation" style="left:58%;top:30px;width:38%;aspect-ratio:1;border-radius:999px;background:var(--b-primary);opacity:.14"></div>
+  <span class="b-eyebrow" style="left:0%;top:40px">Arraste à vontade</span>
+  <h2 class="b-title" style="left:0%;top:84px;width:52%">Cada item fica exatamente onde você soltar</h2>
+  <p class="b-lead" style="left:0%;top:250px;width:46%">Guias rosa ajudam a alinhar pelas bordas e pelo centro. No celular os itens viram uma coluna.</p>
+  <a class="b-btn" href="https://wa.me/${WA}" target="_blank" rel="noopener" style="left:0%;top:390px">Fale com a gente</a>
+  <div class="b-img" style="left:56%;top:70px;width:40%;height:400px;border-radius:24px;overflow:hidden">${img("Sua foto", "Foto", 900, 900)}</div>
+</div></div></section>`,
+  },
+  {
     id: "free-grid",
     name: "Grade livre",
     group: "Estrutura",
