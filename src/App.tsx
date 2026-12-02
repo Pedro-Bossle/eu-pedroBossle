@@ -14,6 +14,7 @@ const PrivacyPage = lazy(() =>
 const TermsPage = lazy(() =>
   import("./pages/Legal").then((m) => ({ default: m.TermsPage })),
 );
+const NichePage = lazy(() => import("./pages/NichePage"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const OrcamentosApp = lazy(() => import("./pages/orcamentos/OrcamentosApp"));
 
@@ -103,6 +104,16 @@ function App() {
             <Layout>
               <Suspense fallback={null}>
                 <PrivacyPage />
+              </Suspense>
+            </Layout>
+          }
+        />
+        <Route
+          path="/site-para/:slug"
+          element={
+            <Layout>
+              <Suspense fallback={<div className="min-h-[calc(100vh-50px)]" />}>
+                <NichePage />
               </Suspense>
             </Layout>
           }

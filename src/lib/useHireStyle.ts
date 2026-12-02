@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import {
   DEFAULT_HIRE_STYLE_ID,
   getHireStyle,
-  preloadAllHireFonts,
   preloadHireFont,
   type HireStyle,
 } from "../data/hireStyles";
@@ -42,10 +41,8 @@ export function useHireStyle(initialId: string = DEFAULT_HIRE_STYLE_ID) {
   const style = useMemo(() => getHireStyle(styleId), [styleId]);
 
   useEffect(() => {
+    // Só a fonte do estilo inicial; as outras carregam ao passar o mouse/escolher
     void preloadHireFont(getHireStyle(initialId));
-    const idle =
-      window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 600));
-    idle(preloadAllHireFonts);
   }, [initialId]);
 
   const select = useCallback((id: string) => {

@@ -29,11 +29,25 @@ const ScrollToTop = () => {
       if (hash) {
         const target = document.querySelector(hash);
         if (target) {
-          lenis?.scrollTo(hash, { immediate: true });
+          // Seções acima ainda podem estar carregando e empurrar a página:
+          // rola de novo até a posição ficar estável
+          let checks = 0;
+          const settle = () => {
+            if (cancelled) return;
+            const el = document.querySelector(hash);
+            if (!el) return;
+            const top = el.getBoundingClientRect().top;
+            if (Math.abs(top) > 12) {
+              if (lenis) lenis.scrollTo(el as HTMLElement, { immediate: true, force: true });
+              else el.scrollIntoView();
+            }
+            if (checks++ < 12) retryTimer = window.setTimeout(settle, 250);
+          };
+          settle();
           return;
         }
         // Lazy sections may still be mounting.
-        if (attempts < 24) {
+        if (attempts < 80) {
           attempts += 1;
           retryTimer = window.setTimeout(go, 40);
           return;

@@ -26,7 +26,7 @@ function Stack() {
         md:px-8
       "
     >
-      <p className="text-sm font-medium uppercase tracking-widest opacity-60">
+      <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
         {t.stack.eyebrow}
       </p>
       <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">

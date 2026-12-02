@@ -8,18 +8,32 @@ import {
 } from "react";
 import { useLenis } from "lenis/react";
 import { Link, useLocation } from "react-router";
+import { flushSync } from "react-dom";
 import { useLanguage } from "../i18n/LanguageContext";
+import { WA_DEFAULT, tr, waLink } from "../data/business";
+import { track } from "../lib/track";
+import { WaIcon } from "./sales/ui";
+import { useAudience } from "../lib/audience";
+import { scrollToSection } from "../lib/scrollToSection";
+import AudienceToggle from "./recruiter/AudienceToggle";
 import type { Locale } from "../i18n/localize";
 
 const TOP_SCROLL_THRESHOLD = 48;
 const DESKTOP_MQ = "(min-width: 1024px)";
 
 const NAV_LINKS = [
-  { hash: "projetos", key: "highlights" },
-  { hash: "modelos", key: "models" },
-  { hash: "contratar", key: "hire" },
-  { hash: "stack", key: "stack" },
-  { hash: "contato", key: "contactPage" },
+  { hash: "projetos", label: { pt: "Projetos", en: "Work" } },
+  { hash: "precos", label: { pt: "Preços", en: "Pricing" } },
+  { hash: "modelos", label: { pt: "Modelos", en: "Templates" } },
+  { hash: "diagnostico", label: { pt: "Diagnóstico grátis", en: "Free check-up" } },
+  { hash: "contratar", label: { pt: "Contato", en: "Contact" } },
+] as const;
+
+const RECRUITER_LINKS = [
+  { hash: "projetos", label: { pt: "Projetos", en: "Projects" } },
+  { hash: "experiencia", label: { pt: "Experiência", en: "Experience" } },
+  { hash: "stack", label: { pt: "Stack", en: "Stack" } },
+  { hash: "contato", label: { pt: "Contato", en: "Contact" } },
 ] as const;
 
 function LangButton({
@@ -39,10 +53,10 @@ function LangButton({
     <button
       type="button"
       onClick={() => onSelect(code)}
-      aria-label={ariaLabel}
+      aria-label={`${label} — ${ariaLabel}`}
       aria-pressed={active}
       className={`cursor-pointer text-xs font-medium tracking-wide transition-opacity sm:text-sm ${
-        active ? "opacity-100" : "opacity-40 hover:opacity-70"
+        active ? "opacity-100" : "opacity-65 hover:opacity-90"
       }`}
     >
       {label}
@@ -62,11 +76,18 @@ function SectionLink({
   onClick?: () => void;
 }) {
   const { pathname } = useLocation();
+  const lenis = useLenis();
   const href = `#${hash}`;
 
   if (pathname === "/") {
+    // Seções montam sob demanda: pede para montar, espera aparecer e rola
+    const go = (e: MouseEvent<HTMLAnchorElement>) => {
+      e.preventDefault();
+      onClick?.();
+      scrollToSection(hash, lenis);
+    };
     return (
-      <a href={href} className={className} onClick={onClick}>
+      <a href={href} className={className} onClick={go}>
         {children}
       </a>
     );
@@ -83,11 +104,13 @@ function Nav() {
   const { pathname } = useLocation();
   const isHome = pathname === "/";
   const { locale, setLocale, t } = useLanguage();
+  const recruiter = useAudience() === "recruiter";
   const [isBouncing, setIsBouncing] = useState(false);
   const [heroInView, setHeroInView] = useState(true);
   const [atPageTop, setAtPageTop] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const [spin, setSpin] = useState(0);
   const menuId = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const onHero = isHome ? heroInView : atPageTop;
@@ -105,6 +128,13 @@ function Nav() {
   useEffect(() => {
     closeMenu();
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -172,21 +202,32 @@ function Nav() {
   const toggleDarkMode = (event: MouseEvent<HTMLButtonElement>) => {
     const button = event.currentTarget;
     const rect = button.getBoundingClientRect();
-
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
+    const root = document.documentElement;
+    // Raio até o canto mais longe: o círculo cobre a tela toda
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    root.style.setProperty("--theme-x", `${x}px`);
+    root.style.setProperty("--theme-y", `${y}px`);
+    root.style.setProperty("--theme-r", `${Math.ceil(r)}px`);
+    setSpin((n) => n + 1);
 
-    document.documentElement.style.setProperty("--theme-x", `${x}px`);
-    document.documentElement.style.setProperty("--theme-y", `${y}px`);
-
-    if (!document.startViewTransition) {
-      setDark((prev) => !prev);
+    const apply = () => {
+      const next = !root.classList.contains("dark");
+      root.classList.toggle("dark", next);
+      flushSync(() => setDark(next));
+    };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduce) {
+      // Sem View Transitions: cores mudam com um fade suave
+      root.classList.add("theme-fade");
+      apply();
+      window.setTimeout(() => root.classList.remove("theme-fade"), 500);
       return;
     }
-
-    document.startViewTransition(() => {
-      setDark((prev) => !prev);
-    });
+    root.classList.add("theme-switching");
+    const t = document.startViewTransition(apply);
+    void t.finished.finally(() => root.classList.remove("theme-switching"));
   };
 
   const linkClass =
@@ -272,23 +313,35 @@ function Nav() {
             className="hidden items-center gap-5 font-light lg:flex xl:gap-8"
             aria-label="Primary"
           >
-            {NAV_LINKS.map((item) => (
+            {(recruiter ? RECRUITER_LINKS : NAV_LINKS).map((item) => (
               <SectionLink key={item.hash} hash={item.hash} className={linkClass}>
-                {t.nav[item.key]}
+                {tr(item.label, locale)}
               </SectionLink>
             ))}
           </nav>
 
+          <a
+            href={waLink(tr(WA_DEFAULT, locale))}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => track("whatsapp_click", { place: "nav" })}
+            className={`${recruiter ? "!hidden" : ""} hidden items-center gap-1.5 rounded-full bg-[#25d366] px-3.5 py-1.5 text-sm font-semibold text-[#06301a] transition hover:brightness-105 md:inline-flex`}
+          >
+            <WaIcon className="size-4" />
+            {locale === "pt" ? "Orçamento" : "Quote"}
+          </a>
+
           {langSwitcher}
 
-          <button type="button" id="modeToggle" onClick={toggleDarkMode}>
+          <button type="button" id="modeToggle" onClick={toggleDarkMode} aria-label={dark ? t.nav.lightMode : t.nav.darkMode}>
             <img
+              key={spin}
               src={`${import.meta.env.BASE_URL}${dark ? "sun.png" : "moon.png"}`}
               width={28}
               height={28}
               decoding="async"
               fetchPriority="low"
-              className={`cursor-pointer transition-[width] duration-300 ${
+              className={`cursor-pointer transition-[width] duration-300 ${spin ? "theme-icon-spin" : ""} ${
                 onHero ? "w-5 sm:w-6" : "w-6 sm:w-7"
               }`}
               alt={dark ? t.nav.lightMode : t.nav.darkMode}
@@ -328,22 +381,43 @@ function Nav() {
       {menuOpen ? (
         <div
           id={menuId}
-          className="border-t border-gray-200/80 lg:hidden dark:border-gray-800"
+          className="mobile-menu max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-gray-200/80 lg:hidden dark:border-gray-800"
         >
           <nav
-            className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6 md:px-8"
+            className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6 md:px-8"
             aria-label="Mobile"
           >
-            {NAV_LINKS.map((item) => (
+            {(recruiter ? RECRUITER_LINKS : NAV_LINKS).map((item) => (
               <SectionLink
                 key={item.hash}
                 hash={item.hash}
-                className={menuLinkClass}
+                className={`${menuLinkClass} flex min-h-12 items-center justify-between border-b border-black/5 dark:border-white/5`}
                 onClick={closeMenu}
               >
-                {t.nav[item.key]}
+                <span>{tr(item.label, locale)}</span>
+                <span aria-hidden className="opacity-40">→</span>
               </SectionLink>
             ))}
+            <div className="flex flex-col gap-3 py-4">
+              {!recruiter ? (
+                <a
+                  href={waLink(tr(WA_DEFAULT, locale))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    track("whatsapp_click", { place: "mobile_menu" });
+                    closeMenu();
+                  }}
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#25d366] text-base font-semibold text-[#06301a]"
+                >
+                  <WaIcon className="size-5" />
+                  {locale === "pt" ? "Pedir orçamento no WhatsApp" : "Get a quote on WhatsApp"}
+                </a>
+              ) : null}
+              <span onClickCapture={closeMenu} className="flex justify-center">
+                <AudienceToggle />
+              </span>
+            </div>
           </nav>
         </div>
       ) : null}
