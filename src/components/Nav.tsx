@@ -94,7 +94,7 @@ function SectionLink({
   }
 
   return (
-    <Link to={`/${href}`} className={className} onClick={onClick}>
+    <Link to="/" state={{ section: hash }} className={className} onClick={onClick}>
       {children}
     </Link>
   );

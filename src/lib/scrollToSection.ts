@@ -11,7 +11,6 @@ export function scrollToSection(hash: string, lenis?: Lenis | null, duration = 1
     if (el) {
       if (lenis) lenis.scrollTo(el, { offset: -8, duration });
       else el.scrollIntoView({ behavior: "smooth" });
-      history.replaceState(null, "", `#${id}`);
     } else if (performance.now() - started < 2500) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
