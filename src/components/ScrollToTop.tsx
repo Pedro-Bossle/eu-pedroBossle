@@ -3,7 +3,9 @@ import { useLocation } from "react-router";
 import { useLenis } from "lenis/react";
 
 const ScrollToTop = () => {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash: urlHash, state } = useLocation();
+  const section = (state as { section?: string } | null)?.section;
+  const hash = section ? `#${section}` : urlHash;
   const [visible, setVisible] = useState(false);
 
   const lenis = useLenis((instance) => {
@@ -30,10 +32,21 @@ const ScrollToTop = () => {
         const target = document.querySelector(hash);
         if (target) {
           // Seções acima ainda podem estar carregando e empurrar a página:
-          // rola de novo até a posição ficar estável
+          // rola de novo até a posição ficar estável — mas para assim que a pessoa rolar
           let checks = 0;
+          const stop = () => {
+            cancelled = true;
+            window.clearTimeout(retryTimer);
+          };
+          const userEvents = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+          userEvents.forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
+          // Tira o #seção do endereço (fica só "/")
+          if (window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
           const settle = () => {
-            if (cancelled) return;
+            if (cancelled) {
+              userEvents.forEach((ev) => window.removeEventListener(ev, stop));
+              return;
+            }
             const el = document.querySelector(hash);
             if (!el) return;
             const top = el.getBoundingClientRect().top;
@@ -41,7 +54,8 @@ const ScrollToTop = () => {
               if (lenis) lenis.scrollTo(el as HTMLElement, { immediate: true, force: true });
               else el.scrollIntoView();
             }
-            if (checks++ < 12) retryTimer = window.setTimeout(settle, 250);
+            if (checks++ < 8) retryTimer = window.setTimeout(settle, 250);
+            else userEvents.forEach((ev) => window.removeEventListener(ev, stop));
           };
           settle();
           return;
