@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { GUARANTEES, STEPS, tr } from "../../data/business";
 import { COPY } from "./copy";
@@ -38,6 +38,25 @@ export default function Process() {
   const [geo, setGeo] = useState({ d: "", w: 0, h: 0 });
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [reached, setReached] = useState(reduce ? STEPS.length : 0);
+  const guaranteeRef = useRef<HTMLDivElement>(null);
+  const [filled, setFilled] = useState(reduce);
+
+  // Quando o cartão de garantias aparece por inteiro (fim da seção), ele enche de água
+  useEffect(() => {
+    const el = guaranteeRef.current;
+    if (!el || filled) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setFilled(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.6 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [filled]);
 
   // Mede onde ficam os marcadores e monta a trilha passando por eles
   useEffect(() => {
@@ -145,7 +164,31 @@ export default function Process() {
         })}
       </ol>
 
-      <div className={`mt-12 p-6 sm:p-8 ${card}`}>
+      <div ref={guaranteeRef} className={`relative isolate mt-12 overflow-hidden p-6 sm:p-8 ${card}`}>
+        {/* Água: duas camadas, com ondas, que descem do topo até o fundo do cartão */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          {[
+            { delay: "0.3s", tone: "bg-[#25d366]/10", wave: "text-[#25d366]/10", speed: "7s" },
+            { delay: "0s", tone: "bg-[#25d366]/15", wave: "text-[#25d366]/15", speed: "5s" },
+          ].map((layer) => (
+            <div
+              key={layer.delay}
+              className="absolute inset-x-0 top-0 transition-[height] duration-[2600ms] ease-[cubic-bezier(0.22,0.8,0.28,1)] motion-reduce:transition-none"
+              style={{ height: filled ? "100%" : "0%", transitionDelay: layer.delay }}
+            >
+              <svg
+                viewBox="0 0 1200 40"
+                preserveAspectRatio="none"
+                className={`absolute -bottom-[39px] left-0 h-10 w-[200%] -scale-y-100 animate-[water-wave_var(--speed)_linear_infinite] motion-reduce:animate-none ${layer.wave}`}
+                style={{ "--speed": layer.speed } as CSSProperties}
+                fill="currentColor"
+              >
+                <path d="M0 40V20C100 0 200 0 300 20s200 20 300 0 200-20 300 0 200 20 300 0V40Z" />
+              </svg>
+              <div className={`h-full ${layer.tone}`} />
+            </div>
+          ))}
+        </div>
         <p className="text-sm font-medium tracking-widest uppercase opacity-60">{tr(C.guarantee, locale)}</p>
         <ul className="mt-5 grid gap-6 md:grid-cols-3">
           {GUARANTEES.map((g) => (

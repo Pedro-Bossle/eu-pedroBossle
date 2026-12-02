@@ -9,10 +9,11 @@ const resume = resumeData as Resume;
 /** Linha do tempo: experiência e formação. */
 export default function Experience() {
   const { locale } = useLanguage();
+  // Do mais recente para o mais antigo; a ordem original desempata (sort é estável)
   const items = [
-    ...resume.experience.map((e) => ({ kind: "work" as const, title: tx(e.title, locale), place: e.place, period: tx(e.period, locale), text: tx(e.summary, locale) })),
-    ...resume.education.map((e) => ({ kind: "edu" as const, title: tx(e.title, locale), place: e.place, period: tx(e.period, locale), text: e.description ? tx(e.description, locale) : "" })),
-  ];
+    ...resume.experience.map((e) => ({ kind: "work" as const, start: e.start ?? "", title: tx(e.title, locale), place: e.place, period: tx(e.period, locale), text: tx(e.summary, locale) })),
+    ...resume.education.map((e) => ({ kind: "edu" as const, start: e.start ?? "", title: tx(e.title, locale), place: e.place, period: tx(e.period, locale), text: e.description ? tx(e.description, locale) : "" })),
+  ].sort((a, b) => b.start.localeCompare(a.start));
   return (
     <section id="experiencia" className="mx-auto w-full max-w-5xl scroll-mt-(--header-h) px-4 py-16 sm:px-6 sm:py-20 md:px-8">
       <SectionHead eyebrow={locale === "pt" ? "Trajetória" : "Journey"} title={locale === "pt" ? "Experiência e formação" : "Experience and education"} />
