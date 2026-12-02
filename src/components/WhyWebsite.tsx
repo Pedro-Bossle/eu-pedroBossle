@@ -2,53 +2,44 @@ import { useEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { useLanguage } from "../i18n/LanguageContext";
 
+/**
+ * "Guia para continuar invisível": a seção fica presa na tela e a rolagem só
+ * avança os passos, um por vez. No fim, todos são riscados e aparece a virada.
+ */
 function WhyWebsite() {
   const { t } = useLanguage();
   const lenis = useLenis();
-  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
+  const [done, setDone] = useState(false);
   const steps = t.why.steps;
   const stepCount = steps.length;
 
   useEffect(() => {
     let raf = 0;
-
     const update = () => {
-      const items = itemRefs.current;
-      if (!items.length) return;
-
-      const focus = window.innerHeight * 0.42;
-      let best = 0;
-      let bestDist = Infinity;
-
-      for (let i = 0; i < items.length; i++) {
-        const el = items[i];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const mid = rect.top + rect.height / 2;
-        const dist = Math.abs(mid - focus);
-        if (dist < bestDist) {
-          bestDist = dist;
-          best = i;
-        }
-      }
-
-      setActive((prev) => (prev === best ? prev : best));
+      raf = 0;
+      const el = sectionRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
+      const track = Math.max(1, r.height - (window.innerHeight - header));
+      const progress = Math.min(1, Math.max(0, (header - r.top) / track));
+      const next = Math.min(stepCount - 1, Math.floor(progress * (stepCount + 1)));
+      setActive((prev) => (prev === next ? prev : next));
+      const fin = progress >= stepCount / (stepCount + 1);
+      setDone((prev) => (prev === fin ? prev : fin));
     };
-
     const schedule = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(() => {
-        raf = 0;
-        update();
-      });
+      if (!raf) raf = window.requestAnimationFrame(update);
     };
-
     schedule();
     const unsubscribe = lenis?.on("scroll", schedule);
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       unsubscribe?.();
+      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (raf) window.cancelAnimationFrame(raf);
     };
@@ -60,93 +51,58 @@ function WhyWebsite() {
 
   return (
     <section
+      ref={sectionRef}
       id="por-que"
-      className="
-        mx-auto w-full max-w-5xl
-        scroll-mt-(--header-h)
-        px-4 py-16
-        sm:px-6 sm:py-20
-        md:px-8
-      "
+      className="relative w-full scroll-mt-(--header-h)"
+      style={{ height: `calc(100svh + ${stepCount + 1} * 26svh)` }}
     >
-      <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
-        {t.why.eyebrow}
-      </p>
-      <h2 className="mt-2 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
-        {t.why.title}
-      </h2>
+      <div className="sticky top-(--header-h) flex h-[calc(100svh-var(--header-h))] items-center">
+        <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 md:px-8">
+          <p className="eyebrow text-sm font-medium tracking-widest uppercase opacity-60 [@media(max-height:680px)]:hidden">{t.why.eyebrow}</p>
+          <h2 className="mt-2 max-w-2xl text-xl font-semibold tracking-tight sm:text-3xl md:text-4xl">{t.why.title}</h2>
 
-      <ol className="mt-10 space-y-2">
-        {steps.map((step, index) => {
-          const on = active === index;
-          const passed = index < active;
-          return (
-            <li
-              key={step}
-              ref={(node) => {
-                itemRefs.current[index] = node;
-              }}
-              aria-current={on ? "step" : undefined}
-              className={`
-                flex w-full items-center gap-4 border-l-2 px-4 py-3
-                transition-[opacity,background-color,border-color] duration-300
-                min-h-[calc(1.5rem+2.75rem)]
-                sm:min-h-0 sm:items-baseline
-                ${
-                  on
-                    ? "border-neutral-900 bg-neutral-100/80 dark:border-white dark:bg-neutral-900/60"
-                    : passed
-                      ? "border-neutral-300 opacity-70 dark:border-neutral-700"
-                      : "border-transparent opacity-45"
-                }
-              `}
+          <ol className="mt-4 space-y-0.5 sm:mt-8 sm:space-y-1">
+            {steps.map((step, index) => {
+              const on = !done && active === index;
+              const passed = done || index < active;
+              return (
+                <li
+                  key={step}
+                  aria-current={on ? "step" : undefined}
+                  className={`flex w-full items-baseline gap-3 border-l-2 px-3 py-1.5 [@media(max-height:680px)]:py-1 transition-[opacity,background-color,border-color] duration-300 sm:gap-4 sm:px-4 sm:py-2.5 ${
+                    on
+                      ? "border-neutral-900 bg-neutral-100/80 dark:border-white dark:bg-neutral-900/60"
+                      : passed
+                        ? "border-neutral-300 opacity-70 dark:border-neutral-700"
+                        : "border-transparent opacity-35"
+                  }`}
+                >
+                  <span className={`w-5 shrink-0 font-mono text-sm tabular-nums ${on ? "" : "opacity-50"}`}>{index + 1}.</span>
+                  <span
+                    className={`text-sm leading-snug font-medium decoration-red-500/70 decoration-2 transition-colors duration-300 sm:text-lg ${on ? "text-neutral-900 dark:text-white" : ""} ${
+                      done ? "line-through" : ""
+                    }`}
+                  >
+                    {step}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className={`transition-[opacity,translate] duration-500 ${done ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"}`}>
+            <p className="mt-4 max-w-xl text-base font-semibold tracking-tight sm:mt-8 sm:text-xl">{t.why.punchline}</p>
+            <button
+              type="button"
+              onClick={goHire}
+              tabIndex={done ? 0 : -1}
+              className="mt-3 inline-flex items-center justify-center border border-neutral-900 bg-neutral-900 px-5 py-3 text-sm font-semibold text-white transition hover:opacity-90 dark:border-[#f9f9f9] dark:bg-[#f9f9f9] dark:text-neutral-900"
             >
-              <span
-                className={`
-                  w-6 shrink-0 font-mono text-sm tabular-nums transition
-                  ${on ? "text-neutral-900 dark:text-white" : "opacity-50"}
-                `}
-              >
-                {index + 1}.
-              </span>
-              <span
-                className={`
-                  text-base leading-snug font-medium transition-colors duration-300
-                  sm:text-lg
-                  ${on ? "text-neutral-900 dark:text-white" : ""}
-                `}
-              >
-                {step}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <p
-        className={`
-          mt-8 max-w-xl text-lg font-medium tracking-tight transition
-          duration-300 sm:text-xl
-          ${active >= stepCount - 1 ? "opacity-100" : "opacity-40"}
-        `}
-      >
-        {t.why.punchline}
-      </p>
-
-      <button
-        type="button"
-        onClick={goHire}
-        className={`
-          mt-8 inline-flex items-center justify-center
-          border border-neutral-900 bg-neutral-900 px-5 py-3
-          text-sm font-semibold text-white
-          transition duration-300 hover:opacity-90
-          dark:border-[#f9f9f9] dark:bg-[#f9f9f9] dark:text-neutral-900
-          ${active >= stepCount - 1 ? "opacity-100" : "opacity-50"}
-        `}
-      >
-        {t.why.cta}
-      </button>
+              {t.why.cta}
+            </button>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

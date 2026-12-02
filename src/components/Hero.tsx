@@ -130,7 +130,19 @@ const Hero = () => {
             <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
             <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
               {tr(H.title1, locale)}{" "}
-              <span className="box-decoration-clone bg-[linear-gradient(transparent_64%,rgb(37_211_102/0.35)_64%,rgb(37_211_102/0.35)_92%,transparent_92%)]">{tr(H.title2, locale)}</span>
+              {/* Destaque: tracejado verde que se desenha embaixo + estrelinhas piscando no fim */}
+              <span className="hero-dash box-decoration-clone pb-1.5">{tr(H.title2, locale)}</span>
+              <span aria-hidden className="relative inline-block w-0 align-top">
+                {[
+                  "-top-1 left-1 size-6 sm:-top-4 sm:size-8 [animation-delay:0.9s]",
+                  "-top-4 left-7 size-3.5 sm:-top-8 sm:left-9 sm:size-5 [animation-delay:1.25s]",
+                  "top-4 left-7 size-2.5 sm:top-4 sm:left-10 sm:size-3 [animation-delay:1.5s]",
+                ].map((c) => (
+                  <svg key={c} viewBox="0 0 24 24" className={`hero-star absolute text-[#16b858] dark:text-[#4be08a] ${c}`} fill="currentColor">
+                    <path d="M12 0c.9 7.2 4.8 11.1 12 12-7.2.9-11.1 4.8-12 12-.9-7.2-4.8-11.1-12-12C7.2 11.1 11.1 7.2 12 0z" />
+                  </svg>
+                ))}
+              </span>
             </span>
             <span className="sr-only"> — Pedro Bossle, desenvolvedor web em Caxias do Sul</span>
           </h1>
@@ -149,14 +161,14 @@ const Hero = () => {
               {tr(H.cta, locale)}
             </a>
             <a
-              href="#precos"
+              href="#contratar"
               onClick={(event) => {
                 event.preventDefault();
-                scrollToSection("#precos", lenis, 1.15);
+                travelTo("contact", "#contratar");
               }}
               className={btnLine}
             >
-              {tr(H.prices, locale)}
+              {tr(H.call, locale)}
             </a>
             <a
               href="#modelos"

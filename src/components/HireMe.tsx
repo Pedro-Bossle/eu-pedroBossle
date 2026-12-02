@@ -10,7 +10,7 @@ import { hireCssVars, useHireStyle } from "../lib/useHireStyle";
 import { Link } from "react-router";
 import { MODELS, isModelId } from "../data/models";
 import { useLanguage } from "../i18n/LanguageContext";
-import { WA_DEFAULT, tr, waLink } from "../data/business";
+import { ALREADY_HAS, FEATURES, WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
 import { WaIcon } from "./sales/ui";
 import { maskPhoneBr } from "../lib/phoneMask";
@@ -49,7 +49,9 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
   const [allStyles, setAllStyles] = useState(false);
   const [phone, setPhone] = useState("");
   const [need, setNeed] = useState("");
-  const [budget, setBudget] = useState("");
+  const [features, setFeatures] = useState<string[]>([]);
+  const [has, setHas] = useState<string[]>([]);
+  const [meet, setMeet] = useState("");
   const [deadline, setDeadline] = useState("");
   const [sentSummary, setSentSummary] = useState("");
 
@@ -64,6 +66,8 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
   }, []);
 
   const cssVars = hireCssVars(style);
+  /** "Nada ainda" desmarca o resto (e vice-versa). */
+  const nothing = tr(ALREADY_HAS[ALREADY_HAS.length - 1], locale);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -84,7 +88,8 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       setErrorMsg(pt ? "Esse e-mail parece incompleto." : "That email looks incomplete.");
       return;
     }
-    if (!trimmedIdea || trimmedIdea.length < 8) {
+    // A ideia pode ficar em branco se a pessoa já marcou o que precisa
+    if ((!trimmedIdea || trimmedIdea.length < 8) && !need && !features.length) {
       setStatus("error");
       setErrorMsg(pt ? "Conte um pouco mais da ideia (uma frase já ajuda)." : "Tell me a bit more about the idea.");
       return;
@@ -104,13 +109,15 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
           idea: [
             pickedName ? `${t.form.modelPrefix}: ${pickedName}` : "",
             need ? `${pt ? "Precisa de" : "Needs"}: ${need}` : "",
-            budget ? `${pt ? "Orçamento" : "Budget"}: ${budget}` : "",
+            features.length ? `${pt ? "Recursos" : "Features"}: ${features.join(", ")}` : "",
+            has.length ? `${pt ? "Já tem" : "Already has"}: ${has.join(", ")}` : "",
             deadline ? `${pt ? "Prazo" : "Deadline"}: ${deadline}` : "",
+            meet ? `${pt ? "Conversa" : "Chat"}: ${meet}` : "",
             phone.trim() ? `WhatsApp: ${phone.trim()}` : "",
           ]
             .filter(Boolean)
             .join("\n")
-            .concat(pickedName || need || budget || deadline || phone.trim() ? "\n\n" : "", trimmedIdea),
+            .concat(trimmedIdea ? "\n\n" + trimmedIdea : ""),
           style: style.label,
           styleId: picked ? `${style.id}|modelo:${picked.id}` : style.id,
           website: honeypot,
@@ -133,14 +140,16 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       }
       setStatus("success");
       track("lead_form", { place: "hire" });
-      setSentSummary([need, budget, deadline].filter(Boolean).join(" · "));
+      setSentSummary([need, meet, deadline].filter(Boolean).join(" · "));
       setName("");
       setEmail("");
       setIdea("");
       setModel("");
       setPhone("");
       setNeed("");
-      setBudget("");
+      setFeatures([]);
+      setHas([]);
+      setMeet("");
       setDeadline("");
     } catch {
       setStatus("error");
@@ -469,29 +478,31 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
               </label>
               </div>
 
-              {/* Perguntas rápidas em chips: ajudam a mandar o orçamento certo de primeira */}
+              {/* Perguntas rápidas em chips: a proposta já sai certa e a conversa rende mais */}
               <div className="grid shrink-0 gap-3">
                 {(
                   [
-                    [locale === "pt" ? "O que você precisa?" : "What do you need?", need, setNeed, locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
-                    [locale === "pt" ? "Quanto pensa investir?" : "Budget", budget, setBudget, ["até R$ 1.500", "R$ 1.500–3.000", "R$ 3.000–6.000", "R$ 6.000+", locale === "pt" ? "Quero uma sugestão" : "Suggest one"]],
-                    [locale === "pt" ? "Para quando?" : "When?", deadline, setDeadline, locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
+                    [locale === "pt" ? "O que você precisa?" : "What do you need?", false, need ? [need] : [], (o: string) => setNeed(need === o ? "" : o), locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
+                    [locale === "pt" ? "O que o site precisa fazer? (marque quantos quiser)" : "What should it do? (pick any)", true, features, (o: string) => setFeatures((v) => (v.includes(o) ? v.filter((x) => x !== o) : [...v, o])), FEATURES.map((f) => tr(f, locale))],
+                    [locale === "pt" ? "Você já tem…" : "You already have…", true, has, (o: string) => setHas((v) => (v.includes(o) ? v.filter((x) => x !== o) : o === nothing ? [o] : [...v.filter((x) => x !== nothing), o])), ALREADY_HAS.map((f) => tr(f, locale))],
+                    [locale === "pt" ? "Como prefere conversar?" : "How should we talk?", false, meet ? [meet] : [], (o: string) => setMeet(meet === o ? "" : o), locale === "pt" ? ["Chamada de vídeo", "Ligação", "Pelo WhatsApp", "Presencial (Serra Gaúcha)"] : ["Video call", "Phone call", "On WhatsApp", "In person"]],
+                    [locale === "pt" ? "Para quando?" : "When?", false, deadline ? [deadline] : [], (o: string) => setDeadline(deadline === o ? "" : o), locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
                   ] as const
-                ).map(([label, value, setValue, options]) => (
-                  <div key={label} role="radiogroup" aria-label={label}>
+                ).map(([label, multi, value, toggle, options]) => (
+                  <div key={label} role={multi ? "group" : "radiogroup"} aria-label={label}>
                     <p className="text-xs font-medium" style={labelStyle}>
                       {label}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {options.map((o) => {
-                        const on = value === o;
+                        const on = value.includes(o);
                         return (
                           <button
                             key={o}
                             type="button"
-                            role="radio"
+                            role={multi ? "checkbox" : "radio"}
                             aria-checked={on}
-                            onClick={() => setValue(on ? "" : o)}
+                            onClick={() => toggle(o)}
                             className="h-9 cursor-pointer px-3 text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5"
                             style={{
                               borderRadius: "var(--hire-control-radius)",
@@ -518,8 +529,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                 <textarea
                   value={idea}
                   onChange={(e) => setIdea(e.target.value)}
-                  required
-                  maxLength={4000}
+                  maxLength={3500}
                   placeholder={locale === "pt" ? "Ex.: Tenho uma barbearia e quero que o cliente marque horário pelo site e caia no meu WhatsApp." : t.hire.ideaPlaceholder}
                   rows={5}
                   className="hire-field mt-1.5 box-border h-40 w-full resize-y px-3.5 py-3 text-base outline-none sm:h-36 sm:resize-none sm:px-3 sm:py-2.5 sm:text-sm lg:h-auto lg:min-h-0 lg:flex-1"
@@ -559,7 +569,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                     fontFamily: UI_FONT,
                   }}
                 >
-                  {status === "loading" ? t.hire.submitting : t.hire.submit}
+                  {status === "loading" ? t.hire.submitting : locale === "pt" ? "Quero marcar a conversa" : "Book the chat"}
                 </button>
               </div>
 

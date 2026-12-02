@@ -9,14 +9,13 @@ import { COPY } from "../components/sales/copy";
 import { WaIcon, btnLine, btnWa, card } from "../components/sales/ui";
 import NotFound from "./NotFound";
 
-const Packages = lazy(() => import("../components/sales/Packages"));
 const Process = lazy(() => import("../components/sales/Process"));
 const Faq = lazy(() => import("../components/sales/Faq"));
 const Diagnostico = lazy(() => import("../components/sales/Diagnostico"));
 
 const C = COPY.niche;
 
-/** "Site para barbearia em Caxias do Sul": modelo do ramo + dores + preços + passos. */
+/** "Site para barbearia em Caxias do Sul": modelo do ramo + dores + passos. */
 export default function NichePage() {
   const { slug } = useParams();
   const { t, locale } = useLanguage();
@@ -80,7 +79,6 @@ export default function NichePage() {
       </section>
 
       <Suspense fallback={null}>
-        <Packages />
         <Process />
         <Diagnostico />
         <Faq />
