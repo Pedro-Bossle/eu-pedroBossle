@@ -195,6 +195,7 @@ function Modal({
   children,
   footer,
   wide,
+  top,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -202,6 +203,8 @@ function Modal({
   children: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /** Faixa fixa entre o cabeçalho e o conteúdo, só em telas menores (ex.: abas Editar/Prévia no celular). */
+  top?: ReactNode;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -244,9 +247,152 @@ function Modal({
             <Icon d={ICON.close} />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        {top ? <div className="border-b border-line px-4 py-2 sm:px-6 lg:hidden">{top}</div> : null}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">{children}</div>
         {footer ? (
-          <footer className="flex flex-wrap items-center gap-2 border-t border-line bg-sunken/40 px-5 py-3.5 sm:px-6">{footer}</footer>
+          <footer className="flex flex-wrap items-center gap-2 border-t border-line bg-sunken/40 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5">{footer}</footer>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Prévia (como o post aparece no app) ----------
+
+function PostPreview({ kind, mediaUrls, caption, username }: { kind: IgPostKind; mediaUrls: string[]; caption: string; username: string }) {
+  const [index, setIndex] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const vertical = kind === "story" || kind === "reel";
+  const slides = kind === "carousel" ? mediaUrls : mediaUrls.slice(0, 1);
+  const total = Math.max(1, slides.length);
+  const current = Math.min(index, total - 1);
+  const name = username || "seu_perfil";
+
+  const goTo = (i: number) => {
+    const el = trackRef.current;
+    if (!el) return;
+    const next = Math.max(0, Math.min(total - 1, i));
+    el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+    setIndex(next);
+  };
+
+  const slidesView = (
+    <div className="group/slides relative size-full">
+      <div
+        ref={trackRef}
+        className="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.clientWidth) setIndex(Math.round(el.scrollLeft / el.clientWidth));
+        }}
+      >
+        {(slides.length ? slides : [""]).map((u, i) => (
+          <div key={`${u}-${i}`} className="size-full shrink-0 snap-center">
+            {u && isVideoUrl(u) ? (
+              <video src={u} className="size-full bg-black object-cover" muted playsInline loop autoPlay preload="metadata" />
+            ) : (
+              <Thumb url={u} className="size-full" />
+            )}
+          </div>
+        ))}
+      </div>
+      {total > 1 ? (
+        <>
+          <button
+            type="button"
+            disabled={current === 0}
+            onClick={() => goTo(current - 1)}
+            className={`absolute top-1/2 left-2 hidden size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow disabled:hidden sm:inline-flex ${focusRing}`}
+            aria-label="Imagem anterior"
+          >
+            <Icon d={ICON.left} className="size-4" />
+          </button>
+          <button
+            type="button"
+            disabled={current === total - 1}
+            onClick={() => goTo(current + 1)}
+            className={`absolute top-1/2 right-2 hidden size-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/85 text-neutral-900 shadow disabled:hidden sm:inline-flex ${focusRing}`}
+            aria-label="Próxima imagem"
+          >
+            <Icon d={ICON.right} className="size-4" />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+
+  if (vertical) {
+    return (
+      <div className="mx-auto w-full max-w-[300px] overflow-hidden rounded-[22px] border border-line bg-surface shadow-float">
+        <div className="relative aspect-[9/16] bg-black">
+          {slidesView}
+          <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 to-transparent px-3 pt-3 pb-8">
+            {kind === "story" ? <div className="mb-2 h-0.5 rounded-full bg-white/80" /> : null}
+            <div className="flex items-center gap-2 text-white">
+              <span className="size-7 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[2px]">
+                <span className="block size-full rounded-full bg-neutral-800" />
+              </span>
+              <span className="text-xs font-semibold">{name}</span>
+            </div>
+          </div>
+          {kind === "reel" ? (
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 pt-10 pb-3 text-white">
+              <p className={`text-xs leading-relaxed whitespace-pre-wrap ${expanded ? "max-h-40 overflow-y-auto" : "line-clamp-2"}`}>
+                {caption || "Sua legenda aparece aqui"}
+              </p>
+              {caption.length > 90 ? (
+                <button type="button" className="mt-0.5 text-[11px] font-semibold text-white/80" onClick={() => setExpanded((v) => !v)}>
+                  {expanded ? "menos" : "mais"}
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-[400px] overflow-hidden rounded-[22px] border border-line bg-surface shadow-float">
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <span className="size-8 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[2px]">
+          <span className="block size-full rounded-full border-2 border-surface bg-sunken" />
+        </span>
+        <span className="text-[13px] font-semibold">{name}</span>
+      </div>
+      <div className="relative aspect-[4/5] bg-sunken">
+        {slidesView}
+        {total > 1 ? (
+          <span className="pointer-events-none absolute top-2.5 right-2.5 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums">
+            {current + 1}/{total}
+          </span>
+        ) : null}
+      </div>
+      <div className="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
+        <Icon d={ICON.heart} className="size-[22px]" />
+        <Icon d={ICON.comment} className="size-[22px]" />
+        <Icon d={ICON.send} className="size-[22px]" />
+        {total > 1 ? (
+          <span className="mx-auto flex gap-1" aria-hidden>
+            {slides.map((u, i) => (
+              <span key={`${u}-${i}`} className={`size-1.5 rounded-full transition-colors ${i === current ? "bg-sky-500" : "bg-line-strong"}`} />
+            ))}
+          </span>
+        ) : (
+          <span className="mx-auto" />
+        )}
+        <Icon d={ICON.save} className="size-[22px]" />
+      </div>
+      <div className="px-3 pt-2 pb-3.5 text-[13px] leading-snug">
+        <p className={`whitespace-pre-wrap break-words ${expanded ? "" : "line-clamp-3"}`}>
+          <strong className="font-semibold">{name}</strong>{" "}
+          {caption || <span className="text-faint">Sua legenda aparece aqui</span>}
+        </p>
+        {caption.length > 120 || caption.split("\n").length > 3 ? (
+          <button type="button" className="mt-0.5 text-muted" onClick={() => setExpanded((v) => !v)}>
+            {expanded ? "menos" : "mais"}
+          </button>
         ) : null}
       </div>
     </div>
@@ -263,7 +409,9 @@ function Composer({
   onSaved,
   onDeleted,
   showToast,
+  startPane = "editar",
 }: {
+  startPane?: "editar" | "previa";
   initial: IgPostInput;
   features: IgOverview["features"];
   username: string;
@@ -376,10 +524,10 @@ function Composer({
     }
   };
 
-  const preview = form.mediaUrls[0] ?? "";
   const [dropping, setDropping] = useState(false);
   const [showUrl, setShowUrl] = useState(!features.upload);
-  const vertical = form.kind === "story" || form.kind === "reel";
+  // No celular, edição e prévia ficam em abas (no desktop ficam lado a lado)
+  const [pane, setPane] = useState<"editar" | "previa">(startPane);
 
   // Atalhos de horário (horários comuns de post)
   const quickTimes = useMemo(() => {
@@ -397,20 +545,20 @@ function Composer({
   const footer = (
     <>
       {form.id ? (
-        <button type="button" className={`${btnGhost} text-danger hover:bg-danger-soft hover:text-danger max-sm:order-last max-sm:w-full`} disabled={!!busy} onClick={remove}>
-          <Icon d={ICON.trash} className="size-4" /> Excluir
+        <button type="button" className={`${btnGhost} text-danger hover:bg-danger-soft hover:text-danger max-sm:order-3 max-sm:px-3`} disabled={!!busy} onClick={remove} aria-label="Excluir post">
+          <Icon d={ICON.trash} className="size-4" /> <span className="max-sm:hidden">Excluir</span>
         </button>
       ) : null}
-      <p className="mr-auto hidden text-xs text-muted sm:block">
+      <p className="mr-auto text-xs text-muted max-sm:order-first max-sm:-mt-0.5 max-sm:-mb-1 max-sm:w-full max-sm:text-center max-sm:text-[11px]">
         {problems.length ? `${problems.length} pendência${problems.length > 1 ? "s" : ""} para publicar` : form.scheduledAt ? `Sai em ${fmtDateTime(form.scheduledAt)}` : "Sem data: fica como rascunho"}
       </p>
-      <button type="button" className={`${btnGhost} max-sm:flex-1`} disabled={!!busy} onClick={() => save("agora")}>
+      <button type="button" className={`${btnGhost} max-sm:order-2 max-sm:flex-1 max-sm:px-2`} disabled={!!busy} onClick={() => save("agora")}>
         {busy === "agora" ? "Publicando…" : "Publicar agora"}
       </button>
-      <button type="button" className={`${btn} max-sm:flex-1`} disabled={!!busy} onClick={() => save("rascunho")}>
+      <button type="button" className={`${btn} max-sm:order-2 max-sm:flex-1 max-sm:px-2`} disabled={!!busy} onClick={() => save("rascunho")}>
         {busy === "rascunho" ? "Salvando…" : "Salvar rascunho"}
       </button>
-      <button type="button" className={`${btnPrimary} max-sm:order-first max-sm:w-full`} disabled={!!busy} onClick={() => save("agendado")}>
+      <button type="button" className={`${btnPrimary} max-sm:order-1 max-sm:w-full`} disabled={!!busy} onClick={() => save("agendado")}>
         <Icon d={ICON.clock} className="size-4" />
         {busy === "agendado" ? "Agendando…" : "Agendar"}
       </button>
@@ -424,9 +572,26 @@ function Composer({
       onClose={onClose}
       footer={footer}
       wide
+      top={
+        <div className={`${tabList} lg:hidden`} role="tablist" aria-label="Editar ou ver a prévia">
+          {(["editar", "previa"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={pane === p}
+              onClick={() => setPane(p)}
+              className={`${tabItem(pane === p)} flex-1 text-center`}
+            >
+              {p === "editar" ? "Editar" : "Prévia"}
+              {p === "previa" && form.mediaUrls.length ? <span className="ml-1.5 text-xs text-faint tabular-nums">{form.mediaUrls.length}</span> : null}
+            </button>
+          ))}
+        </div>
+      }
     >
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className={`space-y-6 ${pane === "editar" ? "" : "max-lg:hidden"}`}>
           {/* Formato */}
           <fieldset>
             <legend className={smallLabel}>Formato</legend>
@@ -663,69 +828,23 @@ function Composer({
         </div>
 
         {/* Prévia: como o post aparece no app */}
-        <aside aria-label="Prévia" className="lg:sticky lg:top-0 lg:self-start">
-          <p className={smallLabel}>Prévia</p>
-          <div className="mt-2 overflow-hidden rounded-[22px] border border-line bg-surface shadow-float">
-            {vertical ? (
-              <div className="relative aspect-[9/16] max-h-[520px] bg-black">
-                <Thumb url={preview} className="size-full" />
-                <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/55 to-transparent px-3 pt-3 pb-8">
-                  {form.kind === "story" ? <div className="mb-2 h-0.5 rounded-full bg-white/80" /> : null}
-                  <div className="flex items-center gap-2 text-white">
-                    <span className="size-7 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[2px]">
-                      <span className="block size-full rounded-full bg-neutral-800" />
-                    </span>
-                    <span className="text-xs font-semibold">{username || "seu_perfil"}</span>
-                  </div>
-                </div>
-                {form.kind === "reel" ? (
-                  <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-3 pt-10 pb-3 text-white">
-                    <p className="line-clamp-2 text-xs leading-relaxed">{form.caption || "Sua legenda aparece aqui"}</p>
-                  </div>
-                ) : null}
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center gap-2 px-3 py-2.5">
-                  <span className="size-8 rounded-full bg-gradient-to-tr from-amber-400 via-fuchsia-500 to-violet-600 p-[2px]">
-                    <span className="block size-full rounded-full border-2 border-surface bg-sunken" />
-                  </span>
-                  <span className="text-[13px] font-semibold">{username || "seu_perfil"}</span>
-                </div>
-                <div className="relative aspect-[4/5] bg-sunken">
-                  <Thumb url={preview} className="size-full" />
-                  {form.kind === "carousel" && form.mediaUrls.length > 1 ? (
-                    <span className="absolute top-2.5 right-2.5 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-medium text-white tabular-nums">
-                      1/{form.mediaUrls.length}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-3.5 px-3 pt-2.5 text-ink">
-                  <Icon d={ICON.heart} className="size-[22px]" />
-                  <Icon d={ICON.comment} className="size-[22px]" />
-                  <Icon d={ICON.send} className="size-[22px]" />
-                  {form.kind === "carousel" && form.mediaUrls.length > 1 ? (
-                    <span className="mx-auto flex gap-1" aria-hidden>
-                      {form.mediaUrls.map((u, i) => (
-                        <span key={`${u}-${i}`} className={`size-1.5 rounded-full ${i === 0 ? "bg-sky-500" : "bg-line-strong"}`} />
-                      ))}
-                    </span>
-                  ) : (
-                    <span className="mx-auto" />
-                  )}
-                  <Icon d={ICON.save} className="size-[22px]" />
-                </div>
-                <p className="line-clamp-4 px-3 pt-2 pb-3.5 text-[13px] leading-snug whitespace-pre-wrap">
-                  <strong className="font-semibold">{username || "seu_perfil"}</strong>{" "}
-                  {form.caption || <span className="text-faint">Sua legenda aparece aqui</span>}
-                </p>
-              </>
-            )}
+        <aside aria-label="Prévia" className={`lg:sticky lg:top-0 lg:self-start ${pane === "previa" ? "" : "max-lg:hidden"}`}>
+          <p className={`${smallLabel} max-lg:hidden`}>Prévia</p>
+          <div className="lg:mt-2">
+            <PostPreview kind={form.kind} mediaUrls={form.mediaUrls} caption={form.kind === "story" ? "" : form.caption} username={username} />
           </div>
-          <p className="mt-3 flex items-center gap-1.5 text-xs text-muted">
+          {form.kind === "carousel" && form.mediaUrls.length > 1 ? (
+            <p className="mt-2 text-center text-xs text-muted lg:hidden">Deslize para ver as {form.mediaUrls.length} imagens</p>
+          ) : null}
+          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-muted lg:justify-start">
             <Icon d={ICON.clock} className="size-3.5" />
             {form.scheduledAt ? `Sai em ${fmtDateTime(form.scheduledAt)}` : "Sem data: fica como rascunho"}
           </p>
+          {problems.length ? (
+            <button type="button" className="mx-auto mt-3 block text-xs font-medium text-amber-700 underline underline-offset-4 lg:hidden dark:text-amber-300" onClick={() => setPane("editar")}>
+              {problems.length} pendência{problems.length > 1 ? "s" : ""}: voltar para editar
+            </button>
+          ) : null}
         </aside>
       </div>
     </Modal>
@@ -758,6 +877,8 @@ function Calendar({
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [dragOver, setDragOver] = useState<string>("");
+  // Celular: o dia tocado mostra a agenda logo abaixo do mês
+  const [selected, setSelected] = useState(() => dayKey(new Date()));
 
   const byDay = useMemo(() => {
     const map = new Map<string, CalEntry[]>();
@@ -786,7 +907,12 @@ function Calendar({
   const todayKey = dayKey(new Date());
   const rawLabel = cursor.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const monthLabel = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1);
-  const shift = (n: number) => setCursor((c) => new Date(c.getFullYear(), c.getMonth() + n, 1));
+  const shift = (n: number) => {
+    const next = new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
+    const now = new Date();
+    setCursor(next);
+    setSelected(dayKey(next.getMonth() === now.getMonth() && next.getFullYear() === now.getFullYear() ? now : next));
+  };
   const scheduledThisMonth = posts.filter(
     (p) => p.status === "agendado" && p.scheduledAt && new Date(p.scheduledAt).getMonth() === cursor.getMonth() && new Date(p.scheduledAt).getFullYear() === cursor.getFullYear(),
   ).length;
@@ -821,6 +947,7 @@ function Calendar({
             onClick={() => {
               const d = new Date();
               setCursor(new Date(d.getFullYear(), d.getMonth(), 1));
+              setSelected(dayKey(d));
             }}
           >
             Hoje
@@ -853,10 +980,18 @@ function Calendar({
               }}
               onDragLeave={() => setDragOver((v) => (v === k ? "" : v))}
               onDrop={(e) => onDrop(e, d)}
-              className={`group relative min-h-24 border-b border-line p-1 text-left sm:min-h-32 sm:p-1.5 ${(i + 1) % 7 ? "border-r" : ""} ${
+              className={`group relative min-h-16 border-b border-line p-1 text-left sm:min-h-32 sm:p-1.5 ${(i + 1) % 7 ? "border-r" : ""} ${
                 !inMonth ? "bg-sunken/40" : past ? "bg-sunken/20" : ""
-              } ${dragOver === k ? "bg-accent-soft ring-2 ring-accent/40 ring-inset" : ""}`}
+              } ${dragOver === k ? "bg-accent-soft ring-2 ring-accent/40 ring-inset" : ""} ${selected === k ? "max-sm:bg-accent-soft/60 max-sm:ring-2 max-sm:ring-accent/50 max-sm:ring-inset" : ""}`}
             >
+              {/* Celular: o dia inteiro é o alvo do toque */}
+              <button
+                type="button"
+                className={`absolute inset-0 z-10 sm:hidden ${focusRing}`}
+                onClick={() => setSelected(k)}
+                aria-pressed={selected === k}
+                aria-label={`${d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}${entries.length ? `, ${entries.length} post${entries.length > 1 ? "s" : ""}` : ""}`}
+              />
               <div className="flex items-center justify-between">
                 <span
                   className={`inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${
@@ -869,14 +1004,14 @@ function Calendar({
                   <button
                     type="button"
                     onClick={() => onNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0))}
-                    className={`inline-flex size-6 items-center justify-center rounded-full text-faint opacity-100 transition-colors hover:bg-accent-soft hover:text-accent-text sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
+                    className={`hidden size-6 items-center justify-center rounded-full text-faint transition-colors hover:bg-accent-soft hover:text-accent-text sm:inline-flex sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 ${focusRing}`}
                     aria-label={`Novo post em ${d.toLocaleDateString("pt-BR")}`}
                   >
                     <Icon d={ICON.plus} className="size-3.5" />
                   </button>
                 ) : null}
               </div>
-              <ul className="mt-1 flex flex-wrap gap-0.5 sm:block sm:space-y-1">
+              <ul className="mt-1 flex flex-wrap gap-0.5 max-sm:pointer-events-none sm:block sm:space-y-1">
                 {entries.slice(0, 3).map((e) =>
                   e.type === "post" ? (
                     <li key={e.post.id}>
@@ -919,6 +1054,17 @@ function Calendar({
           );
         })}
       </div>
+      <DayAgenda
+        dayKeyValue={selected}
+        entries={byDay.get(selected) ?? []}
+        past={selected < todayKey}
+        onOpenPost={onOpenPost}
+        onOpenMedia={onOpenMedia}
+        onNew={() => {
+          const [y, m, dd] = selected.split("-").map(Number);
+          onNew(new Date(y!, m! - 1, dd!, 10, 0));
+        }}
+      />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-xs text-muted sm:px-5">
         {["rascunho", "agendado", "publicado", "erro"].map((st) => (
           <span key={st} className="inline-flex items-center gap-1.5">
@@ -940,6 +1086,83 @@ function Calendar({
   );
 }
 
+/** Celular: lista do dia selecionado no calendário, com miniatura e legenda. */
+function DayAgenda({
+  dayKeyValue,
+  entries,
+  past,
+  onOpenPost,
+  onOpenMedia,
+  onNew,
+}: {
+  dayKeyValue: string;
+  entries: CalEntry[];
+  past: boolean;
+  onOpenPost: (p: IgPost) => void;
+  onOpenMedia: (m: IgMedia) => void;
+  onNew: () => void;
+}) {
+  const [y, m, d] = dayKeyValue.split("-").map(Number);
+  const date = new Date(y!, m! - 1, d!);
+  const raw = date.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const label = raw.charAt(0).toUpperCase() + raw.slice(1);
+  return (
+    <section className="border-b border-line sm:hidden" aria-label={`Posts de ${label}`}>
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+        <h4 className="text-sm font-semibold">{label}</h4>
+        {!past ? (
+          <button type="button" className={btnSm} onClick={onNew}>
+            <Icon d={ICON.plus} className="size-3.5" /> Novo post
+          </button>
+        ) : null}
+      </div>
+      {entries.length ? (
+        <ul className="space-y-2 px-3 pb-4">
+          {entries.map((e) => {
+            const isPost = e.type === "post";
+            const thumb = isPost ? e.post.mediaUrls[0] ?? "" : mediaThumb(e.media);
+            const caption = isPost ? e.post.caption || KIND_LABEL[e.post.kind] : e.media.caption || e.media.mediaType;
+            const kind = isPost
+              ? KIND_LABEL[e.post.kind]
+              : e.media.productType === "REELS" ? "Reels" : e.media.mediaType === "CAROUSEL_ALBUM" ? "Carrossel" : e.media.productType === "STORY" ? "Story" : "Foto";
+            const vertical = isPost ? e.post.kind === "reel" || e.post.kind === "story" : e.media.productType === "REELS" || e.media.productType === "STORY";
+            return (
+              <li key={isPost ? e.post.id : e.media.id}>
+                <button
+                  type="button"
+                  onClick={() => (isPost ? onOpenPost(e.post) : onOpenMedia(e.media))}
+                  className={`flex w-full items-center gap-3 rounded-xl border bg-surface p-2 text-left active:bg-sunken/60 ${focusRing} ${
+                    isPost && e.post.status === "erro" ? "border-danger/40" : isPost && e.post.status === "rascunho" ? "border-dashed border-line-strong" : "border-line"
+                  }`}
+                >
+                  <Thumb url={thumb} className={`shrink-0 rounded-lg ${vertical ? "h-20 w-[45px]" : "h-20 w-16"}`} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                      <span className="text-sm font-semibold tabular-nums">{timeOf(e.at)}</span>
+                      {isPost ? (
+                        <StatusLabel status={e.post.status} />
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+                          <span className={`size-2 rounded-full ${STATUS_DOT.instagram}`} aria-hidden /> No Instagram
+                        </span>
+                      )}
+                      <span className="text-xs text-muted">{kind}</span>
+                    </span>
+                    <span className="mt-1 line-clamp-2 text-[13px] leading-snug text-muted">{caption}</span>
+                  </span>
+                  <Icon d={ICON.right} className="size-4 shrink-0 text-faint" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="px-4 pb-4 text-sm text-muted">{past ? "Nada publicado neste dia." : "Nada agendado. Toque em “Novo post” para planejar."}</p>
+      )}
+    </section>
+  );
+}
+
 // ---------- Tela principal ----------
 
 export default function Instagram({ showToast }: Props) {
@@ -951,6 +1174,11 @@ export default function Instagram({ showToast }: Props) {
   const [loading, setLoading] = useState(() => !peek("ig"));
   const [syncing, setSyncing] = useState(false);
   const [composer, setComposer] = useState<IgPostInput | null>(null);
+  const [composerPane, setComposerPane] = useState<"editar" | "previa">("editar");
+  const openComposer = (input: IgPostInput, pane: "editar" | "previa" = "editar") => {
+    setComposerPane(pane);
+    setComposer(input);
+  };
   const [mediaOpen, setMediaOpen] = useState<IgMedia | null>(null);
 
   const load = useCallback(async () => {
@@ -1036,7 +1264,7 @@ export default function Instagram({ showToast }: Props) {
               {syncing ? "Sincronizando…" : "Sincronizar"}
             </button>
           ) : null}
-          <button type="button" className={btnPrimary} onClick={() => setComposer(blankPost())}>
+          <button type="button" className={btnPrimary} onClick={() => openComposer(blankPost())}>
             + Novo post
           </button>
         </div>
@@ -1075,15 +1303,15 @@ export default function Instagram({ showToast }: Props) {
         <Calendar
           posts={data.posts}
           media={data.media}
-          onOpenPost={(p) => (p.status === "publicado" || p.status === "publicando" ? setView("posts") : setComposer(postToInput(p)))}
+          onOpenPost={(p) => (p.status === "publicado" || p.status === "publicando" ? setView("posts") : openComposer(postToInput(p)))}
           onOpenMedia={setMediaOpen}
-          onNew={(d) => setComposer(blankPost(d))}
+          onNew={(d) => openComposer(blankPost(d))}
           onMove={movePost}
         />
       ) : null}
 
       {data && view === "posts" ? (
-        <PostList posts={data.posts} onOpen={(p) => setComposer(postToInput(p))} onRetry={(p) => setComposer({ ...postToInput(p), mode: "agendado" })} />
+        <PostList posts={data.posts} onOpen={(p) => openComposer(postToInput(p))} onPreview={(p) => openComposer(postToInput(p), "previa")} onRetry={(p) => openComposer({ ...postToInput(p), mode: "agendado" })} />
       ) : null}
 
       {data && view === "biblioteca" ? (
@@ -1105,6 +1333,7 @@ export default function Instagram({ showToast }: Props) {
       {composer && data ? (
         <Composer
           initial={composer}
+          startPane={composerPane}
           features={data.features}
           username={username}
           onClose={() => setComposer(null)}
@@ -1125,7 +1354,7 @@ export default function Instagram({ showToast }: Props) {
           }}
           onReuse={(m) => {
             setMediaOpen(null);
-            setComposer({ ...blankPost(), caption: m.caption, tags: m.tags });
+            openComposer({ ...blankPost(), caption: m.caption, tags: m.tags });
           }}
         />
       ) : null}
@@ -1164,7 +1393,17 @@ function Kpis({ data }: { data: IgOverview }) {
 
 // ---------- Lista de posts ----------
 
-function PostList({ posts, onOpen, onRetry }: { posts: IgPost[]; onOpen: (p: IgPost) => void; onRetry: (p: IgPost) => void }) {
+function PostList({
+  posts,
+  onOpen,
+  onPreview,
+  onRetry,
+}: {
+  posts: IgPost[];
+  onOpen: (p: IgPost) => void;
+  onPreview: (p: IgPost) => void;
+  onRetry: (p: IgPost) => void;
+}) {
   const [filter, setFilter] = useState<string>("pendentes");
   const filtered = posts
     .filter((p) =>
@@ -1202,8 +1441,19 @@ function PostList({ posts, onOpen, onRetry }: { posts: IgPost[]; onOpen: (p: IgP
       ) : null}
       <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
         {filtered.map((p) => (
-          <li key={p.id} className="flex gap-4 p-3 sm:p-4">
-            <Thumb url={p.mediaUrls[0] ?? ""} className="size-16 shrink-0 rounded-xl sm:size-20" />
+          <li key={p.id} className="flex flex-wrap gap-x-4 gap-y-2.5 p-3 sm:flex-nowrap sm:p-4">
+            {p.status === "publicado" && p.permalink ? (
+              <a href={p.permalink} target="_blank" rel="noreferrer" className={`relative shrink-0 rounded-xl ${focusRing}`} aria-label="Ver no Instagram">
+                <Thumb url={p.mediaUrls[0] ?? ""} className="size-16 rounded-xl sm:size-20" />
+              </a>
+            ) : (
+              <button type="button" onClick={() => onPreview(p)} className={`relative shrink-0 rounded-xl ${focusRing}`} aria-label="Ver prévia">
+                <Thumb url={p.mediaUrls[0] ?? ""} className="size-16 rounded-xl sm:size-20" />
+                {p.mediaUrls.length > 1 ? (
+                  <span className="absolute right-1 bottom-1 rounded-full bg-black/65 px-1.5 text-[10px] font-medium text-white tabular-nums">{p.mediaUrls.length}</span>
+                ) : null}
+              </button>
+            )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <StatusLabel status={p.status} />
@@ -1214,7 +1464,7 @@ function PostList({ posts, onOpen, onRetry }: { posts: IgPost[]; onOpen: (p: IgP
               {p.tags.length ? <p className="mt-1 truncate text-xs text-muted">{p.tags.map((t) => `#${t}`).join(" ")}</p> : null}
               {p.error ? <p className="mt-1.5 rounded-lg bg-danger-soft px-2.5 py-1.5 text-xs text-danger">{p.error}</p> : null}
             </div>
-            <div className="flex shrink-0 flex-col items-end justify-center gap-1.5 sm:flex-row sm:items-center">
+            <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 max-sm:w-full">
               {p.status === "publicado" ? (
                 p.permalink ? (
                   <a className={btnSm} href={p.permalink} target="_blank" rel="noreferrer">
@@ -1225,6 +1475,9 @@ function PostList({ posts, onOpen, onRetry }: { posts: IgPost[]; onOpen: (p: IgP
                 <span className="text-xs text-muted">Processando…</span>
               ) : (
                 <>
+                  <button type="button" className={`${btnSm} sm:hidden`} onClick={() => onPreview(p)}>
+                    Prévia
+                  </button>
                   {p.status === "erro" ? (
                     <button type="button" className={btnSm} onClick={() => onRetry(p)}>
                       Corrigir e reagendar
