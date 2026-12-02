@@ -53,6 +53,14 @@ export default function Packages() {
                   <span className="leading-snug opacity-85">{tr(it, locale)}</span>
                 </li>
               ))}
+              {p.excludes.map((it) => (
+                <li key={it.pt} className="flex gap-2.5">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-red-500/12 text-[11px] font-bold text-red-600 dark:text-red-400" aria-hidden>
+                    ✕
+                  </span>
+                  <span className="leading-snug line-through decoration-black/25 opacity-50 dark:decoration-white/30">{tr(it, locale)}</span>
+                </li>
+              ))}
             </ul>
             <a
               href={waLink(locale === "pt" ? `Oi, Pedro! Vim pelo site e tenho interesse no pacote "${p.name.pt}".` : `Hi Pedro! I'm interested in the "${p.name.en}" package.`)}
