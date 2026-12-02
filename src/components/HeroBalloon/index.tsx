@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type HeroIcon = "github" | "contact" | "blocks";
+export type HeroIcon = "github" | "contact" | "blocks" | "check";
 
 interface HeroBalloonProps {
   href: string;

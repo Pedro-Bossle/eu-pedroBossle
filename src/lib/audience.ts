@@ -1,6 +1,6 @@
 /**
  * Quem está visitando: cliente (padrão, site de vendas) ou recrutador
- * (portfólio, experiência e stack). Lembra a escolha e aceita ?modo=recrutador.
+ * (portfólio, experiência e stack). Lembra a escolha e aceita ?modo=portfolio.
  */
 import { useSyncExternalStore } from "react";
 
@@ -11,7 +11,7 @@ const subs = new Set<() => void>();
 function initial(): Audience {
   if (typeof window === "undefined") return "client";
   const q = new URLSearchParams(window.location.search).get("modo");
-  if (q === "recrutador" || q === "recruiter") return "recruiter";
+  if (q === "portfolio" || q === "portfólio" || q === "sobre" || q === "recrutador" || q === "recruiter") return "recruiter";
   if (q === "cliente" || q === "client") return "client";
   try {
     return localStorage.getItem(KEY) === "recruiter" ? "recruiter" : "client";

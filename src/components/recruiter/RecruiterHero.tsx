@@ -10,12 +10,17 @@ import AudienceToggle from "./AudienceToggle";
 const resume = resumeData as Resume;
 const GITHUB = "https://github.com/Pedro-Bossle";
 
+/** O que faço hoje (cartão "Agora"). */
+const NOW = [
+  { role: { pt: "Gestor de Credenciamento e Tecnologia", en: "Credentialing & Technology Manager" }, where: "Emerdog Planos Pet", color: "#38bdf8" },
+  { role: { pt: "Desenvolvedor Web", en: "Web Developer" }, where: "Verso Núcleo Criativo e .dev Bossle", color: "#25d366" },
+];
+
 /** Topo no modo recrutador: quem sou, onde trabalho, números e links. */
 export default function RecruiterHero() {
   const { locale } = useLanguage();
   const projects = useSiteProjects();
   const techs = new Set(projects.flatMap((p) => p.stack.map((s) => s.toLowerCase().replace(/\s+sql$/, ""))));
-  const now = resume.experience[0];
   const first = tx(resume.summary, locale).split(/(?<=\.)\s/)[0];
 
   return (
@@ -24,7 +29,7 @@ export default function RecruiterHero() {
       <div className="mx-auto grid w-full max-w-6xl items-center gap-12 md:grid-cols-[1.25fr_1fr]">
         <div>
           <AudienceToggle className="mb-8" />
-          <p className="text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{locale === "pt" ? "Portfólio · Desenvolvedor Web" : "Portfolio · Web Developer"}</p>
+          <p className="text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{locale === "pt" ? "Quem está por trás da .dev Bossle" : "The person behind .dev Bossle"}</p>
           <h1 className="mt-3 text-5xl leading-[0.95] font-black tracking-tight sm:text-6xl md:text-7xl">
             Pedro
             <br />
@@ -33,7 +38,7 @@ export default function RecruiterHero() {
           <p className="mt-6 max-w-xl text-base leading-relaxed opacity-75 md:text-lg">{first}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a href="/curriculo-virtual" className={btnDark} onClick={() => track("recruiter_cv")}>
-              {locale === "pt" ? "Ver currículo" : "View résumé"}
+              {locale === "pt" ? "Minha trajetória" : "My journey"}
             </a>
             <a href={resume.linkedin} target="_blank" rel="noopener noreferrer" className={btnLine} onClick={() => track("recruiter_linkedin")}>
               LinkedIn ↗
@@ -57,13 +62,22 @@ export default function RecruiterHero() {
             </div>
             <span className="ml-auto flex items-center gap-1.5 rounded-full bg-[#25d366]/15 px-3 py-1 text-xs font-semibold text-[#128c4a] dark:text-[#4be08a]">
               <span className="size-1.5 animate-pulse rounded-full bg-[#25d366]" />
-              {locale === "pt" ? "Aberto a propostas" : "Open to offers"}
+              {locale === "pt" ? "Aceitando projetos" : "Taking projects"}
             </span>
           </div>
           <div className="mt-6 rounded-2xl bg-neutral-50 p-4 dark:bg-white/5">
             <p className="text-xs tracking-widest uppercase opacity-50">{locale === "pt" ? "Agora" : "Now"}</p>
-            <p className="mt-1 font-semibold">{tx(now.title, locale)}</p>
-            <p className="text-sm opacity-70">{now.place}</p>
+            <ul className="mt-2 grid gap-3">
+              {NOW.map((r) => (
+                <li key={r.role.pt} className="flex gap-3">
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full" style={{ background: r.color }} aria-hidden />
+                  <span>
+                    <span className="block leading-snug font-semibold">{tx(r.role, locale)}</span>
+                    <span className="block text-sm opacity-70">{r.where}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
           </div>
           <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
             {[
