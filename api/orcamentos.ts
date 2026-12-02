@@ -26,6 +26,7 @@ const loaders: Record<string, () => Promise<{ default: RouteHandler }>> = {
   "proposals/share": () => import("./_handlers/proposals/share.js"),
   "public/comments": () => import("./_handlers/public/comments.js"),
   "public/contact": () => import("./_handlers/public/contact.js"),
+  "public/diagnose": () => import("./_handlers/public/diagnose.js"),
   "public/decision": () => import("./_handlers/public/decision.js"),
   "public/proposal": () => import("./_handlers/public/proposal.js"),
   "public/unlock": () => import("./_handlers/public/unlock.js"),

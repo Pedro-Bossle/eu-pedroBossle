@@ -10,6 +10,9 @@ import { hireCssVars, useHireStyle } from "../lib/useHireStyle";
 import { Link } from "react-router";
 import { MODELS, isModelId } from "../data/models";
 import { useLanguage } from "../i18n/LanguageContext";
+import { WA_DEFAULT, tr, waLink } from "../data/business";
+import { track } from "../lib/track";
+import { WaIcon } from "./sales/ui";
 
 /** Tipografia fixa da UI de seleção — não herda o estilo ativo. */
 const UI_FONT =
@@ -30,7 +33,7 @@ type HireMeProps = {
 
 function HireMe({ id = "contratar", heading = "h2", initialModel = "", children }: HireMeProps) {
   const Heading = heading;
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { styleId, style, select: setStyleId } = useHireStyle();
 
   const [name, setName] = useState("");
@@ -42,6 +45,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
     "idle" | "loading" | "success" | "error" | "rate"
   >("idle");
   const [errorMsg, setErrorMsg] = useState("");
+  const [allStyles, setAllStyles] = useState(false);
 
   // O catálogo de modelos pré-seleciona o modelo e rola até aqui
   useEffect(() => {
@@ -114,6 +118,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
         return;
       }
       setStatus("success");
+      track("lead_form", { place: "hire" });
       setName("");
       setEmail("");
       setIdea("");
@@ -271,7 +276,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                 role="listbox"
                 aria-label={t.hire.step1}
               >
-              {HIRE_STYLES.map((item) => {
+              {(allStyles ? HIRE_STYLES : HIRE_STYLES.filter((x, i) => i < 6 || x.id === styleId)).map((item) => {
                 const on = item.id === styleId;
                 const tint = item.tokens.accent;
                 return (
@@ -319,6 +324,16 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                   </button>
                 );
               })}
+              {!allStyles ? (
+                <button
+                  type="button"
+                  onClick={() => setAllStyles(true)}
+                  className="flex h-11 w-max shrink-0 cursor-pointer items-center justify-center rounded-[10px] border border-dashed px-3 text-xs font-semibold sm:w-full"
+                  style={{ fontFamily: UI_FONT, borderColor: "var(--hire-muted)", color: "var(--hire-ink)" }}
+                >
+                  {locale === "pt" ? `+ ${HIRE_STYLES.length - 6} estilos` : `+ ${HIRE_STYLES.length - 6} styles`}
+                </button>
+              ) : null}
               </div>
             </div>
           </div>
@@ -472,6 +487,18 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                   {status === "loading" ? t.hire.submitting : t.hire.submit}
                 </button>
               </div>
+
+              <a
+                href={waLink(tr(WA_DEFAULT, locale))}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("whatsapp_click", { place: "hire" })}
+                className="inline-flex shrink-0 items-center gap-2 self-start text-sm font-semibold underline-offset-4 hover:underline"
+                style={{ color: "var(--hire-ink)", fontFamily: UI_FONT }}
+              >
+                <WaIcon className="size-4 text-[#25d366]" />
+                {locale === "pt" ? "Prefere o WhatsApp? Chama direto, respondo rápido →" : "Prefer WhatsApp? Message me directly →"}
+              </a>
 
               <p
                 className="shrink-0 text-xs"

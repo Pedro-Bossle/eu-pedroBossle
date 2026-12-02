@@ -6,8 +6,16 @@ import type { HeroIcon } from "./HeroBalloon";
 import BlocksIcon from "./icons/BlocksIcon";
 import PlaneIcon from "./icons/PlaneIcon";
 import { useLanguage } from "../i18n/LanguageContext";
+import { WA_DEFAULT, tr, waLink } from "../data/business";
+import projectsData from "../data/projects.json";
+import { track } from "../lib/track";
+import { COPY } from "./sales/copy";
+import { WaIcon, btnLine, btnWa } from "./sales/ui";
 
-import github from "../assets/HeroBalloon/github.svg";
+const H = COPY.hero;
+/** Projetos publicados (selo "sites e sistemas no ar"). */
+const LIVE_COUNT = (projectsData as { visibility: string }[]).filter((p) => p.visibility === "public").length;
+
 
 const TRAVEL_MS = {
   blocks: 900,
@@ -15,7 +23,7 @@ const TRAVEL_MS = {
 } as const;
 
 const Hero = () => {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   /*
     Guarda qual balão está atualmente com hover.
 
@@ -116,156 +124,59 @@ const Hero = () => {
               mas o Google lê "Desenvolvedor web em Caxias do Sul — Pedro Bossle" */}
 
           <h1>
-            <span
-              className="
-                mb-2
-                block
-                text-sm
-                font-medium
-                uppercase
-                tracking-widest
-                opacity-60
-              "
-            >
-              {t.hero.role}
+            <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
+            <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
+              {tr(H.title1, locale)}{" "}
+              <span className="box-decoration-clone bg-[linear-gradient(transparent_64%,rgb(37_211_102/0.35)_64%,rgb(37_211_102/0.35)_92%,transparent_92%)]">{tr(H.title2, locale)}</span>
             </span>
-            <span className="sr-only"> — </span>
-            <span
-              className="
-                block
-                text-4xl
-                font-bold
-                tracking-tight
-
-                sm:text-5xl
-                md:text-6xl
-              "
-            >
-              Pedro Bossle
-            </span>
+            <span className="sr-only"> — Pedro Bossle, desenvolvedor web em Caxias do Sul</span>
           </h1>
 
-          {/* Descrição */}
+          <p className="mt-5 max-w-2xl text-base leading-relaxed opacity-70 md:text-lg">{tr(H.text, locale)}</p>
 
-          <p
-            className="
-              mt-5
-              max-w-2xl
-              text-base
-              leading-relaxed
-              opacity-70
-
-              md:text-lg
-            "
-          >
-            {t.hero.tagline}
-          </p>
-
-          <p
-            className="
-              mt-2
-              max-w-2xl
-              text-base
-              leading-relaxed
-              opacity-70
-            "
-          >
-            {t.hero.passion}
-          </p>
-
-          {/* =================================================
-              BOTÕES PRINCIPAIS
-              ================================================= */}
-
-          <div
-            className="
-              mt-8
-              flex
-              flex-wrap
-              gap-3
-            "
-          >
+          <div className="mt-8 flex flex-wrap gap-3">
             <a
-              href="#projetos"
-              onClick={(event) => {
-                event.preventDefault();
-                travelTo("blocks", "#projetos");
-              }}
-              className="
-                rounded-full
-                border
-                px-5
-                py-2.5
-                text-sm
-
-                transition-[translate,background-color,color]
-                duration-200
-
-                hover:-translate-y-0.5
-                hover:bg-black
-                hover:text-white
-
-                dark:hover:bg-white
-                dark:hover:text-black
-              "
+              href={waLink(tr(WA_DEFAULT, locale))}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("whatsapp_click", { place: "hero" })}
+              className={btnWa}
             >
-              {t.hero.seeProjects}
+              <WaIcon className="size-5" />
+              {tr(H.cta, locale)}
             </a>
-
             <a
-              href="#por-que"
+              href="#precos"
               onClick={(event) => {
                 event.preventDefault();
-                lenis?.scrollTo("#por-que", { duration: 1.15 });
+                lenis?.scrollTo("#precos", { duration: 1.15 });
               }}
-              className="
-                rounded-full
-                border
-                border-black/20
-                px-5
-                py-2.5
-                text-sm
-                opacity-70
-
-                transition-[translate,opacity]
-                duration-200
-
-                hover:-translate-y-0.5
-                hover:opacity-100
-
-                dark:border-white/20
-              "
+              className={btnLine}
             >
-              {t.hero.whySite}
+              {tr(H.prices, locale)}
             </a>
-
             <a
-              href="#contratar"
+              href="#modelos"
               onClick={(event) => {
                 event.preventDefault();
-                travelTo("contact", "#contratar");
+                travelTo("blocks", "#modelos");
               }}
-              className="
-                rounded-full
-                border
-                border-black/20
-                px-5
-                py-2.5
-                text-sm
-                opacity-70
-
-                transition-[translate,opacity]
-                duration-200
-
-                hover:-translate-y-0.5
-                hover:opacity-100
-
-                dark:border-white/20
-              "
+              className={`${btnLine} hidden sm:inline-flex`}
             >
-              {t.hero.getInTouch}
+              {tr(H.models, locale)}
             </a>
           </div>
+
+          {/* Selos de confiança */}
+          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-black/10 pt-6 dark:border-white/10">
+            {[String(LIVE_COUNT), "7", "50%"].map((n, i) => (
+              <div key={n}>
+                <dt className="sr-only">{tr(H.trust[i], locale)}</dt>
+                <dd className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{i === 0 ? `${n}+` : n}</dd>
+                <dd className="mt-0.5 text-xs leading-snug opacity-60 sm:text-sm">{tr(H.trust[i], locale)}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
         {/* ===================================================
@@ -298,29 +209,22 @@ const Hero = () => {
           />
 
           {/* =================================================
-              GITHUB
+              DIAGNÓSTICO GRÁTIS
               ================================================= */}
 
           <HeroBalloon
-            href="https://github.com/Pedro-Bossle"
-            title={t.hero.balloonGithub}
-            description={t.hero.balloonGithubDesc}
+            href="#diagnostico"
+            title={locale === "pt" ? "Diagnóstico grátis" : "Free check-up"}
+            description={locale === "pt" ? "Nota do seu site em 10 segundos" : "Your site's score in 10 seconds"}
             icon={
-              <img
-                src={github}
-                alt=""
-                width={24}
-                height={24}
-                decoding="async"
-                className="
-                  h-6
-                  w-6
-                  object-contain
-                "
-              />
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#16a34a]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M12 14l4-4M3.3 17a9 9 0 1 1 17.4 0" />
+                <circle cx="12" cy="14" r="1.5" fill="currentColor" />
+              </svg>
             }
-            onHover={() => showIcon("github")}
+            onHover={hideIcon}
             onLeave={hideIcon}
+            onActivate={() => lenis?.scrollTo("#diagnostico", { duration: 1.2 })}
           />
 
           {/* =================================================
@@ -342,47 +246,6 @@ const Hero = () => {
       {/* =====================================================
           ELEMENTOS ANIMADOS
           ===================================================== */}
-
-      {/* =====================================================
-          GITHUB — ENTRA PELO CANTO DIREITO
-          ===================================================== */}
-
-      <div
-        className={`
-          pointer-events-none
-          fixed
-          right-0
-          top-1/2
-          z-50
-
-          transition-[translate,rotate,opacity]
-          duration-1000
-          ease-[cubic-bezier(0.16,1,0.3,1)]
-
-          ${
-            active === "github"
-              ? "-translate-x-7.5 -translate-y-1/2 rotate-0 opacity-100"
-              : "translate-x-full -translate-y-1/2 rotate-12 opacity-0"
-          }
-        `}
-      >
-        <img
-          src={github}
-          alt=""
-          width={160}
-          height={160}
-          loading="lazy"
-          decoding="async"
-          className="
-            h-32
-            w-32
-            object-contain
-
-            sm:h-40
-            sm:w-40
-          "
-        />
-      </div>
 
       {/* =====================================================
           AVIÃO — VOO ATÉ O CONTATO
