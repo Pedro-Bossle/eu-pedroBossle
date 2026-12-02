@@ -5,6 +5,7 @@ import Footer from "../Footer";
 import ScrollToTop from "../ScrollToTop";
 import Seo from "../Seo";
 import WhatsAppFab from "../sales/WhatsAppFab";
+import CookieConsent from "../CookieConsent";
 import { loadAnalytics } from "../../lib/track";
 
 
@@ -20,6 +21,7 @@ function Layout({ children }: { children: ReactNode }) {
         <main>{children}</main>
         <Footer />
         <WhatsAppFab />
+        <CookieConsent />
         <ScrollToTop />
       </div>
     </ReactLenis>

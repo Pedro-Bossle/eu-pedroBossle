@@ -4,6 +4,7 @@ import type { Resume } from "../types/resume";
 import { useLanguage } from "../i18n/LanguageContext";
 import { NICHES } from "../data/niches";
 import { tr } from "../data/business";
+import { OPEN_CONSENT } from "../lib/consent";
 
 const resume = resumeData as Resume;
 
@@ -140,6 +141,9 @@ function Footer() {
           <Link to="/politica-de-privacidade" className="underline-offset-4 hover:underline">
             {t.legal.privacy}
           </Link>
+          <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_CONSENT))} className="cursor-pointer font-light underline-offset-4 hover:underline">
+            {locale === "pt" ? "Preferências de cookies" : "Cookie preferences"}
+          </button>
         </nav>
 
         <div
