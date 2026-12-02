@@ -89,9 +89,16 @@ export function PrivacyPage() {
         </p>
         <p>
           <strong>Automaticamente:</strong> a hospedagem registra dados técnicos de acesso (IP,
-          navegador, páginas e horário) em logs de servidor. O site guarda no seu navegador apenas a
-          preferência de idioma. Não usamos cookies de publicidade nem ferramentas de rastreamento
-          de comportamento.
+          navegador, páginas e horário) em logs de servidor. O site guarda no seu navegador
+          preferências como idioma, tema e a sua escolha sobre cookies.
+        </p>
+        <p>
+          <strong>Medição de visitas (Google Analytics 4, via Google Tag Manager):</strong> só com o
+          seu consentimento no aviso de cookies. Com ele, o Google Analytics usa cookies para contar
+          visitas e entender quais páginas e botões são mais usados (por exemplo, cliques no
+          WhatsApp). Sem consentimento, nenhum cookie de medição é gravado e são enviados apenas
+          sinais anônimos, sem identificar você. Não usamos cookies de publicidade nem vendemos dados.
+          Você pode mudar a escolha a qualquer momento em “Preferências de cookies”, no rodapé.
         </p>
       </Section>
 
