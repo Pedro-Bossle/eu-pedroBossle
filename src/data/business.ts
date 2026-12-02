@@ -163,7 +163,7 @@ export const FAQ: { q: L; a: L }[] = [
   },
   {
     q: { pt: "Consigo mudar preço, foto e horário depois?", en: "Can I change prices, photos and hours later?" },
-    a: { pt: "Sim. No plano de cuidado mensal você me manda pelo WhatsApp e eu troco. Fora do plano, cada mudança é orçada à parte. E o código é seu: se preferir, pode levá-lo para outro profissional.", en: "Yes. On the monthly care plan you message me on WhatsApp and I change it. Outside the plan, each change is quoted separately. And the code is yours: you can take it to another developer if you prefer." },
+    a: { pt: "Sim. No plano de cuidado mensal você me manda pelo WhatsApp e eu troco. Fora do plano, cada mudança é orçada à parte.", en: "Yes. On the monthly care plan you message me on WhatsApp and I change it. Outside the plan, each change is quoted separately." },
   },
   {
     q: { pt: "Atende fora de Caxias do Sul?", en: "Do you work outside Caxias do Sul?" },
