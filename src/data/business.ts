@@ -37,6 +37,8 @@ export type Package = {
   /** Prazo da primeira versão no ar. */
   deadline: L;
   items: L[];
+  /** O que este pacote NÃO tem (para comparar e puxar para o de cima). */
+  excludes: L[];
   highlight?: boolean;
 };
 
@@ -53,6 +55,11 @@ export const PACKAGES: Package[] = [
       { pt: "Google: título, descrição e mapa", en: "Google: title, description and map" },
       { pt: "Domínio e hospedagem configurados", en: "Domain and hosting set up" },
     ],
+    excludes: [
+      { pt: "Sem páginas extras, galeria ou blog", en: "No extra pages, gallery or blog" },
+      { pt: "Sem agendamento, cardápio ou simulador", en: "No booking, menu or simulator" },
+      { pt: "Sem período de ajustes depois de entregue", en: "No tweak period after launch" },
+    ],
   },
   {
     id: "site",
@@ -68,6 +75,10 @@ export const PACKAGES: Package[] = [
       { pt: "Google: preparado para aparecer na sua cidade", en: "Google: ready to rank in your city" },
       { pt: "30 dias de ajustes depois de entregue", en: "30 days of tweaks after launch" },
     ],
+    excludes: [
+      { pt: "Sem login nem painel para a sua equipe", en: "No login or dashboard for your team" },
+      { pt: "Sem relatórios ou controle de caixa", en: "No reports or cash-flow control" },
+    ],
   },
   {
     id: "system",
@@ -80,6 +91,10 @@ export const PACKAGES: Package[] = [
       { pt: "Orçamentos, recibos ou pedidos em PDF e WhatsApp", en: "Quotes, receipts or orders as PDF and WhatsApp" },
       { pt: "Relatórios e controle do que entra e sai", en: "Reports and cash-flow control" },
       { pt: "Pago por fase: você usa antes de seguir", en: "Paid per phase: you use it before moving on" },
+    ],
+    excludes: [
+      { pt: "Não inclui o site de divulgação (é contratado à parte)", en: "Doesn't include the marketing website (sold separately)" },
+      { pt: "É ferramenta interna: não aparece no Google", en: "Internal tool: doesn't show up on Google" },
     ],
   },
 ];
@@ -113,7 +128,7 @@ export const STEPS: { title: L; text: L; when: L }[] = [
   },
   {
     title: { pt: "No ar", en: "Live" },
-    text: { pt: "Domínio, Google e WhatsApp ligados. Te mostro como trocar o que precisar.", en: "Domain, Google and WhatsApp connected. I show you how to change what you need." },
+    text: { pt: "Domínio, Google e WhatsApp ligados. Mudanças depois ficam no plano mensal ou são orçadas à parte.", en: "Domain, Google and WhatsApp connected. Later changes go through the monthly plan or are quoted separately." },
     when: { pt: "você aprova, publica", en: "you approve, it goes live" },
   },
 ];
@@ -148,7 +163,7 @@ export const FAQ: { q: L; a: L }[] = [
   },
   {
     q: { pt: "Consigo mudar preço, foto e horário depois?", en: "Can I change prices, photos and hours later?" },
-    a: { pt: "Sim. Ou você muda sozinho (te ensino) ou fica no plano de cuidado mensal e me manda pelo WhatsApp que eu troco.", en: "Yes. Either you change it yourself (I show you how) or, on the monthly care plan, you message me and I change it." },
+    a: { pt: "Sim. No plano de cuidado mensal você me manda pelo WhatsApp e eu troco. Fora do plano, cada mudança é orçada à parte.", en: "Yes. On the monthly care plan you message me on WhatsApp and I change it. Outside the plan, each change is quoted separately." },
   },
   {
     q: { pt: "Atende fora de Caxias do Sul?", en: "Do you work outside Caxias do Sul?" },
@@ -156,7 +171,7 @@ export const FAQ: { q: L; a: L }[] = [
   },
   {
     q: { pt: "Como é o pagamento?", en: "How do I pay?" },
-    a: { pt: "Pix ou transferência: metade para começar e metade quando o site estiver pronto e aprovado. Sistemas maiores são pagos por fase.", en: "Pix or bank transfer: half to start and half once approved. Larger systems are paid per phase." },
+    a: { pt: "Pix, transferência ou cartão: metade para começar e metade quando o site estiver pronto e aprovado. Sistemas maiores são pagos por fase.", en: "Pix, bank transfer or card: half to start and half once approved. Larger systems are paid per phase." },
   },
 ];
 
