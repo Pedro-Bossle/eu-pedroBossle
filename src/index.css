@@ -498,3 +498,13 @@ html { -webkit-tap-highlight-color: transparent; }
 /* Lado da marca some em degradê para dentro do cartão (embaixo no celular, à esquerda no computador) */
 .pc-brand-bg { mask-image: linear-gradient(to bottom, #000 72%, transparent 100%); }
 @media (min-width: 768px) { .pc-brand-bg { mask-image: linear-gradient(to right, transparent 0, #000 45%); } }
+
+/* ---------- Barra de rolagem ---------- */
+:root { --sb-track: #f1f1f1; --sb-thumb: #c4c4c4; --sb-thumb-hover: #25d366; }
+.dark { --sb-track: #141414; --sb-thumb: #3a3a3a; --sb-thumb-hover: #25d366; }
+html { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) var(--sb-track); }
+html::-webkit-scrollbar { width: 10px; height: 10px; }
+html::-webkit-scrollbar-track { background: var(--sb-track); }
+html::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; border: 2px solid var(--sb-track); }
+html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
+::selection { background: rgb(37 211 102 / 0.28); }
