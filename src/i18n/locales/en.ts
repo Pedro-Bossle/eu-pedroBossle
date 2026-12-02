@@ -76,7 +76,7 @@ const en: TranslationKeys = {
       "Make the client hunt for information",
       "Repeat until a competitor takes them",
     ],
-    punchline: "Or do the opposite — and get found.",
+    punchline: "Now flip it: show up, show what you do and let customers come to you.",
     cta: "I want to be found",
   },
   hire: {

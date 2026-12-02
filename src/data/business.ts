@@ -64,8 +64,11 @@ export const FAQ: { q: L; a: L }[] = [
     },
   },
   {
-    q: { pt: "Em quanto tempo fica pronto?", en: "How long does it take?" },
-    a: { pt: "Uma página de vendas fica pronta em até 7 dias. Um site completo leva de 2 a 3 semanas, contando o tempo dos seus ajustes.", en: "A landing page takes up to 7 days. A full website takes 2 to 3 weeks, including your tweaks." },
+    q: { pt: "Quanto tempo leva para ficar pronto?", en: "How long does it take?" },
+    a: {
+      pt: "Depende do tamanho do projeto. Uma página de vendas costuma levar de 1 a 2 semanas e um site completo, de 3 a 4, já contando o tempo dos seus ajustes. Se você já tem textos e fotos, anda mais rápido; se precisar de ajuda para criá-los, leva um pouco mais. O prazo exato entra por escrito na proposta, antes de começar.",
+      en: "It depends on the size of the project. A landing page usually takes 1 to 2 weeks and a full website 3 to 4, including your tweaks. If you already have copy and photos it goes faster; if you need help creating them it takes a bit longer. The exact deadline goes in writing in the proposal, before we start.",
+    },
   },
   {
     q: { pt: "Vou aparecer no Google?", en: "Will I show up on Google?" },

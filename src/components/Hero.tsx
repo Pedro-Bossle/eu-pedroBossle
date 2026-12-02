@@ -7,7 +7,6 @@ import BlocksIcon from "./icons/BlocksIcon";
 import PlaneIcon from "./icons/PlaneIcon";
 import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
-import projectsData from "../data/projects.json";
 import { track } from "../lib/track";
 import { scrollToSection } from "../lib/scrollToSection";
 import { COPY } from "./sales/copy";
@@ -15,9 +14,57 @@ import AudienceToggle from "./recruiter/AudienceToggle";
 import { WaIcon, btnLine, btnWa } from "./sales/ui";
 
 const H = COPY.hero;
-/** Projetos publicados (selo "sites e sistemas no ar"). */
-const LIVE_COUNT = (projectsData as { visibility: string }[]).filter((p) => p.visibility === "public").length;
 
+/** Mensagens que o dono de um negócio receberia no WhatsApp, vindas do site dele. */
+const CHAT_MESSAGES = {
+  pt: ["Oi! Vi o site de vocês. Tem horário amanhã?", "Quanto custa o corte com barba?", "Vocês entregam no meu bairro?", "Queria um orçamento para sexta 😊", "Posso mandar uma foto do pedido?"],
+  en: ["Hi! Saw your site. Any slots tomorrow?", "How much is a cut and beard trim?", "Do you deliver to my area?", "I'd like a quote for Friday 😊", "Can I send a photo of my order?"],
+} as const;
+
+/** Balão que alterna "digitando…" e uma mensagem; com movimento reduzido fica só com a primeira. */
+function HeroChat({ messages }: { messages: readonly string[] }) {
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [i, setI] = useState(0);
+  const [phase, setPhase] = useState<"off" | "dots" | "msg">(reduce ? "msg" : "off");
+  const [seen, setSeen] = useState(reduce); // já mostrou alguma mensagem?
+
+  useEffect(() => {
+    if (reduce) return;
+    const wait = phase === "off" ? (seen ? 1600 : 1800) : phase === "dots" ? 1700 : 4200;
+    const timer = window.setTimeout(() => {
+      if (phase === "off") {
+        // A próxima mensagem só entra depois que o balão sumiu por completo
+        if (seen) setI((n) => (n + 1) % messages.length);
+        setPhase("dots");
+      } else if (phase === "dots") {
+        setSeen(true);
+        setPhase("msg");
+      } else setPhase("off");
+    }, wait);
+    return () => window.clearTimeout(timer);
+  }, [phase, seen, reduce, messages.length]);
+
+  return (
+    <span
+      aria-hidden
+      className={`absolute top-2 left-[calc(100%+1.6rem)] hidden origin-bottom-left items-center rounded-2xl rounded-bl-sm bg-[#25d366] px-3.5 py-2 text-sm leading-none font-semibold tracking-normal whitespace-nowrap text-[#06301a] shadow-[0_6px_14px_-6px_rgb(18_140_74/0.7)] transition-[opacity,transform] duration-700 ease-out sm:flex ${
+        phase === "off" ? "scale-50 opacity-0" : "scale-100 opacity-100"
+      }`}
+    >
+      {phase === "dots" || (phase === "off" && !seen) ? (
+        <span key="dots" className="flex h-5 animate-[bubble-in_0.6s_ease-out_both] items-center gap-[3px]">
+          {[0, 1, 2].map((d) => (
+            <i key={d} className="hero-dot block size-1.5 rounded-full bg-white sm:size-2" style={{ animationDelay: `${d * 0.16}s` }} />
+          ))}
+        </span>
+      ) : (
+        <span key={i} className="flex h-5 animate-[bubble-in_0.7s_ease-out_both] items-center">
+          {messages[i]}
+        </span>
+      )}
+    </span>
+  );
+}
 
 const TRAVEL_MS = {
   blocks: 900,
@@ -130,6 +177,7 @@ const Hero = () => {
             <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
             <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
               {tr(H.title1, locale)}{" "}
+              <br className="hidden sm:block" />
               {/* Destaque discreto: "WhatsApp" em verde, com uma estrelinha */}
               {(() => {
                 const [before, after = ""] = tr(H.title2, locale).split("WhatsApp");
@@ -138,9 +186,11 @@ const Hero = () => {
                     {before}
                     <span className="relative inline-block text-[#128c4a] dark:text-[#4be08a]">
                       WhatsApp
-                      <svg aria-hidden viewBox="0 0 24 24" className="hero-star absolute -top-2 -right-4 size-4 text-[#25d366] sm:-top-3 sm:-right-5 sm:size-5" fill="currentColor">
-                        <path d="M12 0c.9 7.2 4.8 11.1 12 12-7.2.9-11.1 4.8-12 12-.9-7.2-4.8-11.1-12-12C7.2 11.1 11.1 7.2 12 0z" />
+                      {/* Enfeite: sublinhado à mão que se desenha + balãozinho "digitando…" do WhatsApp */}
+                      <svg aria-hidden viewBox="0 0 200 12" preserveAspectRatio="none" className="absolute -bottom-1 left-0 h-2.5 w-full text-[#25d366] sm:-bottom-1.5 sm:h-3">
+                        <path className="hero-swoosh" d="M3 8C40 2 78 11 118 5s60 1 79 3" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" pathLength={1} />
                       </svg>
+                      <HeroChat messages={CHAT_MESSAGES[locale]} />
                     </span>
                     {after}
                   </>
@@ -184,17 +234,6 @@ const Hero = () => {
               {tr(H.models, locale)}
             </a>
           </div>
-
-          {/* Selos de confiança */}
-          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-black/10 pt-6 dark:border-white/10">
-            {[String(LIVE_COUNT), "7", "50%"].map((n, i) => (
-              <div key={i}>
-                <dt className="sr-only">{tr(H.trust[i], locale)}</dt>
-                <dd className="text-2xl font-bold tracking-tight tabular-nums sm:text-3xl">{i === 0 ? `${n}+` : n}</dd>
-                <dd className="mt-0.5 text-xs leading-snug opacity-60 sm:text-sm">{tr(H.trust[i], locale)}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
 
         {/* ===================================================
