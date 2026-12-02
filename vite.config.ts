@@ -1,10 +1,26 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type Plugin } from "vite";
+
+/**
+ * Google Analytics 4 direto no HTML quando VITE_GA_ID estiver configurado
+ * (aparece para buscadores e para o diagnóstico; o site não depende disso).
+ */
+function analyticsTag(mode: string): Plugin {
+  const id = loadEnv(mode, process.cwd(), "VITE_").VITE_GA_ID ?? "";
+  return {
+    name: "devbossle-analytics",
+    transformIndexHtml(html) {
+      if (!/^G-[A-Z0-9]+$/.test(id)) return html;
+      const tag = `<script async src="https://www.googletagmanager.com/gtag/js?id=${id}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config","${id}");</script>`;
+      return html.replace("</head>", `${tag}\n  </head>`);
+    },
+  };
+}
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), analyticsTag(mode)],
   base: "/",
   build: {
     cssCodeSplit: true,
@@ -32,4 +48,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

@@ -16,7 +16,7 @@ const PAGES: Record<string, PageSeo> = {
   "/": {
     title: "Criação de Sites em Caxias do Sul | .dev Bossle — Pedro Bossle",
     description:
-      "Criação de sites e landing pages em Caxias do Sul (RS) que levam o cliente para o WhatsApp: prontos em até 7 dias, a partir de R$ 1.200, com Google local. Sistemas sob medida para empresas da Serra Gaúcha.",
+      "Criação de sites em Caxias do Sul que levam o cliente para o WhatsApp. Página de vendas pronta em até 7 dias, com Google local. Sistemas sob medida na Serra Gaúcha.",
     path: "/",
   },
   "/estudos-de-caso": {
