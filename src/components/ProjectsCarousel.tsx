@@ -4,6 +4,7 @@ import { caseSlug } from "../data/caseSlug";
 import { projectImage, useSiteProjects } from "../data/siteProjects";
 import type { Project } from "../types/project";
 import { useLanguage } from "../i18n/LanguageContext";
+import { useAudience } from "../lib/audience";
 import { tx, txList } from "../i18n/localize";
 
 const SWIPE_THRESHOLD = 60;
@@ -33,7 +34,7 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
       `}
     >
       {/* Lado da marca: cor do projeto, pontilhado, brilho e logo flutuando */}
-      <div className="relative order-1 h-56 overflow-hidden sm:h-64 md:order-2 md:h-auto md:w-[50%] md:self-stretch">
+      <div className="relative order-1 h-40 overflow-hidden sm:h-56 md:order-2 md:h-auto md:w-[50%] md:self-stretch">
         {/* Fundo de cor que se dissolve no cartão por máscara (sem camada branca por cima: não aparece emenda ao trocar) */}
         <div aria-hidden className="pc-brand-bg pointer-events-none absolute inset-0 overflow-hidden" style={{ backgroundColor: project.visual.background }}>
           <div className="absolute inset-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-25" style={{ color: project.visual.accent }} />
@@ -58,23 +59,24 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
         </span>
       </div>
 
-      <div className="relative order-2 flex flex-1 flex-col justify-start gap-3 md:justify-center px-6 py-7 md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
+      <div className="relative order-2 flex flex-1 flex-col justify-start gap-2.5 px-5 pt-3 pb-5 sm:gap-3 sm:px-6 sm:py-7 md:justify-center md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
         <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
-          {txList(project.category, locale).map((c) => (
+          {txList(project.category, locale).slice(0, 2).map((c) => (
             <span key={c} className="rounded-full px-2.5 py-1" style={{ background: `color-mix(in srgb, ${project.visual.accent} 16%, transparent)`, color: "inherit" }}>
               {c}
             </span>
           ))}
           <span className="opacity-45">{project.year}</span>
         </p>
-        <h3 className="text-2xl leading-tight font-bold tracking-tight text-neutral-900 md:text-3xl dark:text-neutral-50">{project.title}</h3>
-        <p className="max-w-md text-[15px] leading-relaxed text-neutral-600 dark:text-neutral-400">{tx(project.description, locale)}</p>
+        <h3 className="line-clamp-1 text-xl leading-tight font-bold tracking-tight text-neutral-900 sm:text-2xl md:line-clamp-2 md:text-3xl dark:text-neutral-50">{project.title}</h3>
+        <p className="line-clamp-3 min-h-[4.1em] max-w-md text-sm leading-relaxed text-neutral-600 sm:text-[15px] md:line-clamp-4 dark:text-neutral-400">{tx(project.description, locale)}</p>
         <div className="flex flex-wrap gap-1.5">
-          {project.stack.map((tech) => (
+          {project.stack.slice(0, 4).map((tech) => (
             <span key={tech} className="rounded-md border border-black/8 bg-neutral-50 px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300">
               {tech}
             </span>
           ))}
+          {project.stack.length > 4 ? <span className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-neutral-500">+{project.stack.length - 4}</span> : null}
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
           {live ? (
@@ -83,7 +85,7 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={active ? 0 : -1}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-sm font-semibold text-white transition hover:-translate-y-0.5 dark:bg-white dark:text-neutral-900"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-neutral-900 px-4 text-sm sm:min-h-10 font-semibold text-white transition hover:-translate-y-0.5 dark:bg-white dark:text-neutral-900"
             >
               {t.projects.access}
               <span aria-hidden>↗</span>
@@ -93,7 +95,7 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
             <Link
               to={`/estudos-de-caso?caso=${caseSlug(project.title)}`}
               tabIndex={active ? 0 : -1}
-              className="inline-flex min-h-10 items-center gap-1 rounded-full border border-black/15 px-4 text-sm font-medium transition hover:-translate-y-0.5 hover:border-black/40 dark:border-white/15 dark:hover:border-white/40"
+              className="inline-flex min-h-9 items-center gap-1 rounded-full border border-black/15 px-4 text-sm sm:min-h-10 font-medium transition hover:-translate-y-0.5 hover:border-black/40 dark:border-white/15 dark:hover:border-white/40"
             >
               {t.projects.readCase}
               <span aria-hidden>→</span>
@@ -107,7 +109,14 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
 
 const ProjectsCarousel = () => {
   const { t } = useLanguage();
-  const projects = useSiteProjects();
+  const all = useSiteProjects();
+  const audience = useAudience();
+  // No site de vendas, só o que está no ar (o cliente quer ver sites funcionando); no portfólio, tudo
+  const projects = useMemo(() => {
+    if (audience === "recruiter") return all;
+    const live = all.filter((p) => p.visibility !== "private" && p.link);
+    return live.length >= 3 ? live : all;
+  }, [all, audience]);
   const n = projects.length;
   /** [2 clones do fim] + reais + [2 clones do início]: loop sem salto e com vizinhos à vista */
   const track = useMemo(() => {
