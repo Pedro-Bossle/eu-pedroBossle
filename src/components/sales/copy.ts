@@ -5,7 +5,7 @@ export const COPY = {
     eyebrow: { pt: "Pacotes e preços", en: "Packages and pricing" },
     title: { pt: "Quanto custa ter um site que vende", en: "What a site that sells costs" },
     text: { pt: "Preço “a partir de”, prazo e o que está incluso. A proposta final vem por escrito, sem surpresa.", en: "Starting prices, deadlines and what's included. The final proposal comes in writing, no surprises." },
-    from: { pt: "a partir de", en: "from" },
+    from: { pt: "A partir de", en: "Starting at" },
     consult: { pt: "sob consulta", en: "on request" },
     popular: { pt: "Mais pedido", en: "Most popular" },
     want: { pt: "Quero esse", en: "I want this" },

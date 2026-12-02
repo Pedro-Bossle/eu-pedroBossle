@@ -25,11 +25,15 @@ export default function Packages() {
               <h3 className="text-xl font-semibold tracking-tight">{tr(p.name, locale)}</h3>
               <p className="mt-1 text-sm leading-relaxed opacity-70">{tr(p.for, locale)}</p>
             </div>
-            <p>
-              <span className="block text-xs tracking-widest uppercase opacity-50">{p.from ? tr(C.from, locale) : ""}</span>
-              <span className="text-4xl font-bold tracking-tight tabular-nums">{p.from ? brl(p.from) : tr(C.consult, locale)}</span>
-              <span className="mt-1 block text-sm opacity-60">{tr(p.deadline, locale)}</span>
-            </p>
+            <div className={`rounded-2xl p-4 ${p.highlight ? "bg-neutral-900 text-white dark:bg-white dark:text-neutral-900" : "bg-[#25d366]/12"}`}>
+              {p.from ? (
+                <span className={`inline-block rounded-full px-3 py-1 text-sm font-extrabold tracking-wide uppercase ${p.highlight ? "bg-[#25d366] text-[#06301a]" : "bg-[#25d366] text-[#06301a]"}`}>
+                  {tr(C.from, locale)}
+                </span>
+              ) : null}
+              <span className="mt-2 block text-5xl font-black tracking-tight tabular-nums">{p.from ? brl(p.from) : tr(C.consult, locale)}</span>
+              <span className={`mt-1 block text-sm ${p.highlight ? "opacity-75" : "opacity-60"}`}>{tr(p.deadline, locale)}</span>
+            </div>
             <ul className="grid gap-2.5 text-sm">
               {p.items.map((it) => (
                 <li key={it.pt} className="flex gap-2.5">
@@ -60,9 +64,11 @@ export default function Packages() {
           <p className="mt-1 text-sm leading-relaxed opacity-70">{tr(MAINTENANCE.text, locale)}</p>
         </div>
         <p className="shrink-0 text-right">
-          <span className="block text-xs tracking-widest uppercase opacity-50">{tr(C.from, locale)}</span>
-          <span className="text-2xl font-bold tabular-nums">{brl(MAINTENANCE.from)}</span>
-          <span className="opacity-60">{tr(C.perMonth, locale)}</span>
+          <span className="inline-block rounded-full bg-[#25d366] px-3 py-1 text-xs font-extrabold tracking-wide text-[#06301a] uppercase">{tr(C.from, locale)}</span>
+          <span className="mt-1 block text-3xl font-black tabular-nums">
+            {brl(MAINTENANCE.from)}
+            <span className="text-base font-medium opacity-60">{tr(C.perMonth, locale)}</span>
+          </span>
         </p>
       </div>
     </section>
