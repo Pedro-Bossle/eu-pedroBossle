@@ -130,28 +130,17 @@ const Hero = () => {
             <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
             <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
               {tr(H.title1, locale)}{" "}
-              {/* Destaque: "WhatsApp" num selo com moldura tracejada que anda + estrelinhas */}
+              {/* Destaque discreto: "WhatsApp" em verde, com uma estrelinha */}
               {(() => {
                 const [before, after = ""] = tr(H.title2, locale).split("WhatsApp");
                 return (
                   <>
                     {before}
-                    <span className="hero-tag relative mx-0.5 inline-block -rotate-2 px-2.5 text-[#128c4a] sm:px-3.5 dark:text-[#4be08a]">
-                      <svg aria-hidden className="pointer-events-none absolute -inset-y-0.5 inset-x-0 size-auto h-[calc(100%+4px)] w-full overflow-visible" preserveAspectRatio="none">
-                        <rect x="1.5" y="1.5" width="calc(100% - 3px)" height="calc(100% - 3px)" rx="14" fill="rgb(37 211 102 / 0.1)" stroke="#25d366" strokeWidth="3" strokeDasharray="12 9" strokeLinecap="round" className="hero-ants" />
+                    <span className="relative inline-block text-[#128c4a] dark:text-[#4be08a]">
+                      WhatsApp
+                      <svg aria-hidden viewBox="0 0 24 24" className="hero-star absolute -top-2 -right-4 size-4 text-[#25d366] sm:-top-3 sm:-right-5 sm:size-5" fill="currentColor">
+                        <path d="M12 0c.9 7.2 4.8 11.1 12 12-7.2.9-11.1 4.8-12 12-.9-7.2-4.8-11.1-12-12C7.2 11.1 11.1 7.2 12 0z" />
                       </svg>
-                      <span className="relative">WhatsApp</span>
-                      <span aria-hidden className="absolute -top-3 -right-3 sm:-top-5 sm:-right-5">
-                        {[
-                          "top-0 right-0 size-6 sm:size-8 [animation-delay:0.9s]",
-                          "-top-3 right-6 size-3 sm:-top-4 sm:right-9 sm:size-4 [animation-delay:1.25s]",
-                          "top-6 -right-2 size-2.5 sm:top-8 sm:size-3 [animation-delay:1.5s]",
-                        ].map((c) => (
-                          <svg key={c} viewBox="0 0 24 24" className={`hero-star absolute text-[#16b858] dark:text-[#4be08a] ${c}`} fill="currentColor">
-                            <path d="M12 0c.9 7.2 4.8 11.1 12 12-7.2.9-11.1 4.8-12 12-.9-7.2-4.8-11.1-12-12C7.2 11.1 11.1 7.2 12 0z" />
-                          </svg>
-                        ))}
-                      </span>
                     </span>
                     {after}
                   </>

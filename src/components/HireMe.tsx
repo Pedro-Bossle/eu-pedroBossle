@@ -51,7 +51,6 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
   const [need, setNeed] = useState("");
   const [features, setFeatures] = useState<string[]>([]);
   const [has, setHas] = useState<string[]>([]);
-  const [meet, setMeet] = useState("");
   const [deadline, setDeadline] = useState("");
   const [sentSummary, setSentSummary] = useState("");
 
@@ -112,7 +111,6 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
             features.length ? `${pt ? "Recursos" : "Features"}: ${features.join(", ")}` : "",
             has.length ? `${pt ? "Já tem" : "Already has"}: ${has.join(", ")}` : "",
             deadline ? `${pt ? "Prazo" : "Deadline"}: ${deadline}` : "",
-            meet ? `${pt ? "Conversa" : "Chat"}: ${meet}` : "",
             phone.trim() ? `WhatsApp: ${phone.trim()}` : "",
           ]
             .filter(Boolean)
@@ -140,7 +138,7 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       }
       setStatus("success");
       track("lead_form", { place: "hire" });
-      setSentSummary([need, meet, deadline].filter(Boolean).join(" · "));
+      setSentSummary([need, deadline].filter(Boolean).join(" · "));
       setName("");
       setEmail("");
       setIdea("");
@@ -149,7 +147,6 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
       setNeed("");
       setFeatures([]);
       setHas([]);
-      setMeet("");
       setDeadline("");
     } catch {
       setStatus("error");
@@ -485,7 +482,6 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                     [locale === "pt" ? "O que você precisa?" : "What do you need?", false, need ? [need] : [], (o: string) => setNeed(need === o ? "" : o), locale === "pt" ? ["Página de vendas", "Site completo", "Sistema / painel", "Loja ou catálogo", "Ainda não sei"] : ["Landing page", "Full website", "System / dashboard", "Store or catalog", "Not sure yet"]],
                     [locale === "pt" ? "O que o site precisa fazer? (marque quantos quiser)" : "What should it do? (pick any)", true, features, (o: string) => setFeatures((v) => (v.includes(o) ? v.filter((x) => x !== o) : [...v, o])), FEATURES.map((f) => tr(f, locale))],
                     [locale === "pt" ? "Você já tem…" : "You already have…", true, has, (o: string) => setHas((v) => (v.includes(o) ? v.filter((x) => x !== o) : o === nothing ? [o] : [...v.filter((x) => x !== nothing), o])), ALREADY_HAS.map((f) => tr(f, locale))],
-                    [locale === "pt" ? "Como prefere conversar?" : "How should we talk?", false, meet ? [meet] : [], (o: string) => setMeet(meet === o ? "" : o), locale === "pt" ? ["Chamada de vídeo", "Ligação", "Pelo WhatsApp", "Presencial (Serra Gaúcha)"] : ["Video call", "Phone call", "On WhatsApp", "In person"]],
                     [locale === "pt" ? "Para quando?" : "When?", false, deadline ? [deadline] : [], (o: string) => setDeadline(deadline === o ? "" : o), locale === "pt" ? ["Urgente", "Este mês", "1 a 2 meses", "Sem pressa"] : ["ASAP", "This month", "1–2 months", "No rush"]],
                   ] as const
                 ).map(([label, multi, value, toggle, options]) => (
