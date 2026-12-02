@@ -313,6 +313,18 @@ const en: TranslationKeys = {
     skinTitle: "Page style",
     skinDefault: "Default",
   },
+  notFound: {
+    eyebrow: "Error 404 · page not found",
+    title: "This paper plane flew off course.",
+    text: "The address you opened doesn't exist (or has moved). No worries: head back home, check out the projects or talk to me directly.",
+    home: "Back to home",
+    projects: "See projects",
+    contact: "Talk to me",
+    balloon: "Pop the balloon",
+    hint: "Tip: the zero is a balloon. Go ahead, pop it.",
+    popped: "Pop! Balloons popped: {n}",
+    noRoute: "no such route",
+  },
   legal: {
     terms: "Terms of Use",
     privacy: "Privacy Policy",

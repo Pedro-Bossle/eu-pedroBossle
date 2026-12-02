@@ -90,15 +90,19 @@ function Seo() {
       return;
     }
 
-    const match =
-      PAGES[pathname] ??
-      (pathname === "" ? PAGES["/"] : undefined) ??
-      PAGES["/"];
+    const known = PAGES[pathname.replace(/\/+$/, "") || "/"] ?? (pathname.startsWith("/modelos/") ? PAGES["/"] : undefined);
+    // Endereço que não existe: página 404, fora do Google
+    const match: PageSeo = known ?? {
+      title: "Página não encontrada (404) | Pedro Bossle",
+      description: "Esse endereço não existe no devbossle.com.br. Volte ao início, veja os projetos ou entre em contato.",
+      path: "/",
+      robots: "noindex, follow",
+    };
 
     document.title = match.title;
     upsertMeta("name", "description", match.description);
     upsertMeta("name", "robots", match.robots ?? "index, follow");
-    upsertMeta("name", "googlebot", "index, follow");
+    upsertMeta("name", "googlebot", match.robots ?? "index, follow");
     upsertLink("canonical", `${SITE}${match.path}`);
     upsertMeta("property", "og:title", match.title);
     upsertMeta("property", "og:description", match.description);

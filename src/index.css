@@ -370,3 +370,67 @@ body {
     animation: none;
   }
 }
+
+/* ---------- 404 ---------- */
+.nf-dots {
+  background-image: radial-gradient(currentColor 1.2px, transparent 1.3px);
+  background-size: 26px 26px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 30%, transparent 75%);
+}
+.nf-d {
+  display: inline-block;
+  transition: translate 0.25s ease-out;
+}
+.nf-d1 { translate: calc(var(--mx, 0) * -14px) calc(var(--my, 0) * -10px); }
+.nf-d3 { translate: calc(var(--mx, 0) * 14px) calc(var(--my, 0) * 10px); }
+.nf-balloon { translate: calc(var(--mx, 0) * -26px) calc(var(--my, 0) * -18px); transition: translate 0.35s ease-out; }
+.nf-balloon-body { animation: nf-float 4.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.nf-balloon:hover .nf-balloon-body { animation-duration: 1.6s; }
+.nf-balloon-body.nf-popped { animation: nf-pop 1.4s ease-out forwards; }
+@keyframes nf-float {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-0.06em) rotate(3deg); }
+}
+@keyframes nf-pop {
+  0% { transform: scale(1); opacity: 1; }
+  8% { transform: scale(1.25); opacity: 0; }
+  70% { transform: scale(0.2); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.nf-burst i {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 0.06em;
+  height: 0.14em;
+  border-radius: 99px;
+  background: #38bdf8;
+  animation: nf-shard 0.7s ease-out forwards;
+  rotate: var(--a);
+}
+.nf-burst i:nth-child(3n) { background: #e0457b; }
+.nf-burst i:nth-child(3n + 1) { background: #febc2e; }
+@keyframes nf-shard {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(calc(var(--d) * -1)); opacity: 0; }
+}
+.nf-trail { stroke-dashoffset: 0; animation: nf-dash 30s linear infinite; }
+@keyframes nf-dash { to { stroke-dashoffset: -640; } }
+.nf-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  background: currentColor;
+  animation: nf-blink 1s steps(1) infinite;
+}
+@keyframes nf-blink { 50% { opacity: 0; } }
+.nf-out { animation: nf-in 0.35s ease-out both; }
+@keyframes nf-in { from { opacity: 0; transform: translateY(4px); } }
+.nf-term { rotate: -1.2deg; transition: rotate 0.3s ease; }
+.nf-term:hover { rotate: 0deg; }
+@media (prefers-reduced-motion: reduce) {
+  .nf-balloon-body, .nf-trail, .nf-caret, .nf-out { animation: none; }
+  .nf-d, .nf-balloon { translate: none; }
+}

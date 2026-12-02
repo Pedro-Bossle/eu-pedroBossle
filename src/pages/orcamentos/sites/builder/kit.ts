@@ -45,6 +45,11 @@ html [data-grid]{display:grid!important;grid-template-columns:repeat(var(--cols,
 html [data-grid]>*{min-width:0}
 html [data-grid]>.b-img img{height:100%}
 @media(max-width:700px){html [data-grid]{grid-template-columns:minmax(0,1fr)!important}html [data-grid]>*{grid-column:auto!important;grid-row:auto!important}}
+/* tela livre (data-free): cada item fica onde foi solto (left em %, top em px); no celular vira coluna */
+html [data-free]{position:relative!important;display:block!important;min-height:420px}
+html [data-free]>*{position:absolute!important;margin:0!important;box-sizing:border-box}
+html [data-free]>.b-img img{width:100%;height:100%;object-fit:cover}
+@media(max-width:700px){html [data-free]{display:flex!important;flex-direction:column;align-items:flex-start;gap:16px;min-height:0!important;height:auto!important}html [data-free]>*{position:static!important;left:auto!important;top:auto!important;width:auto!important;max-width:100%!important}html [data-free]>.b-img,html [data-free]>.b-video,html [data-free]>.b-map,html [data-free]>div[role=presentation]{width:100%!important}}
 .b-wrap{max-width:var(--b-maxw);margin-inline:auto;padding-inline:var(--b-gutter)}
 .b-section{padding-block:clamp(64px,9vw,120px)}
 .b-alt{background:var(--b-surface)}
