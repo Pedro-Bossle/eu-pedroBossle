@@ -40,7 +40,8 @@ export default function SeasonBar() {
 
   const cta = season.bar.cta[locale];
   const link = season.bar.link;
-  const { bar, cta: ctaCls, Icon } = SEASON_LOOK[season.slug];
+  const { site, Icon } = SEASON_LOOK[season.slug];
+  const { bar, cta: ctaCls } = site;
 
   const close = () => {
     const next = [...closed.filter((k) => k.startsWith(`${season.slug}|`) === false), key].slice(-10);
