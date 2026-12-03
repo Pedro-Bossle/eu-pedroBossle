@@ -603,7 +603,8 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
 }
 .season-flap { animation: season-flap 0.35s ease-in-out infinite alternate; transform-origin: 50% 50%; }
 @keyframes season-flap { to { transform: scaleY(0.45); } }
-.season-flake { animation: season-fall linear infinite; opacity: 0.75; }
+.season-flake { animation: season-fall linear infinite; opacity: 0.9; }
+.dark .season-flake { opacity: 0.75; }
 @keyframes season-fall { to { transform: translate3d(28px, 105vh, 0); } }
 /* Fogos: abre, brilha fraquinho e some; longa pausa até o próximo */
 .season-burst { opacity: 0; animation: season-burst 14s ease-out infinite; }
@@ -620,8 +621,17 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
   12% { opacity: 0.2; transform: scale(1); }
   20%, 100% { opacity: 0; transform: scale(1.12); }
 }
-/* Textos e botões que os bonequinhos voadores passam POR BAIXO (camada de efeitos é z-35) */
-html[data-season] .season-over { position: relative; z-index: 36; }
+/* Temas: camadas. Fundo das seções < efeitos (z-1) < conteúdo das seções (z-2).
+   O conteúdo de cada seção sobe uma camada; elementos absolutos/fixos ficam como estão. */
+html[data-season] main section > :not(.absolute, .fixed, .sticky),
+html[data-season] main #projetos > :not(.absolute, .fixed, .sticky),
+html[data-season] footer > :not(.absolute, .fixed, .sticky) { position: relative; z-index: 2; }
+html[data-season] .season-over { position: relative; z-index: 3; }
+/* A entrada das seções (translate/opacity com animation-timeline) prende cada seção numa camada
+   própria mesmo depois de terminar, e aí os efeitos ficariam por cima de tudo. Com tema ativo,
+   as seções entram sem essa animação. */
+html[data-season] main section:not(#inicio),
+html[data-season] main .band { animation: none !important; }
 .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
 @keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 /* No escuro, um contorno claro para os personagens escuros (morcego, bruxa) não sumirem */
