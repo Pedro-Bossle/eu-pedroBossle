@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useLanguage } from "../i18n/LanguageContext";
+import SeasonDeco from "./seasonal/SeasonDeco";
 import { OPEN_CONSENT, getConsent, setConsent, type Consent } from "../lib/consent";
 
 /** Aviso de cookies: aparece até a pessoa escolher; reabre pelo rodapé. */
@@ -28,7 +29,12 @@ export default function CookieConsent() {
       aria-label={pt ? "Aviso de cookies" : "Cookie notice"}
       className="cookie-in fixed inset-x-3 bottom-3 z-[60] rounded-2xl bg-white p-4 shadow-[0_20px_60px_-20px_rgb(0_0_0/0.45)] ring-1 ring-black/10 sm:inset-x-auto sm:left-5 sm:bottom-5 sm:max-w-md sm:p-5 dark:bg-[#1a1a1a] dark:ring-white/10 print:hidden"
     >
-      <p className="text-sm font-semibold">🍪 {pt ? "Posso medir sua visita?" : "May I measure your visit?"}</p>
+      <p className="text-sm font-semibold">
+        <span className="relative inline-block">
+          🍪
+          <SeasonDeco slot="cookie" />
+        </span>{" "}
+        {pt ? "Posso medir sua visita?" : "May I measure your visit?"}</p>
       <p className="mt-1.5 text-sm leading-relaxed opacity-75">
         {pt
           ? "Uso o Google Analytics para saber quais páginas ajudam mais e melhorar o site. Sem anúncios e sem vender dados. Você pode mudar quando quiser no rodapé. "
@@ -37,6 +43,7 @@ export default function CookieConsent() {
           {pt ? "Política de Privacidade" : "Privacy Policy"}
         </Link>
       </p>
+      <SeasonDeco slot="cookie-card" />
       <div className="mt-4 flex flex-wrap gap-2">
         <button
           type="button"

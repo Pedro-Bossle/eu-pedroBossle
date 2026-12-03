@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import SeasonDeco, { type DecoSlot } from "../seasonal/SeasonDeco";
 
 export type HeroIcon = "github" | "contact" | "blocks" | "check";
 
@@ -11,6 +12,8 @@ interface HeroBalloonProps {
   onHover: () => void;
   onLeave: () => void;
   onActivate?: () => void;
+  /** Enfeite do tema sazonal (fica fora do card, que corta o que passa da borda) */
+  decoSlot?: DecoSlot;
 }
 
 const HeroBalloon = ({
@@ -21,8 +24,10 @@ const HeroBalloon = ({
   onHover,
   onLeave,
   onActivate,
+  decoSlot,
 }: HeroBalloonProps) => {
   return (
+    <div className="group/balloon relative isolate transition-[translate] duration-300 ease-out hover:-translate-x-1">
     <a
       href={href}
       onMouseEnter={onHover}
@@ -35,6 +40,7 @@ const HeroBalloon = ({
       className="
         group
         relative
+        z-10
         flex
         items-center
         justify-between
@@ -50,7 +56,6 @@ const HeroBalloon = ({
         duration-300
         ease-out
 
-        hover:-translate-x-1
         hover:shadow-lg
 
         dark:border-white/10
@@ -140,6 +145,8 @@ const HeroBalloon = ({
         "
       />
     </a>
+    {decoSlot ? <SeasonDeco slot={decoSlot} /> : null}
+    </div>
   );
 };
 
