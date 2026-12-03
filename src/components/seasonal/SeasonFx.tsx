@@ -1,5 +1,5 @@
 /**
- * Efeitos de fundo dos temas: ficam ATRÁS do texto e dos cards (z negativo), sem bloquear cliques.
+ * Efeitos dos temas: passam por cima das seções (abaixo do menu, cookies e WhatsApp), sem bloquear cliques.
  * - Natal: poucos flocos + Papai Noel com o trenó passando de vez em quando
  * - Ano Novo: fogos piscando bem transparentes no fundo
  * - Páscoa: coelho pulando pela parte de baixo da tela
@@ -30,7 +30,7 @@ export default function SeasonFx() {
   if (!season?.effects || pathname.startsWith("/curriculo")) return null;
 
   return (
-    <div aria-hidden className="season-fx pointer-events-none fixed inset-0 -z-10 overflow-hidden print:hidden">
+    <div aria-hidden className="season-fx pointer-events-none fixed inset-0 z-[35] overflow-hidden print:hidden">
       {season.slug === "natal" ? (
         <>
           {FLAKES.map((f, i) => (
