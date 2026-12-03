@@ -620,6 +620,8 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
   12% { opacity: 0.2; transform: scale(1); }
   20%, 100% { opacity: 0; transform: scale(1.12); }
 }
+.season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
+@keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 /* No escuro, um contorno claro para os personagens escuros (morcego, bruxa) não sumirem */
 .dark .season-fx svg { filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.35)); }
 /* Celular: menos flocos e personagens menores (tamanho já ajustado no componente) */
@@ -629,5 +631,5 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
 }
 @media (prefers-reduced-motion: reduce) {
   .season-fx { display: none; }
-  .season-pop, .season-bar, .season-pop svg { animation: none !important; }
+  .season-pop, .season-bar, .season-pop svg, .season-twinkle { animation: none !important; }
 }
