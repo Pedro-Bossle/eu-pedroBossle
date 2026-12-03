@@ -88,7 +88,7 @@ export const DEFAULT_SEASONS: SeasonTheme[] = [
     yearly: false,
     enabled: true,
     priority: 1,
-    effects: false,
+    effects: true,
     bar: bar("Feliz Páscoa!", "Happy Easter!", "", "", "", false),
   },
   {
