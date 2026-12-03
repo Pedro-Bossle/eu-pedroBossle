@@ -1,3 +1,4 @@
+import SeasonDeco from "./seasonal/SeasonDeco";
 import resumeData from "../data/resume.json";
 import type { Resume } from "../types/resume";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -29,8 +30,11 @@ function Stack() {
       <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
         {t.stack.eyebrow}
       </p>
-      <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-        {t.stack.title}
+      <h2 className="season-over mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+        <span className="relative isolate inline-block">
+          {t.stack.title}
+          <SeasonDeco slot="title" />
+        </span>
       </h2>
       <p className="my-4 max-w-xl text-base leading-relaxed opacity-70">
         {t.stack.subtitle}

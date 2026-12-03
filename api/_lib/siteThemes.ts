@@ -63,10 +63,17 @@ export async function translateBar(pt: { text: string; cta: string }): Promise<{
   };
 }
 
-/** Preenche o inglês vazio com a tradução do Gemini. Se falhar, salva sem (o site só não mostra a barra em inglês). */
-export async function fillEnglish(t: SeasonTheme): Promise<{ theme: SeasonTheme; translated: boolean; warning?: string }> {
-  const needText = Boolean(t.bar.text.pt) && !t.bar.text.en;
-  const needCta = Boolean(t.bar.cta.pt) && !t.bar.cta.en;
+/**
+ * Traduz o inglês com o Gemini quando ele está vazio OU quando o português mudou
+ * e o inglês ficou igual ao que estava salvo (ficaria desatualizado).
+ * Inglês editado à mão junto com o português é respeitado.
+ * Se o Gemini falhar, salva sem (o site só não mostra a barra em inglês).
+ */
+export async function fillEnglish(t: SeasonTheme, prev?: SeasonTheme | null): Promise<{ theme: SeasonTheme; translated: boolean; warning?: string }> {
+  const stale = (pt: string, en: string, prevPt?: string, prevEn?: string) =>
+    Boolean(pt) && (!en || (prevPt !== undefined && pt !== prevPt && en === prevEn));
+  const needText = stale(t.bar.text.pt, t.bar.text.en, prev?.bar.text.pt, prev?.bar.text.en);
+  const needCta = stale(t.bar.cta.pt, t.bar.cta.en, prev?.bar.cta.pt, prev?.bar.cta.en);
   if (!t.bar.enabled || (!needText && !needCta) || !geminiConfigured()) return { theme: t, translated: false };
   try {
     const en = await translateBar({ text: needText ? t.bar.text.pt : "", cta: needCta ? t.bar.cta.pt : "" });

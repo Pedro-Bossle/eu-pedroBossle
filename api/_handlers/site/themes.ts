@@ -49,7 +49,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = readBody<Record<string, unknown>>(req);
     const t = body ? sanitizeSeason(body) : null;
     if (!t) return json(res, 400, { error: "Confira as datas: o fim precisa ser depois do começo" });
-    const filled = await fillEnglish(t);
+    // O que estava valendo antes (banco ou agenda padrão), para saber se o português mudou
+    const prev = await withAuth(async (db) => {
+      const { rows } = await db.query(`SELECT * FROM site_themes WHERE slug = $1`, [t.slug]);
+      return rows[0] ? mapTheme(rows[0] as Record<string, unknown>) : (DEFAULT_SEASONS.find((d) => d.slug === t.slug) ?? null);
+    });
+    const filled = await fillEnglish(t, prev);
     const theme = await withAuth((db) => upsertTheme(db, filled.theme));
     return json(res, 200, { theme, translated: filled.translated, ...(filled.warning ? { warning: filled.warning } : {}) });
   } catch (error) {

@@ -59,7 +59,7 @@ function WhyWebsite() {
       <div className="sticky top-(--header-h) flex h-[calc(100svh-var(--header-h))] items-center">
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 md:px-8">
           <p className="eyebrow text-sm font-medium tracking-widest uppercase opacity-60 [@media(max-height:680px)]:hidden">{t.why.eyebrow}</p>
-          <h2 className="mt-2 max-w-2xl text-xl font-semibold tracking-tight sm:text-3xl md:text-4xl">{t.why.title}</h2>
+          <h2 className="season-over mt-2 max-w-2xl text-xl font-semibold tracking-tight sm:text-3xl md:text-4xl">{t.why.title}</h2>
 
           <ol className="mt-4 space-y-0.5 sm:mt-8 sm:space-y-1">
             {steps.map((step, index) => {

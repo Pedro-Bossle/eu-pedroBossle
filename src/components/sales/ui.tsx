@@ -1,19 +1,29 @@
+import SeasonDeco from "../seasonal/SeasonDeco";
 import type { ReactNode } from "react";
 
 /** Botões e cabeçalho de seção no mesmo visual do resto do site. */
 export const btnDark =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-neutral-900 bg-neutral-900 px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90 dark:border-[#f9f9f9] dark:bg-[#f9f9f9] dark:text-neutral-900";
+  "season-over inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-neutral-900 bg-neutral-900 px-5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:opacity-90 dark:border-[#f9f9f9] dark:bg-[#f9f9f9] dark:text-neutral-900";
 export const btnLine =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/15 px-5 text-sm font-medium transition hover:-translate-y-0.5 hover:border-neutral-900 dark:border-white/20 dark:hover:border-neutral-300";
+  "season-over inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-black/15 px-5 text-sm font-medium transition hover:-translate-y-0.5 hover:border-neutral-900 dark:border-white/20 dark:hover:border-neutral-300";
 export const btnWa =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 text-sm font-semibold text-[#06301a] transition hover:-translate-y-0.5 hover:brightness-105";
+  "season-over inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#25d366] px-5 text-sm font-semibold text-[#06301a] transition hover:-translate-y-0.5 hover:brightness-105";
 export const card = "rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10";
 
-export function SectionHead({ eyebrow, title, text, center }: { eyebrow: string; title: ReactNode; text?: ReactNode; center?: boolean }) {
+export function SectionHead({ eyebrow, title, text, center, deco }: { eyebrow: string; title: ReactNode; text?: ReactNode; center?: boolean; deco?: boolean }) {
   return (
     <div className={center ? "eyebrow-center mx-auto max-w-2xl text-center" : "max-w-2xl"}>
       <p className="eyebrow text-sm font-medium tracking-widest uppercase opacity-60">{eyebrow}</p>
-      <h2 className="mt-3 text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-4xl md:text-[2.75rem]">{title}</h2>
+      <h2 className="season-over mt-3 text-3xl leading-[1.1] font-bold tracking-tight text-balance sm:text-4xl md:text-[2.75rem]">
+        {deco ? (
+          <span className="relative isolate inline-block">
+            {title}
+            <SeasonDeco slot="title" />
+          </span>
+        ) : (
+          title
+        )}
+      </h2>
       {text ? <p className="mt-3 text-base leading-relaxed opacity-70">{text}</p> : null}
     </div>
   );

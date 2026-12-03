@@ -173,7 +173,7 @@ const Hero = () => {
               mas o Google lê "Desenvolvedor web em Caxias do Sul — Pedro Bossle" */}
 
           <AudienceToggle className="mb-7" />
-          <h1>
+          <h1 className="season-over">
             <span className="mb-3 block text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{tr(H.eyebrow, locale)}</span>
             <span className="block text-4xl leading-[1.05] font-bold tracking-tight text-balance sm:text-5xl md:text-6xl">
               {tr(H.title1, locale)}{" "}
@@ -202,7 +202,7 @@ const Hero = () => {
 
           <p className="mt-5 max-w-2xl text-base leading-relaxed opacity-70 md:text-lg">{tr(H.text, locale)}</p>
 
-          <div className="mt-8 flex flex-wrap gap-3">
+          <div className="season-over mt-8 flex flex-wrap gap-3">
             <a
               href={waLink(tr(WA_DEFAULT, locale))}
               target="_blank"
@@ -242,6 +242,7 @@ const Hero = () => {
 
         <div
           className="
+            season-over
             relative
             z-20
             flex
