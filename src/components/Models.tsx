@@ -3,6 +3,7 @@ import { useLenis } from "lenis/react";
 import { Link } from "react-router";
 import { MODELS } from "../data/models";
 import { useLanguage } from "../i18n/LanguageContext";
+import SeasonDeco from "./seasonal/SeasonDeco";
 
 function Models() {
   const { t, locale } = useLanguage();
@@ -172,7 +173,8 @@ function Models() {
 
       <p className="mt-4 text-xs opacity-50">{t.models.sampleNote}</p>
 
-      <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+      <div className="relative mt-14 flex flex-col items-start gap-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-black/5 dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <SeasonDeco slot="models-cta" />
         <div className="max-w-xl">
           <h3 className="text-xl font-semibold tracking-tight sm:text-2xl">{t.models.ctaTitle}</h3>
           <p className="mt-2 text-sm leading-relaxed opacity-70">{t.models.ctaText}</p>

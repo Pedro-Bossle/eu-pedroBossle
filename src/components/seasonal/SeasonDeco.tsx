@@ -6,9 +6,9 @@
 import type { ComponentType, SVGProps } from "react";
 import { useSeason } from "../../lib/seasonal/useSeason";
 import type { SeasonSlug } from "../../lib/seasonal/schedule";
-import { Abobora, Azevinho, Confete, Estrela, Etiqueta, Gorro, Morcego, MorcegoPendurado, Orelhas, Ovo, Teia } from "./art";
+import { Abobora, Azevinho, Confete, Estrela, Etiqueta, Gorro, Morcego, MorcegoPendurado, Orelhas, Ovo, Pinheiro, Teia } from "./art";
 
-export type DecoSlot = "balloon-0" | "balloon-1" | "balloon-2" | "logo" | "cookie" | "cookie-card" | "fab";
+export type DecoSlot = "balloon-0" | "balloon-1" | "balloon-2" | "logo" | "cookie" | "cookie-card" | "fab" | "models-cta";
 
 type Art = ComponentType<SVGProps<SVGSVGElement>>;
 /** [desenho, classes de posição/tamanho, atrás do elemento?] */
@@ -28,6 +28,8 @@ const MAP: Record<SeasonSlug, Partial<Record<DecoSlot, Place>>> = {
     logo: [Gorro, "bottom-[62%] -left-[22%] w-[150%] -rotate-[12deg]"],
     cookie: [Gorro, "-top-[9px] -left-[2px] w-[16px] -rotate-[14deg]"],
     fab: [Gorro, "-top-[13px] -right-[3px] w-[26px] rotate-[16deg]"],
+    // Em pé na borda de cima do card "Sem ideia de site?" (abaixo dos modelos)
+    "models-cta": [Pinheiro, "bottom-[calc(100%-3px)] right-6 w-[38px] sm:right-10 sm:w-[52px]"],
   },
   "ano-novo": {
     "balloon-0": [Estrela, "-top-[13px] -right-[11px] w-[26px] rotate-[8deg]"],

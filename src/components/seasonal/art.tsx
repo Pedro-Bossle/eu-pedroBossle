@@ -15,6 +15,29 @@ export const Floco = (p: P) => (
   </svg>
 );
 
+/** Pinheirinho com estrela e luzinhas (as luzes piscam pela classe .season-twinkle). A base é reta, para ficar em pé numa borda. */
+export const Pinheiro = (p: P) => (
+  <svg viewBox="0 0 40 52" {...base(p)}>
+    <rect x="17" y="43" width="6" height="8" rx="1" fill="#7c4a1e" />
+    <path d="M20 6L31 22h-5l8 11h-6l9 11H3l9-11H6l8-11H9z" fill="#1f7a3a" />
+    <path d="M20 6L31 22h-5l8 11h-6l9 11H20z" fill="#17652f" />
+    <path d="M12 21q8 4 16 0M9 32q11 5 22 0" stroke="#f5c84c" strokeWidth="1.2" fill="none" opacity=".8" />
+    {[
+      [15, 19, "#ef4444"],
+      [24, 22, "#5aa9ff"],
+      [12, 31, "#f5c84c"],
+      [21, 35, "#ef4444"],
+      [29, 32, "#00d492"],
+      [9, 42, "#5aa9ff"],
+      [18, 43, "#f5c84c"],
+      [30, 42, "#ef4444"],
+    ].map(([x, y, c], i) => (
+      <circle key={i} className="season-twinkle" cx={x} cy={y} r="1.9" fill={String(c)} style={{ animationDelay: `${(i % 4) * 0.45}s` }} />
+    ))}
+    <path d="M20 0l1.6 3.4 3.7.4-2.8 2.5.8 3.7L20 8.1 16.7 10l.8-3.7-2.8-2.5 3.7-.4z" fill="#f5c84c" />
+  </svg>
+);
+
 /** Gorro: a aba fica embaixo e reta, para "sentar" na borda do elemento. */
 export const Gorro = (p: P) => (
   <svg viewBox="0 0 48 40" {...base(p)}>
