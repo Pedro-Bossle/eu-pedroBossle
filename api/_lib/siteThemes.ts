@@ -1,4 +1,5 @@
 import type { PoolClient } from "@neondatabase/serverless";
+import { geminiConfigured, geminiJson } from "./gemini.js";
 import { DEFAULT_SEASONS, SEASON_NAMES, sanitizeSeason, type SeasonSlug, type SeasonTheme } from "../../src/lib/seasonal/schedule.js";
 
 const day = (v: unknown) => (v instanceof Date ? v.toISOString().slice(0, 10) : String(v ?? "").slice(0, 10));
@@ -33,4 +34,54 @@ export async function upsertTheme(db: PoolClient, t: SeasonTheme) {
     [t.slug, t.startsOn, t.endsOn, t.yearly, t.enabled, t.priority, t.effects, JSON.stringify(t.bar)],
   );
   return mapTheme(rows[0] as Record<string, unknown>);
+}
+
+/**
+ * Traduz o texto e o botão da barra para inglês com o Gemini.
+ * Curto, no tom do site (direto, amigável), sem inventar promessas nem datas novas.
+ */
+export async function translateBar(pt: { text: string; cta: string }): Promise<{ text: string; cta: string }> {
+  if (!geminiConfigured()) throw new Error("Configure GEMINI_API_KEY na Vercel para traduzir automaticamente");
+  const out = await geminiJson<{ text?: string; cta?: string }>({
+    system:
+      "You translate short website announcement bars from Brazilian Portuguese to natural, friendly US English for a web developer's business site. " +
+      "Keep the same meaning, dates, numbers and offers; never add new claims. Dates like 19/12 become 'Dec 19'. " +
+      "The bar text must stay under 140 characters; the button under 30 characters and should read as a short call to action. " +
+      "If an input is empty, return an empty string for it.",
+    parts: [{ text: JSON.stringify({ text: pt.text, button: pt.cta }) }],
+    schema: {
+      type: "object",
+      properties: { text: { type: "string" }, cta: { type: "string" } },
+      required: ["text", "cta"],
+    },
+    temperature: 0.2,
+    timeoutMs: 20_000,
+  });
+  return {
+    text: pt.text ? String(out.text ?? "").trim().slice(0, 140) : "",
+    cta: pt.cta ? String(out.cta ?? "").trim().slice(0, 30) : "",
+  };
+}
+
+/** Preenche o inglês vazio com a tradução do Gemini. Se falhar, salva sem (o site só não mostra a barra em inglês). */
+export async function fillEnglish(t: SeasonTheme): Promise<{ theme: SeasonTheme; translated: boolean; warning?: string }> {
+  const needText = Boolean(t.bar.text.pt) && !t.bar.text.en;
+  const needCta = Boolean(t.bar.cta.pt) && !t.bar.cta.en;
+  if (!t.bar.enabled || (!needText && !needCta) || !geminiConfigured()) return { theme: t, translated: false };
+  try {
+    const en = await translateBar({ text: needText ? t.bar.text.pt : "", cta: needCta ? t.bar.cta.pt : "" });
+    return {
+      theme: {
+        ...t,
+        bar: {
+          ...t.bar,
+          text: { ...t.bar.text, en: needText ? en.text : t.bar.text.en },
+          cta: { ...t.bar.cta, en: needCta ? en.cta : t.bar.cta.en },
+        },
+      },
+      translated: true,
+    };
+  } catch (e) {
+    return { theme: t, translated: false, warning: e instanceof Error ? e.message : "Falha ao traduzir" };
+  }
 }

@@ -31,22 +31,43 @@ function BarPreview({ t, locale = "pt" }: { t: SeasonTheme; locale?: "pt" | "en"
   );
 }
 
-function Editor({ theme, onClose, onSaved, showToast }: { theme: SeasonTheme; onClose: () => void; onSaved: (t: SeasonTheme) => void; showToast: (m: string) => void }) {
+function Editor({ theme, gemini, onClose, onSaved, showToast }: { theme: SeasonTheme; gemini: boolean; onClose: () => void; onSaved: (t: SeasonTheme) => void; showToast: (m: string) => void }) {
   const [t, setT] = useState(theme);
   const [busy, setBusy] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const setBar = (patch: Partial<SeasonTheme["bar"]>) => setT((x) => ({ ...x, bar: { ...x.bar, ...patch } }));
 
   const save = async () => {
     if (t.endsOn < t.startsOn) return showToast("O fim precisa ser depois do começo");
     setBusy(true);
     try {
-      const { theme: saved } = await orcamentosApi.saveSiteTheme(t);
-      onSaved(saved);
-      showToast("Tema salvo. O site atualiza em até 5 minutos.");
+      const r = await orcamentosApi.saveSiteTheme(t);
+      onSaved(r.theme);
+      showToast(
+        r.warning
+          ? `Tema salvo, mas sem inglês: ${r.warning}`
+          : r.translated
+            ? "Tema salvo. O inglês foi traduzido pelo Gemini."
+            : "Tema salvo. O site atualiza em até 5 minutos.",
+      );
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Falha ao salvar");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const translate = async () => {
+    if (!t.bar.text.pt.trim()) return showToast("Escreva o texto em português primeiro");
+    setTranslating(true);
+    try {
+      const en = await orcamentosApi.translateSiteThemeBar({ text: t.bar.text.pt, cta: t.bar.cta.pt });
+      setBar({ text: { ...t.bar.text, en: en.text }, cta: { ...t.bar.cta, en: en.cta } });
+      showToast("Traduzido. Confira e salve.");
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : "Falha ao traduzir");
+    } finally {
+      setTranslating(false);
     }
   };
 
@@ -120,7 +141,7 @@ function Editor({ theme, onClose, onSaved, showToast }: { theme: SeasonTheme; on
               <input className={inputClass} maxLength={140} value={t.bar.text.pt} onChange={(e) => setBar({ text: { ...t.bar.text, pt: e.target.value } })} />
             </label>
             <label className="grid gap-1.5">
-              <span className={labelClass}>Texto em inglês (vazio = não mostra em inglês)</span>
+              <span className={labelClass}>Texto em inglês {gemini ? "(vazio = o Gemini traduz ao salvar)" : "(vazio = não mostra em inglês)"}</span>
               <input className={inputClass} maxLength={140} value={t.bar.text.en} onChange={(e) => setBar({ text: { ...t.bar.text, en: e.target.value } })} />
             </label>
             <label className="grid gap-1.5">
@@ -131,6 +152,12 @@ function Editor({ theme, onClose, onSaved, showToast }: { theme: SeasonTheme; on
               <span className={labelClass}>Botão em inglês</span>
               <input className={inputClass} maxLength={30} value={t.bar.cta.en} onChange={(e) => setBar({ cta: { ...t.bar.cta, en: e.target.value } })} placeholder="Get a quote" />
             </label>
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+              <button type="button" className={btnSm} disabled={!gemini || translating} onClick={() => void translate()}>
+                {translating ? "Traduzindo…" : "Traduzir para inglês com Gemini"}
+              </button>
+              <span className="text-xs text-muted">{gemini ? "Refaz a tradução do texto e do botão; dá para ajustar antes de salvar." : "Configure GEMINI_API_KEY na Vercel para traduzir."}</span>
+            </div>
             <label className="grid gap-1.5 sm:col-span-2">
               <span className={labelClass}>Para onde o botão leva</span>
               <input className={inputClass} value={t.bar.link} onChange={(e) => setBar({ link: e.target.value })} placeholder="#contratar, #diagnostico, /contato ou https://…" />
@@ -152,6 +179,7 @@ export default function SiteThemes({ showToast }: { showToast: (m: string) => vo
   const [list, setList] = useState<SeasonTheme[] | null>(null);
   const [today, setToday] = useState("");
   const [migrated, setMigrated] = useState(true);
+  const [gemini, setGemini] = useState(false);
   const [editing, setEditing] = useState<SeasonTheme | null>(null);
 
   useEffect(() => {
@@ -161,6 +189,7 @@ export default function SiteThemes({ showToast }: { showToast: (m: string) => vo
         setList(r.themes);
         setToday(r.today);
         setMigrated(r.migrated);
+        setGemini(Boolean(r.gemini));
       })
       .catch((e) => {
         setList([]);
@@ -279,6 +308,7 @@ export default function SiteThemes({ showToast }: { showToast: (m: string) => vo
       {editing ? (
         <Editor
           theme={editing}
+          gemini={gemini}
           showToast={showToast}
           onClose={() => setEditing(null)}
           onSaved={(saved) => {
