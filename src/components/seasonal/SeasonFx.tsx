@@ -1,5 +1,6 @@
 /**
- * Efeitos dos temas: passam por cima das seções (abaixo do menu, cookies e WhatsApp), sem bloquear cliques.
+ * Efeitos dos temas: ficam entre o FUNDO das seções e o CONTEÚDO (textos, botões, cards, imagens),
+ * sem bloquear cliques. As camadas estão em index.css ("Temas: camadas").
  * - Natal: poucos flocos + Papai Noel com o trenó passando de vez em quando
  * - Ano Novo: fogos piscando bem transparentes no fundo
  * - Páscoa: coelho pulando pela parte de baixo da tela
@@ -10,9 +11,9 @@ import { useLocation } from "react-router";
 import { useSeason } from "../../lib/seasonal/useSeason";
 import { Bruxa, Coelho, Fogos, Morcego, Treno } from "./art";
 
-const FLAKES = Array.from({ length: 14 }, (_, i) => ({
-  left: (i * 7.3 + (i % 3) * 11) % 100,
-  size: 3 + ((i * 5) % 4),
+const FLAKES = Array.from({ length: 24 }, (_, i) => ({
+  left: (i * 4.3 + (i % 3) * 13) % 100,
+  size: 3 + ((i * 5) % 5),
   dur: 11 + ((i * 7) % 9),
   delay: -((i * 3.1) % 16),
 }));
@@ -30,13 +31,13 @@ export default function SeasonFx() {
   if (!season?.effects || pathname.startsWith("/curriculo")) return null;
 
   return (
-    <div aria-hidden className="season-fx pointer-events-none fixed inset-0 z-[35] overflow-hidden print:hidden">
+    <div aria-hidden className="season-fx pointer-events-none fixed inset-0 z-[1] overflow-hidden print:hidden">
       {season.slug === "natal" ? (
         <>
           {FLAKES.map((f, i) => (
             <i
               key={i}
-              className="season-flake absolute -top-3 block rounded-full bg-sky-200/80 dark:bg-white/70"
+              className={`season-flake absolute -top-3 block rounded-full ${i % 2 ? "bg-sky-400/70" : "bg-slate-400/70"} dark:bg-white/70`}
               style={{ left: `${f.left}%`, width: f.size, height: f.size, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }}
             />
           ))}
