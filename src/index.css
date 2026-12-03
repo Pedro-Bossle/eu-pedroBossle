@@ -502,7 +502,17 @@ html { -webkit-tap-highlight-color: transparent; }
 /* ---------- Barra de rolagem ---------- */
 :root { --sb-track: #f1f1f1; --sb-thumb: #c4c4c4; --sb-thumb-hover: #25d366; }
 .dark { --sb-track: #141414; --sb-thumb: #3a3a3a; --sb-thumb-hover: #25d366; }
-html { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) var(--sb-track); }
+/* scrollbar-color/width só no Firefox: Chrome/Edge 121+ ignoram o ::-webkit-scrollbar quando eles
+   estão definidos, e a barra voltava a ficar fininha e cinza, quase a padrão. */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) var(--sb-track); }
+}
+/* Cor da barra ao passar o mouse acompanha o tema sazonal */
+html[data-season="natal"] { --sb-thumb-hover: #d62828; }
+html[data-season="ano-novo"] { --sb-thumb-hover: #f5c84c; }
+html[data-season="pascoa"] { --sb-thumb-hover: #ef7aa5; }
+html[data-season="halloween"] { --sb-thumb-hover: #ff8a1f; }
+html[data-season="black-friday"] { --sb-thumb-hover: #00d492; }
 html::-webkit-scrollbar { width: 10px; height: 10px; }
 html::-webkit-scrollbar-track { background: var(--sb-track); }
 html::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 999px; border: 2px solid var(--sb-track); }

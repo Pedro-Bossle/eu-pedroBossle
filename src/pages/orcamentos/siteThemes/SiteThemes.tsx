@@ -17,9 +17,14 @@ const STATUS: Record<SeasonStatus, [string, string]> = {
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T12:00:00Z`) - Date.parse(`${a}T12:00:00Z`)) / 864e5);
 
-/** Prévia da barra do topo, igual à do site. */
-function BarPreview({ t, locale = "pt" }: { t: SeasonTheme; locale?: "pt" | "en" }) {
-  const { bar, cta, Icon } = SEASON_LOOK[t.slug];
+/**
+ * Prévia da barra do topo, igual à do site.
+ * mode: "auto" segue o modo do painel (claro/escuro); "light"/"dark" força uma versão.
+ */
+function BarPreview({ t, locale = "pt", mode = "auto" }: { t: SeasonTheme; locale?: "pt" | "en"; mode?: "auto" | "light" | "dark" }) {
+  const look = SEASON_LOOK[t.slug];
+  const { bar, cta } = mode === "auto" ? look.site : look[mode];
+  const Icon = look.Icon;
   const text = t.bar.text[locale];
   if (!t.bar.enabled || !text) return <p className="rounded-lg border border-dashed border-line px-3 py-2 text-xs text-muted">Sem barra no topo{t.bar.enabled && !text ? ` (falta o texto em ${locale === "pt" ? "português" : "inglês"})` : ""}</p>;
   return (
@@ -167,7 +172,28 @@ function Editor({ theme, gemini, onClose, onSaved, showToast }: { theme: SeasonT
 
         <div className="grid gap-2">
           <span className={labelClass}>Prévia da barra</span>
-          <BarPreview t={t} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["light", "No modo claro", "bg-[#f9f9f9]"],
+                ["dark", "No modo escuro", "bg-[#121212]"],
+              ] as const
+            ).map(([mode, label, page]) => (
+              <div key={mode} className="grid gap-1.5">
+                <span className="text-xs text-muted">{label}</span>
+                {/* Fundo da página do site por trás, para ver o contraste real */}
+                <div className={`rounded-xl border border-line p-2 ${page}`}>
+                  <BarPreview t={t} mode={mode} />
+                </div>
+              </div>
+            ))}
+          </div>
+          {t.bar.enabled && t.bar.text.en ? (
+            <>
+              <span className="mt-1 text-xs text-muted">Em inglês</span>
+              <BarPreview t={t} locale="en" />
+            </>
+          ) : null}
         </div>
       </div>
     </Sheet>
