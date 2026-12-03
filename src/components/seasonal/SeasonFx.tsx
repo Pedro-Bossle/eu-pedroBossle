@@ -30,6 +30,19 @@ export default function SeasonFx() {
   const { pathname } = useLocation();
   if (!season?.effects || pathname.startsWith("/curriculo")) return null;
 
+  // Páscoa: o coelho pula na beirada de baixo da tela, NA FRENTE do conteúdo (senão os cards
+  // o escondem, principalmente no celular), mas atrás do WhatsApp (z-50) e dos cookies (z-60).
+  if (season.slug === "pascoa")
+    return (
+      <div aria-hidden className="season-fx pointer-events-none fixed inset-x-0 bottom-0 z-[45] h-24 overflow-hidden print:hidden">
+        <div className="season-cross absolute bottom-1 left-0 w-[46px] sm:w-[56px]" style={{ animationDuration: "36s", animationDelay: "4s" }}>
+          <div className="season-hop">
+            <Coelho className="h-auto w-full drop-shadow-[0_3px_3px_rgb(0_0_0/0.18)]" />
+          </div>
+        </div>
+      </div>
+    );
+
   return (
     <div aria-hidden className="season-fx pointer-events-none fixed inset-0 z-[1] overflow-hidden print:hidden">
       {season.slug === "natal" ? (
@@ -66,13 +79,6 @@ export default function SeasonFx() {
         </div>
       ) : null}
 
-      {season.slug === "pascoa" ? (
-        <div className="season-cross absolute bottom-2 left-0 w-[46px] sm:w-[56px]" style={{ animationDuration: "36s", animationDelay: "4s" }}>
-          <div className="season-hop">
-            <Coelho className="h-auto w-full drop-shadow-[0_3px_3px_rgb(0_0_0/0.15)]" />
-          </div>
-        </div>
-      ) : null}
 
       {season.slug === "ano-novo"
         ? BURSTS.map((b, i) => (
