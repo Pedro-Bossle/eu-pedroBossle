@@ -317,9 +317,11 @@ export const orcamentosApi = {
     request<{ ok: boolean }>("/api/orcamentos/site/projects", { method: "PUT", body: JSON.stringify({ ids }) }),
   importSiteProjects: (projects: unknown[]) =>
     request<{ projects: SiteProject[] }>("/api/orcamentos/site/projects?action=import", { method: "POST", body: JSON.stringify({ projects }) }),
-  siteThemes: () => request<{ themes: SeasonTheme[]; today: string; migrated: boolean }>("/api/orcamentos/site/themes"),
+  siteThemes: () => request<{ themes: SeasonTheme[]; today: string; migrated: boolean; gemini?: boolean }>("/api/orcamentos/site/themes"),
   saveSiteTheme: (t: SeasonTheme) =>
-    request<{ theme: SeasonTheme }>("/api/orcamentos/site/themes", { method: "POST", body: JSON.stringify(t) }),
+    request<{ theme: SeasonTheme; translated?: boolean; warning?: string }>("/api/orcamentos/site/themes", { method: "POST", body: JSON.stringify(t) }),
+  translateSiteThemeBar: (pt: { text: string; cta: string }) =>
+    request<{ text: string; cta: string }>("/api/orcamentos/site/themes?action=translate", { method: "POST", body: JSON.stringify(pt) }),
   resetSiteTheme: (slug: string) =>
     request<{ theme: SeasonTheme }>(`/api/orcamentos/site/themes?slug=${encodeURIComponent(slug)}`, { method: "DELETE" }),
   siteKits: () => request<{ kits: BrandKit[] }>("/api/orcamentos/sites/kits"),
