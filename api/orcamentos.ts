@@ -28,6 +28,7 @@ const loaders: Record<string, () => Promise<{ default: RouteHandler }>> = {
   "public/contact": () => import("./_handlers/public/contact.js"),
   "public/diagnose": () => import("./_handlers/public/diagnose.js"),
   "public/projects": () => import("./_handlers/public/projects.js"),
+  "public/theme": () => import("./_handlers/public/theme.js"),
   "public/decision": () => import("./_handlers/public/decision.js"),
   "public/proposal": () => import("./_handlers/public/proposal.js"),
   "public/unlock": () => import("./_handlers/public/unlock.js"),
@@ -40,6 +41,7 @@ const loaders: Record<string, () => Promise<{ default: RouteHandler }>> = {
   "prospects/rules": () => import("./_handlers/prospects/rules.js"),
   "sites/kits": () => import("./_handlers/sites/kits.js"),
   "site/projects": () => import("./_handlers/site/projects.js"),
+  "site/themes": () => import("./_handlers/site/themes.js"),
   "sites/analyze": () => import("./_handlers/sites/analyze.js"),
   // Rotas dos bots (Authorization: Bearer dbb_…)
   "bot/leads": () => import("./_handlers/bot/leads.js"),

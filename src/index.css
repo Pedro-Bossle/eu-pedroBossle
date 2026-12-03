@@ -579,3 +579,55 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
   background: rgb(75 224 138 / 0.35);
   background-clip: content-box;
 }
+
+/* ===== Temas sazonais (Natal, Ano Novo, Páscoa, Halloween, Black Friday) ===== */
+.season-pop { animation: season-pop 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes season-pop { from { opacity: 0; scale: 0.4; } }
+@keyframes season-swing { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+.season-bar { animation: season-bar 0.5s ease-out both; }
+@keyframes season-bar { from { opacity: 0; transform: translateY(-100%); } }
+
+/* Passa de vez em quando: atravessa a tela no começo do ciclo e some no resto */
+.season-cross { animation: season-cross 48s linear infinite both; transform: translateX(-120%); }
+@keyframes season-cross {
+  0% { transform: translateX(-120%); opacity: 1; }
+  24% { transform: translateX(calc(100vw + 20%)); opacity: 1; }
+  24.01%, 100% { transform: translateX(calc(100vw + 20%)); opacity: 0; }
+}
+.season-bob { animation: season-bob 2.6s ease-in-out infinite; }
+@keyframes season-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-10px) rotate(2deg); } }
+.season-hop { animation: season-hop 0.7s cubic-bezier(0.3, 0, 0.7, 1) infinite; transform-origin: 50% 100%; }
+@keyframes season-hop {
+  0%, 100% { transform: translateY(0) scaleY(0.92); }
+  45% { transform: translateY(-26px) scaleY(1.04); }
+}
+.season-flap { animation: season-flap 0.35s ease-in-out infinite alternate; transform-origin: 50% 50%; }
+@keyframes season-flap { to { transform: scaleY(0.45); } }
+.season-flake { animation: season-fall linear infinite; opacity: 0.75; }
+@keyframes season-fall { to { transform: translate3d(28px, 105vh, 0); } }
+/* Fogos: abre, brilha fraquinho e some; longa pausa até o próximo */
+.season-burst { opacity: 0; animation: season-burst 14s ease-out infinite; }
+@keyframes season-burst {
+  0% { opacity: 0; transform: scale(0.2); }
+  4% { opacity: 0.22; }
+  12% { opacity: 0.16; transform: scale(1); }
+  20%, 100% { opacity: 0; transform: scale(1.12); }
+}
+.dark .season-burst { animation-name: season-burst-dark; }
+@keyframes season-burst-dark {
+  0% { opacity: 0; transform: scale(0.2); }
+  4% { opacity: 0.3; }
+  12% { opacity: 0.2; transform: scale(1); }
+  20%, 100% { opacity: 0; transform: scale(1.12); }
+}
+/* No escuro, um contorno claro para os personagens escuros (morcego, bruxa) não sumirem */
+.dark .season-fx svg { filter: drop-shadow(0 0 2px rgb(255 255 255 / 0.35)); }
+/* Celular: menos flocos e personagens menores (tamanho já ajustado no componente) */
+@media (max-width: 640px) {
+  .season-flake:nth-child(2n) { display: none; }
+  .season-burst { scale: 0.7; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .season-fx { display: none; }
+  .season-pop, .season-bar, .season-pop svg { animation: none !important; }
+}

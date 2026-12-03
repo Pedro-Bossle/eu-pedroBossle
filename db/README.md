@@ -31,7 +31,7 @@ Além do Neon, configure (Production + Preview):
 
 ## 3. Schema + RLS
 
-No SQL Editor do Neon, rode os arquivos `001`…`021` (nesta ordem), **ou**:
+No SQL Editor do Neon, rode os arquivos `001`…`025` (nesta ordem), **ou**:
 
 ```bash
 # com DATABASE_URL no ambiente
@@ -56,6 +56,7 @@ npm run db:migrate
 - `020` — Eventos do webhook da Meta.
 - `021` — Permissões das chaves dos bots (`bot_tokens.scopes`: funil, mensagens, instagram) e `prospect_leads.bot_message` (texto original do bot).
 - `022` — Aprendizado do funil: `prospect_learning_reports` (relatório semanal em markdown, baixado pela tela) e `prospect_guide` (guia de comunicação proposto pela IA e aprovado por você).
+- `025` — Temas sazonais do site (`site_themes`): datas, prioridade, efeitos e barra de aviso, editados em **Temas do site**. Sem a tabela, o site segue a agenda padrão de `src/lib/seasonal/schedule.ts`. Teste qualquer tema com `?tema=natal` (ou `ano-novo`, `pascoa`, `halloween`, `black-friday`; `?tema=off` sai).
 
 ### Prospecção
 
@@ -113,7 +114,8 @@ Saldo, faturas, investimentos, entradas × saídas por mês, gastos por categori
 
 | Variável | Uso |
 |---|---|
-| `PLUGGY_CLIENT_ID` / `PLUGGY_CLIENT_SECRET` | Credenciais do dashboard da Pluggy (ficam só no servidor) |
+| `PLUGGY_CLIENT_ID` / `PLUGGY_CLIENT_SECRET` | Credenciais do dashboard da Pluggy (ficam só no servidor) |
+
 | `GEMINI_API_KEY` / `GEMINI_MODEL` | Liga a análise do Gemini e a proposta de guia do Aprendizado do funil (migration 022). `GEMINI_MODEL` é opcional (padrão `gemini-2.5-flash`). Sem a chave, o relatório semanal sai só com números |
 | `PLUGGY_WEBHOOK_SECRET` | (opcional) segredo do webhook; sem ele é derivado do `ORCAMENTOS_SESSION_SECRET` |
 | `PLUGGY_WEBHOOK_URL` | (opcional) URL pública do webhook; padrão `https://orcamentos.devbossle.com.br/webhooks/pluggy` (vem do `ORCAMENTOS_PUBLIC_URL`) |

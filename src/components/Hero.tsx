@@ -257,6 +257,7 @@ const Hero = () => {
 
           <HeroBalloon
             href="#projetos"
+            decoSlot="balloon-0"
             title={t.hero.balloonProjects}
             description={t.hero.balloonProjectsDesc}
             icon={<BlocksIcon className="h-7 w-7" />}
@@ -271,6 +272,7 @@ const Hero = () => {
 
           <HeroBalloon
             href="#diagnostico"
+            decoSlot="balloon-1"
             title={locale === "pt" ? "Diagnóstico grátis" : "Free check-up"}
             description={locale === "pt" ? "Nota do seu site em 10 segundos" : "Your site's score in 10 seconds"}
             icon={
@@ -290,6 +292,7 @@ const Hero = () => {
 
           <HeroBalloon
             href="#contratar"
+            decoSlot="balloon-2"
             title={t.hero.balloonContact}
             description={t.hero.balloonContactDesc}
             icon={<PlaneIcon className="h-7 w-7" />}

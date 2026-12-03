@@ -16,6 +16,7 @@ import { WaIcon } from "./sales/ui";
 import { useAudience } from "../lib/audience";
 import { scrollToSection } from "../lib/scrollToSection";
 import AudienceToggle from "./recruiter/AudienceToggle";
+import SeasonDeco from "./seasonal/SeasonDeco";
 import type { Locale } from "../i18n/localize";
 
 const TOP_SCROLL_THRESHOLD = 48;
@@ -294,10 +295,12 @@ function Nav() {
           />
           <span
             onAnimationEnd={handleAnimationEnd}
-            className={`shrink-0 rounded-full bg-green-500 transition-all duration-300 ${
+            className={`relative shrink-0 rounded-full bg-green-500 transition-all duration-300 ${
               onHero ? "h-2.5 w-2.5 sm:h-3 sm:w-3" : "h-3.5 w-3.5 sm:h-4 sm:w-4"
             } ${isBouncing ? "animate-[bounce-dot_0.6s_ease-in-out_0.2s]" : ""}`}
-          />
+         >
+            <SeasonDeco slot="logo" />
+          </span>
           <span
             className={`ml-2 truncate font-bold transition-[font-size] duration-300 sm:ml-3 ${
               onHero ? "text-lg" : "text-xl sm:text-2xl"

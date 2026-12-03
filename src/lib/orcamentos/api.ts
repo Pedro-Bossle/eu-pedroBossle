@@ -37,6 +37,7 @@ import type {
   ProspectLead,
   PublicProposalPayload,
 } from "../../types/orcamentos";
+import type { SeasonTheme } from "../seasonal/schedule";
 
 async function request<T>(
   path: string,
@@ -316,6 +317,11 @@ export const orcamentosApi = {
     request<{ ok: boolean }>("/api/orcamentos/site/projects", { method: "PUT", body: JSON.stringify({ ids }) }),
   importSiteProjects: (projects: unknown[]) =>
     request<{ projects: SiteProject[] }>("/api/orcamentos/site/projects?action=import", { method: "POST", body: JSON.stringify({ projects }) }),
+  siteThemes: () => request<{ themes: SeasonTheme[]; today: string; migrated: boolean }>("/api/orcamentos/site/themes"),
+  saveSiteTheme: (t: SeasonTheme) =>
+    request<{ theme: SeasonTheme }>("/api/orcamentos/site/themes", { method: "POST", body: JSON.stringify(t) }),
+  resetSiteTheme: (slug: string) =>
+    request<{ theme: SeasonTheme }>(`/api/orcamentos/site/themes?slug=${encodeURIComponent(slug)}`, { method: "DELETE" }),
   siteKits: () => request<{ kits: BrandKit[] }>("/api/orcamentos/sites/kits"),
   saveSiteKit: (kit: BrandKitDraft) =>
     request<{ kit: BrandKit }>("/api/orcamentos/sites/kits", { method: "POST", body: JSON.stringify(kit) }),
