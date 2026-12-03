@@ -620,6 +620,8 @@ html::-webkit-scrollbar-thumb:hover { background: var(--sb-thumb-hover); }
   12% { opacity: 0.2; transform: scale(1); }
   20%, 100% { opacity: 0; transform: scale(1.12); }
 }
+/* Textos e botões que os bonequinhos voadores passam POR BAIXO (camada de efeitos é z-35) */
+html[data-season] .season-over { position: relative; z-index: 36; }
 .season-twinkle { animation: season-twinkle 1.8s ease-in-out infinite; }
 @keyframes season-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
 /* No escuro, um contorno claro para os personagens escuros (morcego, bruxa) não sumirem */

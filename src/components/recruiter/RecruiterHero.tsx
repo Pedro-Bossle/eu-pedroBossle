@@ -6,6 +6,7 @@ import { tx } from "../../i18n/localize";
 import { track } from "../../lib/track";
 import { btnDark, btnLine } from "../sales/ui";
 import AudienceToggle from "./AudienceToggle";
+import SeasonDeco from "../seasonal/SeasonDeco";
 
 const resume = resumeData as Resume;
 const GITHUB = "https://github.com/Pedro-Bossle";
@@ -30,10 +31,14 @@ export default function RecruiterHero() {
         <div>
           <AudienceToggle className="mb-8" />
           <p className="text-xs font-medium tracking-widest uppercase opacity-60 sm:text-sm">{locale === "pt" ? "Quem está por trás da .dev Bossle" : "The person behind .dev Bossle"}</p>
-          <h1 className="mt-3 text-5xl leading-[0.95] font-black tracking-tight sm:text-6xl md:text-7xl">
+          <h1 className="season-over mt-3 text-5xl leading-[0.95] font-black tracking-tight sm:text-6xl md:text-7xl">
             Pedro
             <br />
-            Bossle<span className="text-[#25d366]">.</span>
+            Bossle
+            <span className="relative inline-block text-[#25d366]">
+              .
+              <SeasonDeco slot="name-dot" />
+            </span>
           </h1>
           <p className="mt-6 max-w-xl text-base leading-relaxed opacity-75 md:text-lg">{first}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -53,7 +58,9 @@ export default function RecruiterHero() {
         </div>
 
         {/* Cartão de perfil */}
-        <aside className="relative md:rotate-[1.5deg] rounded-[28px] bg-white p-7 shadow-[0_40px_90px_-50px_rgb(0_0_0/0.5)] ring-1 ring-black/5 transition md:hover:rotate-0 dark:bg-[#161616] dark:ring-white/10">
+        {/* Wrapper sem overflow: segura os enfeites do tema por fora do cartão (orelhas por trás) */}
+        <div className="season-over group/profile relative isolate transition md:rotate-[1.5deg] md:hover:rotate-0">
+        <aside className="relative z-10 rounded-[28px] bg-white p-7 shadow-[0_40px_90px_-50px_rgb(0_0_0/0.5)] ring-1 ring-black/5 dark:bg-[#161616] dark:ring-white/10">
           <div className="flex items-center gap-3">
             <span className="grid size-14 place-items-center rounded-2xl bg-neutral-900 text-xl font-black text-white dark:bg-white dark:text-neutral-900">PB</span>
             <div>
@@ -99,6 +106,9 @@ export default function RecruiterHero() {
             ))}
           </p>
         </aside>
+        <SeasonDeco slot="profile-card" />
+        <SeasonDeco slot="profile-card-2" />
+        </div>
       </div>
     </section>
   );

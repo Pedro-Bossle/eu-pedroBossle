@@ -20,6 +20,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const today = todayInBrazil();
   const t = pickSeason(list, today);
-  res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=3600");
+  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
   return json(res, 200, { theme: t ? toPublic(t, today) : null, today });
 }

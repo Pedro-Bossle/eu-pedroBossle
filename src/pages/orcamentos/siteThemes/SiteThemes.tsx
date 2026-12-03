@@ -48,7 +48,7 @@ function Editor({ theme, gemini, onClose, onSaved, showToast }: { theme: SeasonT
           ? `Tema salvo, mas sem inglês: ${r.warning}`
           : r.translated
             ? "Tema salvo. O inglês foi traduzido pelo Gemini."
-            : "Tema salvo. O site atualiza em até 5 minutos.",
+            : "Tema salvo. O site atualiza em até 1 minuto.",
       );
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Falha ao salvar");
@@ -141,7 +141,7 @@ function Editor({ theme, gemini, onClose, onSaved, showToast }: { theme: SeasonT
               <input className={inputClass} maxLength={140} value={t.bar.text.pt} onChange={(e) => setBar({ text: { ...t.bar.text, pt: e.target.value } })} />
             </label>
             <label className="grid gap-1.5">
-              <span className={labelClass}>Texto em inglês {gemini ? "(vazio = o Gemini traduz ao salvar)" : "(vazio = não mostra em inglês)"}</span>
+              <span className={labelClass}>Texto em inglês {gemini ? "(vazio ou desatualizado = o Gemini traduz ao salvar)" : "(vazio = não mostra em inglês)"}</span>
               <input className={inputClass} maxLength={140} value={t.bar.text.en} onChange={(e) => setBar({ text: { ...t.bar.text, en: e.target.value } })} />
             </label>
             <label className="grid gap-1.5">

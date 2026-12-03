@@ -16,7 +16,7 @@ export default function Experience() {
   ].sort((a, b) => b.start.localeCompare(a.start));
   return (
     <section id="experiencia" className="mx-auto w-full max-w-5xl scroll-mt-(--header-h) px-4 py-16 sm:px-6 sm:py-20 md:px-8">
-      <SectionHead eyebrow={locale === "pt" ? "Trajetória" : "Journey"} title={locale === "pt" ? "Experiência e formação" : "Experience and education"} />
+      <SectionHead eyebrow={locale === "pt" ? "Trajetória" : "Journey"} title={locale === "pt" ? "Experiência e formação" : "Experience and education"} deco />
       <ol className="relative mt-10 grid gap-6 border-l-2 border-black/10 pl-6 sm:pl-8 dark:border-white/10">
         {items.map((it) => (
           <li key={`${it.title}-${it.place}`} className="relative">

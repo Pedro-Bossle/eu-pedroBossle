@@ -1,3 +1,4 @@
+import SeasonDeco from "./seasonal/SeasonDeco";
 import ProjectsCarousel from "./ProjectsCarousel";
 import { useLanguage } from "../i18n/LanguageContext";
 
@@ -13,8 +14,11 @@ function Projects() {
           <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
             {t.projects.eyebrow}
           </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-            {t.projects.title}
+          <h2 className="season-over mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+            <span className="relative isolate inline-block">
+              {t.projects.title}
+              <SeasonDeco slot="title" />
+            </span>
           </h2>
           <p className="text-base leading-relaxed opacity-70">
             {t.projects.subtitle}

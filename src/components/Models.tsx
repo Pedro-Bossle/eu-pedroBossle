@@ -11,7 +11,7 @@ function Models() {
   // 3 modelos sorteados a cada visita; o resto só no "ver mais"
   const [order] = useState(() => [...MODELS].sort(() => Math.random() - 0.5));
   const [all, setAll] = useState(false);
-  // Celular: carrossel com todos os modelos. Tela maior: grade com 3 + "ver mais".
+  // Celular: carrossel com todos. Tablet: grade 2×2 com 4. Computador: 3 por linha. Depois, "ver mais".
   const track = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
   const pt = locale === "pt";
@@ -53,7 +53,7 @@ function Models() {
       <p className="eyebrow text-sm font-medium uppercase tracking-widest opacity-60">
         {t.models.eyebrow}
       </p>
-      <h2 className="mt-2 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
+      <h2 className="season-over mt-2 max-w-2xl text-2xl font-semibold tracking-tight sm:text-3xl md:text-4xl">
         {t.models.title}
       </h2>
       <p className="mt-3 max-w-2xl text-base leading-relaxed opacity-70">
@@ -71,7 +71,7 @@ function Models() {
           return (
             <li
               key={m.id}
-              className={`${!all && i >= 3 ? "sm:hidden" : ""} flex w-[min(84%,340px)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-auto dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10`}
+              className={`${!all && i >= 4 ? "sm:hidden" : !all && i === 3 ? "lg:hidden" : ""} flex w-[min(84%,340px)] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-black/5 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:w-auto dark:bg-[#1a1a1a] dark:shadow-none dark:ring-white/10`}
             >
               <Link
                 to={`/modelos/${m.id}`}
@@ -166,7 +166,9 @@ function Models() {
           onClick={() => setAll(true)}
           className="mt-6 hidden sm:inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-black/15 px-5 text-sm font-semibold transition hover:border-neutral-900 dark:border-white/15 dark:hover:border-neutral-300"
         >
-          {locale === "pt" ? `Ver mais ${order.length - 3} modelos` : `See ${order.length - 3} more templates`}
+          {/* Tablet mostra 4 (grade 2×2); computador mostra 3 */}
+          <span className="lg:hidden">{locale === "pt" ? `Ver mais ${order.length - 4} modelos` : `See ${order.length - 4} more templates`}</span>
+          <span className="hidden lg:inline">{locale === "pt" ? `Ver mais ${order.length - 3} modelos` : `See ${order.length - 3} more templates`}</span>
           <span aria-hidden>↓</span>
         </button>
       ) : null}
