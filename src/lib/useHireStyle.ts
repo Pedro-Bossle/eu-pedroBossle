@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import {
   DEFAULT_HIRE_STYLE_ID,
   getHireStyle,
@@ -6,8 +6,26 @@ import {
   type HireStyle,
 } from "../data/hireStyles";
 
-export function hireCssVars(style: HireStyle): CSSProperties {
-  const t = style.tokens;
+/** O site está no modo escuro? (classe .dark no <html>, trocada pelo botão do menu) */
+export function useSiteDark(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const mo = new MutationObserver(cb);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+      return () => mo.disconnect();
+    },
+    () => document.documentElement.classList.contains("dark"),
+    () => false,
+  );
+}
+
+/** Tokens do estilo no modo atual: no escuro, os estilos claros usam a versão `dark`. */
+export function hireTokens(style: HireStyle, dark = false) {
+  return dark && style.dark ? { ...style.tokens, ...style.dark } : style.tokens;
+}
+
+export function hireCssVars(style: HireStyle, dark = false): CSSProperties {
+  const t = hireTokens(style, dark);
   return {
     ["--hire-bg" as string]: t.bg,
     ["--hire-ink" as string]: t.ink,

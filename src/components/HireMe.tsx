@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { HIRE_STYLES, preloadHireFont } from "../data/hireStyles";
-import { hireCssVars, useHireStyle } from "../lib/useHireStyle";
+import { hireCssVars, hireTokens, useHireStyle, useSiteDark } from "../lib/useHireStyle";
 import { Link } from "react-router";
 import { MODELS, isModelId } from "../data/models";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -65,7 +65,9 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
     return () => window.removeEventListener("hire:model", onModel);
   }, []);
 
-  const cssVars = hireCssVars(style);
+  // No modo escuro do site, os estilos claros usam a versão escura deles
+  const dark = useSiteDark();
+  const cssVars = hireCssVars(style, dark);
   const stepLabels = locale === "pt" ? ["Você", "Projeto", "Ideia"] : ["You", "Project", "Idea"];
   /** "Nada ainda" desmarca o resto (e vice-versa). */
   const nothing = tr(ALREADY_HAS[ALREADY_HAS.length - 1], locale);
@@ -313,14 +315,17 @@ function HireMe({ id = "contratar", heading = "h2", initialModel = "", children 
                     className="relative size-9 shrink-0 cursor-pointer overflow-hidden rounded-full transition-[transform,box-shadow] duration-200 hover:scale-110"
                     style={{
                       boxShadow: on
-                        ? `0 0 0 2px var(--hire-bg), 0 0 0 4px ${item.tokens.accent}`
-                        : "0 0 0 1px rgb(0 0 0 / 0.15)",
+                        ? `0 0 0 2px var(--hire-bg), 0 0 0 4px ${hireTokens(item, dark).accent}`
+                        : dark
+                          ? "0 0 0 1px rgb(255 255 255 / 0.18)"
+                          : "0 0 0 1px rgb(0 0 0 / 0.15)",
                       transform: on ? "scale(1.1)" : undefined,
                     }}
                   >
                     <span className="flex h-full w-full" aria-hidden>
-                      {item.swatch.map((c) => (
-                        <span key={`${item.id}-${c}`} className="h-full flex-1" style={{ background: c }} />
+                      {/* No escuro, a amostra mostra a versão escura do estilo */}
+                      {(dark && item.dark ? [hireTokens(item, true).bg, hireTokens(item, true).ink, hireTokens(item, true).accent] : item.swatch).map((c, ci) => (
+                        <span key={`${item.id}-${ci}`} className="h-full flex-1" style={{ background: c }} />
                       ))}
                     </span>
                   </button>

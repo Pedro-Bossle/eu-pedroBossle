@@ -39,6 +39,8 @@ export type HireStyle = {
   label: string;
   swatch: [string, string, string];
   tokens: HireStyleTokens;
+  /** Versão para o modo escuro do site (só nos estilos claros; troca só o que muda) */
+  dark?: Partial<HireStyleTokens>;
 };
 
 const lightFields = {
@@ -82,6 +84,12 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "120px 120px",
       letterSpacing: "-0.02em",
     },
+    dark: {
+      bg: "#111111", ink: "#f5f5f5", muted: "#a3a3a3", accent: "#f5f5f5", accentInk: "#111111",
+      surface: "#191919", border: "#2a2a2a", field: "#0d0d0d", fieldInk: "#f5f5f5", chip: "#f5f5f5",
+      pattern: "linear-gradient(180deg, transparent 0, transparent calc(100% - 1px), rgba(255,255,255,0.05) calc(100% - 1px))",
+      motif: svgBg(`<line x1="8" y1="8" x2="24" y2="8" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/><line x1="8" y1="8" x2="8" y2="24" stroke="#ffffff" stroke-opacity="0.1" stroke-width="1"/>`, 120, 120),
+    },
   },
   {
     id: "swiss",
@@ -109,6 +117,12 @@ export const HIRE_STYLES: HireStyle[] = [
         "linear-gradient(90deg, #c41e3a 0 8px, transparent 8px), repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(196,30,58,0.12) 47px, rgba(196,30,58,0.12) 48px)",
       motifSize: auto,
       letterSpacing: "0.04em",
+    },
+    dark: {
+      bg: "#0f0f0f", ink: "#fafafa", muted: "#a3a3a3", accent: "#e63950", accentInk: "#ffffff",
+      surface: "#171717", border: "#fafafa", field: "#0a0a0a", fieldInk: "#fafafa", chip: "#e63950",
+      pattern: "linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px)",
+      motif: "linear-gradient(90deg, #e63950 0 8px, transparent 8px), repeating-linear-gradient(0deg, transparent, transparent 47px, rgba(230,57,80,0.16) 47px, rgba(230,57,80,0.16) 48px)",
     },
   },
   {
@@ -142,6 +156,13 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "180px 180px",
       letterSpacing: "-0.01em",
+    },
+    dark: {
+      bg: "#1c1a12", ink: "#fdf8e1", muted: "#c8c1a3", accent: "#ff6b85", accentInk: "#1c1a12",
+      surface: "#26231a", border: "#fdf8e1", field: "#14130d", fieldInk: "#fdf8e1", chip: "#fdf8e1",
+      shadow: "5px 5px 0 #fdf8e1",
+      pattern: "repeating-linear-gradient(45deg, rgba(253,248,225,0.05) 0 2px, transparent 2px 10px), radial-gradient(circle at 12% 18%, rgba(232,93,117,0.55) 0 36px, transparent 37px), radial-gradient(circle at 88% 72%, rgba(56,189,248,0.5) 0 32px, transparent 33px), radial-gradient(circle at 70% 20%, rgba(250,204,21,0.5) 0 22px, transparent 23px)",
+      motif: svgBg(`<rect x="4" y="4" width="28" height="28" fill="none" stroke="#fdf8e1" stroke-opacity="0.5" stroke-width="3"/><rect x="48" y="40" width="24" height="24" fill="#e85d75" fill-opacity="0.7" stroke="#fdf8e1" stroke-opacity="0.6" stroke-width="3"/>`, 96, 96),
     },
   },
   {
@@ -177,6 +198,13 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "140px 140px",
       letterSpacing: "0",
+    },
+    dark: {
+      bg: "#141a2e", ink: "#e2e8f0", muted: "#94a3b8", accent: "#7c93ff", accentInk: "#0b1020",
+      surface: "#1b2340", border: "#2a3558", field: "#0f1528", fieldInk: "#e2e8f0", chip: "#7c93ff",
+      shadow: "10px 10px 24px rgba(0,0,0,0.45), -6px -6px 18px rgba(124,147,255,0.08)",
+      pattern: "radial-gradient(ellipse at 18% 10%, rgba(129,140,248,0.28) 0%, transparent 42%), radial-gradient(ellipse at 88% 85%, rgba(165,180,252,0.22) 0%, transparent 40%), radial-gradient(ellipse at 50% 50%, rgba(255,255,255,0.04) 0%, transparent 35%)",
+      motif: svgBg(`<circle cx="40" cy="40" r="28" fill="#7c93ff" fill-opacity="0.12"/><circle cx="40" cy="40" r="16" fill="#ffffff" fill-opacity="0.05"/>`, 80, 80),
     },
   },
   {
@@ -240,6 +268,13 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "200px 200px",
       letterSpacing: "0",
+    },
+    dark: {
+      bg: "#1e2028", ink: "#e4e6ee", muted: "#9aa0ae", accent: "#8a8ef0", accentInk: "#14151b",
+      surface: "#23262f", border: "#2e313c", field: "#181a21", fieldInk: "#e4e6ee", chip: "#8a8ef0",
+      shadow: "8px 8px 18px #15161c, -6px -6px 16px #2a2d38",
+      pattern: "radial-gradient(circle at 30% 30%, rgba(255,255,255,0.04), transparent 28%), radial-gradient(circle at 70% 65%, rgba(0,0,0,0.25), transparent 32%)",
+      motif: svgBg(`<circle cx="40" cy="40" r="26" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="8"/>`, 80, 80),
     },
   },
   {
@@ -372,6 +407,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "140px 140px",
       letterSpacing: "0.02em",
     },
+    dark: {
+      bg: "linear-gradient(135deg, #2a0f24 0%, #0c1f33 50%, #2a0f24 100%)", ink: "#fce7f3", muted: "#f9a8d4",
+      accent: "#f472b6", accentInk: "#2a0f24", surface: "#1d1222", border: "#9d2b6b", field: "#170c1a", fieldInk: "#fce7f3",
+      chip: "#f472b6", shadow: "0 10px 28px rgba(244,114,182,0.18)",
+      pattern: "radial-gradient(circle at 12% 18%, rgba(56,189,248,0.22) 0 28px, transparent 29px), radial-gradient(circle at 88% 22%, rgba(244,114,182,0.25) 0 36px, transparent 37px), radial-gradient(circle at 30% 78%, rgba(250,204,21,0.18) 0 24px, transparent 25px), radial-gradient(circle at 72% 70%, rgba(167,139,250,0.2) 0 40px, transparent 41px)",
+      motif: svgBg(`<circle cx="16" cy="16" r="10" fill="none" stroke="#f472b6" stroke-opacity="0.3" stroke-width="3"/><circle cx="56" cy="48" r="14" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="3"/><circle cx="40" cy="28" r="4" fill="#facc15" fill-opacity="0.4"/>`, 80, 80),
+    },
   },
   {
     id: "pixel-art",
@@ -438,6 +480,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "200px 200px",
       letterSpacing: "0.01em",
     },
+    dark: {
+      bg: "#1f1a14", ink: "#f5ede0", muted: "#b8a994", accent: "#f59e0b", accentInk: "#1f1a14",
+      surface: "#2a231b", border: "#8a6a46", field: "#17130e", fieldInk: "#f5ede0", chip: "#f59e0b",
+      shadow: "3px 5px 0 rgba(0,0,0,0.35)",
+      pattern: "repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(245,158,11,0.12) 27px, rgba(245,158,11,0.12) 28px), linear-gradient(90deg, rgba(245,158,11,0.08) 0 48px, transparent 48px)",
+      motif: svgBg(`<rect x="6" y="10" width="36" height="22" rx="2" fill="#2a231b" fill-opacity="0.8" stroke="#8a6a46" stroke-width="1" transform="rotate(-8 24 21)"/><rect x="38" y="40" width="30" height="18" rx="2" fill="#fde68a" fill-opacity="0.18" stroke="#f59e0b" stroke-opacity="0.35" stroke-width="1" transform="rotate(6 53 49)"/>`, 80, 80),
+    },
   },
   {
     id: "surrealism",
@@ -471,6 +520,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "180px 180px",
       letterSpacing: "0.01em",
     },
+    dark: {
+      bg: "linear-gradient(160deg, #1a1030 0%, #241f10 45%, #1c1236 100%)", ink: "#ede9fe", muted: "#b4adc9",
+      accent: "#a78bfa", accentInk: "#1a1030", surface: "#211838", border: "#5b4a99", field: "#150e26", fieldInk: "#ede9fe",
+      chip: "#a78bfa", shadow: "0 18px 40px rgba(0,0,0,0.4)",
+      pattern: "radial-gradient(circle at 72% 18%, rgba(253,224,71,0.55) 0 70px, transparent 71px), radial-gradient(circle at 14% 78%, rgba(124,58,237,0.35) 0 90px, transparent 91px), radial-gradient(circle at 55% 55%, rgba(251,113,133,0.18) 0 50px, transparent 51px)",
+      motif: svgBg(`<ellipse cx="40" cy="40" rx="28" ry="14" fill="none" stroke="#a78bfa" stroke-opacity="0.25" stroke-width="2" transform="rotate(-25 40 40)"/><circle cx="58" cy="22" r="8" fill="#fde047" fill-opacity="0.3"/>`, 80, 80),
+    },
   },
   {
     id: "bento",
@@ -502,6 +558,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: auto,
       letterSpacing: "-0.02em",
     },
+    dark: {
+      bg: "#0b0b0c", ink: "#f5f5f7", muted: "#a1a1a6", accent: "#2997ff", accentInk: "#ffffff",
+      surface: "#1c1c1e", border: "#2c2c2e", field: "#121214", fieldInk: "#f5f5f7", chip: "#2997ff",
+      shadow: "0 6px 24px rgba(0,0,0,0.4)",
+      pattern: svgBg(`<rect x="6" y="6" width="30" height="30" rx="8" fill="#1c1c1e" fill-opacity="0.7" stroke="#2c2c2e" stroke-width="1"/><rect x="42" y="10" width="32" height="18" rx="8" fill="#2997ff" fill-opacity="0.1" stroke="#2c2c2e" stroke-width="1"/><rect x="10" y="44" width="60" height="26" rx="10" fill="#1c1c1e" fill-opacity="0.55" stroke="#2c2c2e" stroke-width="1"/>`, 80, 80),
+      motif: "radial-gradient(circle at 85% 15%, rgba(41,151,255,0.14), transparent 30%)",
+    },
   },
   {
     id: "editorial",
@@ -531,6 +594,12 @@ export const HIRE_STYLES: HireStyle[] = [
         "linear-gradient(90deg, #b91c1c 0 3px, transparent 3px), repeating-linear-gradient(0deg, transparent, transparent 71px, rgba(23,23,23,0.1) 71px, rgba(23,23,23,0.1) 72px)",
       motifSize: auto,
       letterSpacing: "0",
+    },
+    dark: {
+      bg: "#141210", ink: "#f2eee6", muted: "#a8a29e", accent: "#ef4444", accentInk: "#ffffff",
+      surface: "#1b1815", border: "#f2eee6", field: "#0f0d0b", fieldInk: "#f2eee6", chip: "#ef4444",
+      pattern: "linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px)",
+      motif: "linear-gradient(90deg, #ef4444 0 3px, transparent 3px), repeating-linear-gradient(0deg, transparent, transparent 71px, rgba(255,255,255,0.08) 71px, rgba(255,255,255,0.08) 72px)",
     },
   },
   {
@@ -562,6 +631,13 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "120px 120px",
       letterSpacing: "-0.01em",
+    },
+    dark: {
+      bg: "#1a1210", ink: "#fff7ed", muted: "#d6c7b8", accent: "#f472b6", accentInk: "#1a1210",
+      surface: "#241a16", border: "#fff7ed", field: "#140e0c", fieldInk: "#fff7ed", chip: "#f472b6",
+      shadow: "6px 6px 0 #14b8a6",
+      pattern: "repeating-linear-gradient(135deg, rgba(219,39,119,0.16) 0 14px, rgba(20,184,166,0.14) 14px 28px, rgba(250,204,21,0.12) 28px 42px, rgba(59,130,246,0.14) 42px 56px)",
+      motif: svgBg(`<polygon points="40,6 50,30 76,30 55,46 63,72 40,56 17,72 25,46 4,30 30,30" fill="#f472b6" fill-opacity="0.14" stroke="#fff7ed" stroke-opacity="0.15" stroke-width="1"/>`, 80, 80),
     },
   },
   {
@@ -630,6 +706,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "160px 160px",
       letterSpacing: "0",
     },
+    dark: {
+      bg: "#1d1b18", ink: "#ece8df", muted: "#a8a29e", accent: "#ece8df", accentInk: "#1d1b18",
+      surface: "#25221e", border: "#6b655e", field: "#161411", fieldInk: "#ece8df", chip: "#ece8df",
+      shadow: "2px 2px 0 rgba(0,0,0,0.4)",
+      pattern: "repeating-linear-gradient(0deg, transparent, transparent 23px, rgba(236,232,223,0.08) 23px, rgba(236,232,223,0.08) 24px), linear-gradient(90deg, rgba(239,68,68,0.16) 0 2px, transparent 2px 48px)",
+      motif: svgBg(`<path d="M12 60 Q28 20 44 48 T76 28" fill="none" stroke="#ece8df" stroke-opacity="0.15" stroke-width="1.5" stroke-linecap="round"/><circle cx="44" cy="48" r="3" fill="#ece8df" fill-opacity="0.2"/>`, 80, 80),
+    },
   },
   {
     id: "ethereal",
@@ -663,6 +746,13 @@ export const HIRE_STYLES: HireStyle[] = [
       motifSize: "220px 220px",
       letterSpacing: "0.04em",
     },
+    dark: {
+      bg: "linear-gradient(180deg, #160f2b 0%, #10142e 50%, #160f2b 100%)", ink: "#e0e7ff", muted: "#a5a3c4",
+      accent: "#a78bfa", accentInk: "#160f2b", surface: "#1c1636", border: "#3b2f6b", field: "#120d24", fieldInk: "#e0e7ff",
+      chip: "#a78bfa", shadow: "0 16px 40px rgba(0,0,0,0.45)",
+      pattern: "radial-gradient(ellipse at 25% 15%, rgba(196,181,253,0.22), transparent 38%), radial-gradient(ellipse at 78% 75%, rgba(165,180,252,0.18), transparent 40%), radial-gradient(ellipse at 55% 40%, rgba(255,255,255,0.05), transparent 28%)",
+      motif: svgBg(`<ellipse cx="40" cy="40" rx="30" ry="18" fill="#c4b5fd" fill-opacity="0.1"/><ellipse cx="50" cy="28" rx="18" ry="12" fill="#a5b4fc" fill-opacity="0.08"/>`, 80, 80),
+    },
   },
   {
     id: "bohemian",
@@ -695,6 +785,13 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "160px 160px",
       letterSpacing: "0.06em",
+    },
+    dark: {
+      bg: "#241a12", ink: "#f3e7d3", muted: "#b8a48c", accent: "#ea7a45", accentInk: "#241a12",
+      surface: "#2d2118", border: "#7a5a3e", field: "#1b140e", fieldInk: "#f3e7d3", chip: "#ea7a45",
+      shadow: "0 8px 0 rgba(0,0,0,0.3)",
+      pattern: "radial-gradient(circle at 1px 1px, rgba(234,122,69,0.2) 1.2px, transparent 1.4px)",
+      motif: svgBg(`<circle cx="40" cy="40" r="22" fill="none" stroke="#ea7a45" stroke-opacity="0.18" stroke-width="1"/><path d="M40 18 L44 36 L62 36 L48 48 L52 66 L40 54 L28 66 L32 48 L18 36 L36 36 Z" fill="#ea7a45" fill-opacity="0.08"/>`, 80, 80),
     },
   },
   {
@@ -762,6 +859,12 @@ export const HIRE_STYLES: HireStyle[] = [
       ),
       motifSize: "240px 240px",
       letterSpacing: "0.03em",
+    },
+    dark: {
+      bg: "#1f1c18", ink: "#e7e0d4", muted: "#a8a29e", accent: "#c4b8a5", accentInk: "#1f1c18",
+      surface: "#27231e", border: "#4a443c", field: "#181512", fieldInk: "#e7e0d4", chip: "#c4b8a5",
+      pattern: "radial-gradient(ellipse at 30% 40%, rgba(255,255,255,0.04), transparent 45%), radial-gradient(ellipse at 75% 70%, rgba(196,184,165,0.06), transparent 40%)",
+      motif: svgBg(`<ellipse cx="36" cy="42" rx="26" ry="18" fill="#a8a29e" fill-opacity="0.08" transform="rotate(-12 36 42)"/><ellipse cx="52" cy="30" rx="14" ry="10" fill="#c4b8a5" fill-opacity="0.06" transform="rotate(18 52 30)"/>`, 80, 80),
     },
   },
 ];
