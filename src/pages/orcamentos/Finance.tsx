@@ -1,3 +1,5 @@
+// money e compactValue respeitam o "ocultar valores" do painel
+import { compactValue, money } from "./money";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { orcamentosApi } from "../../lib/orcamentos/api";
 import { peek, remember } from "../../lib/orcamentos/cache";
@@ -21,9 +23,6 @@ const VIEWS: { id: View; label: string }[] = [
 const smallLabel = labelClass;
 
 
-const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-const brlShort = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-const money = (n: number) => brl.format(n);
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const monthLabel = (k: string, style: "long" | "short" = "long") => {
   const [y, m] = k.split("-").map(Number);
@@ -369,7 +368,7 @@ function MonthlyChart({ months, selected, onPick }: { months: FinMonth[]; select
           <g key={t}>
             <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="var(--fin-grid)" strokeWidth={1} />
             <text x={pad.l - 6} y={y(t) + 3} textAnchor="end" className="fill-faint text-[10px]">
-              {brlShort.format(t)}
+              {compactValue(t)}
             </text>
           </g>
         ))}

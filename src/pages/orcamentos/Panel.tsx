@@ -37,7 +37,7 @@ import {
   proposalPdfBase64,
   proposalPdfFilename,
 } from "./downloadProposalPdf";
-import { money, uid } from "./money";
+import { money, setValuesHidden, uid, useValuesHidden, valuesHidden } from "./money";
 import ProposalPdfDocument from "./ProposalPdfDocument";
 import {
   appRoot,
@@ -194,6 +194,10 @@ function TrafficLights({ compact }: { compact?: boolean }) {
   );
 }
 
+/** Olho aberto / riscado (ocultar valores) */
+const EYE = "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z";
+const EYE_OFF = "M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2";
+
 function Icon({ d, paths }: { d?: string; paths?: string[] }) {
   return (
     <svg
@@ -332,6 +336,8 @@ function Panel({
     useState<PresetSection | "todos">("todos");
   const [profileForm, setProfileForm] = useState(profile);
   const [statusFilter, setStatusFilter] = useState<string>("todos");
+  // Ocultar valores (botão de olho): re-renderiza o painel e todos os R$ viram "R$ ••••"
+  const hideValues = useValuesHidden();
   const [dark, setDark] = useState(
     () => document.documentElement.classList.contains("dark"),
   );
@@ -981,6 +987,14 @@ function Panel({
       keywords: "email digest teste",
     },
     { id: "help", label: "Atalhos do teclado", hint: "?", icon: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", run: () => setHelpOpen(true), keywords: "ajuda teclas" },
+    {
+      id: "hide-values",
+      label: hideValues ? "Mostrar valores" : "Ocultar valores",
+      hint: "H",
+      icon: hideValues ? EYE : EYE_OFF,
+      run: () => setValuesHidden(!hideValues),
+      keywords: "esconder privacidade dinheiro reais valor olho",
+    },
     { id: "theme", label: dark ? "Usar tema claro" : "Usar tema escuro", icon: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z", run: () => setDark((d) => !d), keywords: "dark modo noite" },
     ...nav.map((n) => ({ id: `go-${n.id}`, label: `Ir para ${n.label}`, hint: n.group, icon: navIcons[n.id].join(""), run: () => go(n.id), keywords: n.short })),
   ];
@@ -1068,6 +1082,9 @@ function Panel({
         } else if (e.key === "?") {
           e.preventDefault();
           setHelpOpen(true);
+        } else if (e.key === "h" || e.key === "H") {
+          e.preventDefault();
+          setValuesHidden(!valuesHidden());
         }
       }
     };
@@ -1314,6 +1331,16 @@ function Panel({
             <span className="hidden max-w-[160px] truncate text-xs text-muted xl:inline xl:max-w-[200px]">
               {username}
             </span>
+            <button
+              type="button"
+              onClick={() => setValuesHidden(!hideValues)}
+              aria-label={hideValues ? "Mostrar valores (H)" : "Ocultar valores (H)"}
+              aria-pressed={hideValues}
+              title={hideValues ? "Mostrar valores (H)" : "Ocultar valores (H)"}
+              className={`grid size-9 place-items-center rounded-full border transition-colors ${hideValues ? "border-accent/40 bg-accent/10 text-accent-text" : "border-line text-muted hover:border-line-strong hover:text-ink"} ${focusRing}`}
+            >
+              <Icon d={hideValues ? EYE_OFF : EYE} />
+            </button>
             <button
               type="button"
               onClick={toggleDark}
@@ -3153,6 +3180,7 @@ function Panel({
             {[
               ["Ctrl K  ou  /", "Buscar clientes, orçamentos, leads e ações"],
               ["N", "Nova tarefa"],
+              ["H", "Ocultar ou mostrar valores (R$)"],
               ["?", "Mostrar estes atalhos"],
               ["Esc", "Fechar painel, menu ou busca"],
               ["Ctrl Enter", "Registrar no histórico do cliente"],

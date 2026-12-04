@@ -1,3 +1,4 @@
+import { compactValue } from "../money";
 import { useMemo, useState } from "react";
 import type { OrcamentoClient, OrcamentoProposal } from "../../../types/orcamentos";
 import { BarList, Tooltip } from "../finance/charts";
@@ -123,7 +124,7 @@ export default function Results({ proposals, clients, onOpenClient }: { proposal
                 <g key={f}>
                   <line x1={pad.l} x2={W - pad.r} y1={y(f * max)} y2={y(f * max)} stroke="var(--adm-line)" />
                   <text x={pad.l - 8} y={y(f * max) + 3} textAnchor="end" className="fill-faint text-[10px] tabular-nums">
-                    {new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 }).format(f * max)}
+                    {compactValue(f * max)}
                   </text>
                 </g>
               ))}
