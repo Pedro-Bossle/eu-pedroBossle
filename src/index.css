@@ -656,3 +656,20 @@ html[data-season] main .band { animation: none !important; }
   .season-fx { display: none; }
   .season-pop, .season-bar, .season-pop svg, .season-twinkle { animation: none !important; }
 }
+
+/* ---------- Painel: barra de rolagem da barra lateral ----------
+   Fininha, arredondada e discreta nas cores do painel; mais forte com o mouse em
+   cima dela. (O Chrome não redesenha a barra quando o mouse só entra no menu, então
+   ela fica sempre visível, bem suave.) A margem/padding no menu afasta a barra do texto. */
+.adm-scroll { scrollbar-gutter: stable; }
+.adm-scroll::-webkit-scrollbar { width: 6px; }
+.adm-scroll::-webkit-scrollbar-track { background: transparent; margin-block: 6px; }
+.adm-scroll::-webkit-scrollbar-thumb { background: var(--adm-line); border-radius: 999px; }
+.adm-scroll::-webkit-scrollbar-thumb:hover { background: var(--adm-line-strong); }
+.adm-scroll::-webkit-scrollbar-thumb:active { background: var(--adm-faint); }
+.adm-scroll::-webkit-scrollbar-button { display: none; height: 0; }
+/* Firefox (no Chrome/Edge essas propriedades anulariam o estilo acima) */
+@supports not selector(::-webkit-scrollbar) {
+  .adm-scroll { scrollbar-width: thin; scrollbar-color: var(--adm-line) transparent; }
+  .adm-scroll:hover { scrollbar-color: var(--adm-line-strong) transparent; }
+}
