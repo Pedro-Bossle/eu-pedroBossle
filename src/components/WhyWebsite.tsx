@@ -6,9 +6,10 @@ import { useLanguage } from "../i18n/LanguageContext";
  * "Guia para continuar invisível": a seção fica presa na tela e a rolagem só
  * avança os passos, um por vez. No fim, todos são riscados e aparece a virada.
  *
- * Só prende UMA vez por carregamento: depois que a pessoa passa da seção, ela
- * encolhe para o tamanho normal (já concluída) e a posição da página é compensada.
- * Assim, voltar ao topo ou rolar para cima não fica "travando" aqui de novo.
+ * Só prende UMA vez por carregamento: depois que a seção prendeu a tela (ou foi
+ * pulada pelo menu), ao sair dela para qualquer lado ela encolhe para o tamanho
+ * normal (já concluída). Se a altura que some estava acima da tela, a posição da
+ * página é compensada. Assim, rolar de novo ou voltar ao topo não trava aqui.
  */
 function WhyWebsite() {
   const { t } = useLanguage();
@@ -18,7 +19,8 @@ function WhyWebsite() {
   const [done, setDone] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const collapsedRef = useRef(false);
-  const passedRef = useRef(false); // já passou da seção inteira (vai encolher quando a rolagem parar)
+  const enteredRef = useRef(false); // a seção já prendeu a tela alguma vez
+  const leftRef = useRef(false); // saiu dela (para cima ou para baixo): encolhe quando a rolagem parar
   const heightBefore = useRef(0);
   const steps = t.why.steps;
   const stepCount = steps.length;
@@ -31,7 +33,9 @@ function WhyWebsite() {
       if (!el || collapsedRef.current) return;
       const r = el.getBoundingClientRect();
       const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
-      if (r.bottom <= header) passedRef.current = true;
+      if (r.top <= header + 1 && r.bottom > header) enteredRef.current = true;
+      // passou dela inteira (inclusive pulando pelo menu) ou, depois de entrar, voltou para cima
+      if (r.bottom <= header || (enteredRef.current && r.top > header + 4)) leftRef.current = true;
       const track = Math.max(1, r.height - (window.innerHeight - header));
       const progress = Math.min(1, Math.max(0, (header - r.top) / track));
       const next = Math.min(stepCount - 1, Math.floor(progress * (stepCount + 1)));
@@ -59,8 +63,9 @@ function WhyWebsite() {
     if (collapsed) return;
     const id = window.setInterval(() => {
       const el = sectionRef.current;
-      if (!el || !passedRef.current || lenis?.isScrolling) return;
-      heightBefore.current = el.offsetHeight;
+      if (!el || !leftRef.current || lenis?.isScrolling) return;
+      // só compensa a rolagem se a seção estiver acima da tela (a altura que some fica para trás)
+      heightBefore.current = el.getBoundingClientRect().top < 0 ? el.offsetHeight : 0;
       collapsedRef.current = true;
       setActive(stepCount - 1);
       setDone(true);

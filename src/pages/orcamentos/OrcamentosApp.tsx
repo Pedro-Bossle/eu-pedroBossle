@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { lazyRetry } from "../../lib/lazyRetry";
+import { Suspense, useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { orcamentosApi } from "../../lib/orcamentos/api";
 import type {
@@ -12,7 +13,7 @@ import Login from "./Login";
 import Panel from "./Panel";
 import ResetPassword from "./ResetPassword";
 
-const SiteWindow = lazy(() => import("./sites/SiteWindow"));
+const SiteWindow = lazyRetry(() => import("./sites/SiteWindow"));
 
 function publicTokenFromPath(pathname: string): string | null {
   const match = pathname.match(/\/p\/([^/]+)\/?$/);
