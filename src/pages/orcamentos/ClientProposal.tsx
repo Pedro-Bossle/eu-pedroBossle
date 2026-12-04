@@ -11,7 +11,7 @@ import {
   downloadProposalPdf,
   proposalPdfFilename,
 } from "./downloadProposalPdf";
-import { money } from "./money";
+import { moneyRaw as money } from "./money";
 import ProposalPdfDocument from "./ProposalPdfDocument";
 
 type Props = { token: string };

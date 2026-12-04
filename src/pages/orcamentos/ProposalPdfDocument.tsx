@@ -6,7 +6,7 @@ import type {
   OrcamentoProposal,
 } from "../../types/orcamentos";
 import { proposalValidityEnd } from "../../lib/orcamentos/validity";
-import { money } from "./money";
+import { moneyRaw as money } from "./money";
 
 const LINK_TYPE: Record<string, string> = {
   pagina_teste: "Página teste",

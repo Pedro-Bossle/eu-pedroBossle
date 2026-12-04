@@ -15,9 +15,7 @@ export const CAT_OTHER = "var(--cat-other)";
 export const C_IN = "var(--fin-in)";
 export const C_OUT = "var(--fin-out)";
 
-export { money } from "../money";
-const brlShort = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
-export const moneyShort = (n: number) => `R$ ${brlShort.format(n)}`;
+export { money, moneyShort, compactValue } from "../money";
 
 /** Cor estável por categoria: as 6 maiores dos últimos 6 meses ganham cor, o resto é "Outros". */
 export function categoryColors(categories: { category: string; history: number[] }[]) {
