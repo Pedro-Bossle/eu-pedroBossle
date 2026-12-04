@@ -21,7 +21,8 @@ function WhyWebsite() {
   const collapsedRef = useRef(false);
   const enteredRef = useRef(false); // a seção já prendeu a tela alguma vez
   const leftRef = useRef(false); // saiu dela (para cima ou para baixo): encolhe quando a rolagem parar
-  const heightBefore = useRef(0);
+  /** posição (na tela) da seção logo abaixo do guia, medida antes de encolher */
+  const anchorBefore = useRef<number | null>(null);
   const steps = t.why.steps;
   const stepCount = steps.length;
 
@@ -65,7 +66,8 @@ function WhyWebsite() {
       const el = sectionRef.current;
       if (!el || !leftRef.current || lenis?.isScrolling) return;
       // só compensa a rolagem se a seção estiver acima da tela (a altura que some fica para trás)
-      heightBefore.current = el.getBoundingClientRect().top < 0 ? el.offsetHeight : 0;
+      const below = el.nextElementSibling;
+      anchorBefore.current = el.getBoundingClientRect().top < 0 && below ? below.getBoundingClientRect().top : null;
       collapsedRef.current = true;
       setActive(stepCount - 1);
       setDone(true);
@@ -74,16 +76,20 @@ function WhyWebsite() {
     return () => window.clearInterval(id);
   }, [collapsed, lenis, stepCount]);
 
-  // Compensa a altura que sumiu acima da tela, no mesmo quadro, para a página não pular
+  // Compensa a altura que sumiu acima da tela, no mesmo quadro, para a página não pular.
+  // Mede a seção de baixo antes e depois (o navegador às vezes já compensa sozinho, por
+  // "scroll anchoring"; calcular pela altura somava duas vezes e jogava a página para cima).
   useLayoutEffect(() => {
     const el = sectionRef.current;
-    if (!collapsed || !el || !heightBefore.current) return;
-    const diff = heightBefore.current - el.offsetHeight;
-    heightBefore.current = 0;
-    if (diff <= 0) return;
-    const y = window.scrollY - diff;
+    const before = anchorBefore.current;
+    anchorBefore.current = null;
+    if (!collapsed || !el || before === null) return;
+    const below = el.nextElementSibling;
+    if (!below) return;
+    const delta = below.getBoundingClientRect().top - before;
+    const y = Math.max(0, window.scrollY + delta);
     if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
-    else window.scrollTo(0, y);
+    else if (Math.abs(delta) > 0.5) window.scrollTo(0, y);
   }, [collapsed, lenis]);
 
   const goHire = () => {
