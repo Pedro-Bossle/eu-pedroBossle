@@ -381,17 +381,17 @@ const Hero = () => {
       </div>
 
       {/* =====================================================
-          DÚVIDAS — PERGUNTA E RESPOSTA ENTRAM PELA DIREITA
+          DÚVIDAS — PERGUNTA E RESPOSTA ENTRAM PELA DIREITA (como o medidor)
           ===================================================== */}
 
       <div
         aria-hidden
-        // Para no espaço livre acima dos balões (não cobre o balão em que o mouse está)
-        className={`pointer-events-none fixed top-[max(84px,11vh)] right-0 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          active === "faq" ? "-translate-x-[max(24px,4vw)] rotate-[-4deg] opacity-100" : "translate-x-full rotate-12 opacity-0"
+        // Mesmo lugar e mesmo movimento do medidor do Diagnóstico (entra pela direita, no meio da tela)
+        className={`pointer-events-none fixed top-1/2 right-0 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          active === "faq" ? "-translate-x-8 -translate-y-1/2 rotate-0 opacity-100" : "translate-x-full -translate-y-1/2 rotate-12 opacity-0"
         }`}
       >
-        <FaqIcon className="h-36 w-44 drop-shadow-xl lg:h-44 lg:w-52" />
+        <FaqIcon className="h-36 w-44 drop-shadow-xl sm:h-44 sm:w-52" />
       </div>
 
       {/* =====================================================
