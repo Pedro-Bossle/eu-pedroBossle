@@ -1,14 +1,5 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from "react";
+import { lazyRetry } from "../../lib/lazyRetry";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import MailIcon from "../../components/icons/MailIcon";
 import WhatsAppIcon from "../../components/icons/WhatsAppIcon";
@@ -78,12 +69,12 @@ import { CLIENT_CREATED, convertToClient } from "./crm/events";
 import type { CrmSearchResult, CrmTask, CrmToday } from "../../types/orcamentos";
 
 // Telas pesadas carregam só quando abertas (gráficos, calendário, widget da Pluggy)
-const Funnel = lazy(() => import("./Funnel"));
-const Instagram = lazy(() => import("./Instagram"));
-const Finance = lazy(() => import("./Finance"));
-const Sites = lazy(() => import("./sites/Sites"));
-const SiteProjects = lazy(() => import("./siteProjects/SiteProjects"));
-const SiteThemes = lazy(() => import("./siteThemes/SiteThemes"));
+const Funnel = lazyRetry(() => import("./Funnel"));
+const Instagram = lazyRetry(() => import("./Instagram"));
+const Finance = lazyRetry(() => import("./Finance"));
+const Sites = lazyRetry(() => import("./sites/Sites"));
+const SiteProjects = lazyRetry(() => import("./siteProjects/SiteProjects"));
+const SiteThemes = lazyRetry(() => import("./siteThemes/SiteThemes"));
 
 type Tab =
   | "today"

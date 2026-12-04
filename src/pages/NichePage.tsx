@@ -1,4 +1,5 @@
-import { lazy, Suspense } from "react";
+import { lazyRetry } from "../lib/lazyRetry";
+import { Suspense } from "react";
 import { Link, useParams } from "react-router";
 import { MODELS } from "../data/models";
 import { NICHES, nicheBySlug } from "../data/niches";
@@ -9,9 +10,9 @@ import { COPY } from "../components/sales/copy";
 import { WaIcon, btnLine, btnWa, card } from "../components/sales/ui";
 import NotFound from "./NotFound";
 
-const Process = lazy(() => import("../components/sales/Process"));
-const Faq = lazy(() => import("../components/sales/Faq"));
-const Diagnostico = lazy(() => import("../components/sales/Diagnostico"));
+const Process = lazyRetry(() => import("../components/sales/Process"));
+const Faq = lazyRetry(() => import("../components/sales/Faq"));
+const Diagnostico = lazyRetry(() => import("../components/sales/Diagnostico"));
 
 const C = COPY.niche;
 

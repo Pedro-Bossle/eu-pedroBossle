@@ -1,19 +1,20 @@
-import { lazy, Suspense } from "react";
+import { lazyRetry } from "../lib/lazyRetry";
+import { Suspense } from "react";
 import DeferredMount from "../components/DeferredMount";
 import Hero from "../components/Hero";
 import { useAudience } from "../lib/audience";
 
-const Projects = lazy(() => import("../components/Projects"));
-const Models = lazy(() => import("../components/Models"));
-const WhyWebsite = lazy(() => import("../components/WhyWebsite"));
-const HireMe = lazy(() => import("../components/HireMe"));
-const Process = lazy(() => import("../components/sales/Process"));
-const Diagnostico = lazy(() => import("../components/sales/Diagnostico"));
-const Testimonials = lazy(() => import("../components/sales/Testimonials"));
-const Faq = lazy(() => import("../components/sales/Faq"));
-const Stack = lazy(() => import("../components/Stack"));
-const RecruiterHero = lazy(() => import("../components/recruiter/RecruiterHero"));
-const Experience = lazy(() => import("../components/recruiter/Experience"));
+const Projects = lazyRetry(() => import("../components/Projects"));
+const Models = lazyRetry(() => import("../components/Models"));
+const WhyWebsite = lazyRetry(() => import("../components/WhyWebsite"));
+const HireMe = lazyRetry(() => import("../components/HireMe"));
+const Process = lazyRetry(() => import("../components/sales/Process"));
+const Diagnostico = lazyRetry(() => import("../components/sales/Diagnostico"));
+const Testimonials = lazyRetry(() => import("../components/sales/Testimonials"));
+const Faq = lazyRetry(() => import("../components/sales/Faq"));
+const Stack = lazyRetry(() => import("../components/Stack"));
+const RecruiterHero = lazyRetry(() => import("../components/recruiter/RecruiterHero"));
+const Experience = lazyRetry(() => import("../components/recruiter/Experience"));
 
 function Home() {
   const audience = useAudience();

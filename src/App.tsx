@@ -1,22 +1,23 @@
-import { lazy, Suspense } from "react";
+import { lazyRetry } from "./lib/lazyRetry";
+import { Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import "./App.css";
 import Layout from "./components/Layout/Layout";
 import Home from "./pages/Home";
 
-const ResumePage = lazy(() => import("./pages/Resume"));
-const ModelPreview = lazy(() => import("./pages/ModelPreview"));
-const CasesPage = lazy(() => import("./pages/CasesPage"));
-const ContatoPage = lazy(() => import("./pages/Contato"));
-const PrivacyPage = lazy(() =>
+const ResumePage = lazyRetry(() => import("./pages/Resume"));
+const ModelPreview = lazyRetry(() => import("./pages/ModelPreview"));
+const CasesPage = lazyRetry(() => import("./pages/CasesPage"));
+const ContatoPage = lazyRetry(() => import("./pages/Contato"));
+const PrivacyPage = lazyRetry(() =>
   import("./pages/Legal").then((m) => ({ default: m.PrivacyPage })),
 );
-const TermsPage = lazy(() =>
+const TermsPage = lazyRetry(() =>
   import("./pages/Legal").then((m) => ({ default: m.TermsPage })),
 );
-const NichePage = lazy(() => import("./pages/NichePage"));
-const NotFound = lazy(() => import("./pages/NotFound"));
-const OrcamentosApp = lazy(() => import("./pages/orcamentos/OrcamentosApp"));
+const NichePage = lazyRetry(() => import("./pages/NichePage"));
+const NotFound = lazyRetry(() => import("./pages/NotFound"));
+const OrcamentosApp = lazyRetry(() => import("./pages/orcamentos/OrcamentosApp"));
 
 function isOrcamentosHost() {
   const host = window.location.hostname.toLowerCase();
