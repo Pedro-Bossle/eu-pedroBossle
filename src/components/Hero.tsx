@@ -321,13 +321,7 @@ const Hero = () => {
             decoSlot="balloon-3"
             title={locale === "pt" ? "Dúvidas" : "FAQ"}
             description={locale === "pt" ? "Prazo, preço, domínio e mais" : "Timeline, price, domain and more"}
-            icon={
-              <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#16a34a]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
-                <path d="M10 9.5a2.2 2.2 0 1 1 3 2c-.6.3-1 .8-1 1.5" />
-                <circle cx="12" cy="16" r=".9" fill="currentColor" />
-              </svg>
-            }
+            icon={<FaqIcon className="h-7 w-8" mini />}
             onHover={() => showIcon("faq")}
             onLeave={hideIcon}
             onActivate={() => scrollToSection("#duvidas", lenis, 1.3)}
@@ -387,16 +381,17 @@ const Hero = () => {
       </div>
 
       {/* =====================================================
-          DÚVIDAS — PERGUNTA E RESPOSTA DESCEM DO TOPO
+          DÚVIDAS — PERGUNTA E RESPOSTA ENTRAM PELA DIREITA
           ===================================================== */}
 
       <div
         aria-hidden
-        className={`pointer-events-none fixed top-0 left-1/2 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          active === "faq" ? "-translate-x-1/2 translate-y-24 rotate-[-3deg] opacity-100" : "-translate-x-1/2 -translate-y-full rotate-6 opacity-0"
+        // Para no espaço livre acima dos balões (não cobre o balão em que o mouse está)
+        className={`pointer-events-none fixed top-[max(84px,11vh)] right-0 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          active === "faq" ? "-translate-x-[max(24px,4vw)] rotate-[-4deg] opacity-100" : "translate-x-full rotate-12 opacity-0"
         }`}
       >
-        <FaqIcon className="h-40 w-48 drop-shadow-xl sm:h-52 sm:w-64" />
+        <FaqIcon className="h-36 w-44 drop-shadow-xl lg:h-44 lg:w-52" />
       </div>
 
       {/* =====================================================
