@@ -4,7 +4,6 @@ import { caseSlug } from "../data/caseSlug";
 import { projectImage, useSiteProjects } from "../data/siteProjects";
 import type { Project } from "../types/project";
 import { useLanguage } from "../i18n/LanguageContext";
-import { useAudience } from "../lib/audience";
 import { tx, txList } from "../i18n/localize";
 
 const SWIPE_THRESHOLD = 60;
@@ -34,9 +33,10 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
       `}
     >
       {/* Lado da marca: cor do projeto, pontilhado, brilho e logo flutuando */}
-      <div className="relative order-1 h-40 overflow-hidden sm:h-56 md:order-2 md:h-auto md:w-[50%] md:self-stretch">
-        {/* Fundo de cor que se dissolve no cartão por máscara (sem camada branca por cima: não aparece emenda ao trocar) */}
-        <div aria-hidden className="pc-brand-bg pointer-events-none absolute inset-0 overflow-hidden" style={{ backgroundColor: project.visual.background }}>
+      <div className="relative order-1 h-40 sm:h-56 md:order-2 md:h-auto md:w-[50%] md:self-stretch">
+        {/* Fundo de cor que se dissolve no cartão por máscara. Ele passa da metade do cartão (o próprio
+            cartão corta nas bordas), então não existe uma borda reta no meio onde aparecia a linha. */}
+        <div aria-hidden className="pc-brand-bg pointer-events-none absolute inset-x-0 top-0 -bottom-16 overflow-hidden md:inset-y-0 md:right-0 md:-left-[45%]" style={{ backgroundColor: project.visual.background }}>
           <div className="absolute inset-0 bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] bg-size-[14px_14px] opacity-25" style={{ color: project.visual.accent }} />
           <div className="pc-glow absolute top-1/2 left-1/2 h-44 w-44 -translate-1/2 rounded-full opacity-45 blur-2xl md:h-64 md:w-64 md:blur-3xl" style={{ backgroundColor: project.visual.accent }} />
           <div className="absolute -right-10 -bottom-10 size-48 rounded-full border-[18px] opacity-15" style={{ borderColor: project.visual.accent }} />
@@ -59,7 +59,7 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
         </span>
       </div>
 
-      <div className="relative order-2 flex flex-1 flex-col justify-start gap-2.5 px-5 pt-3 pb-5 sm:gap-3 sm:px-6 sm:py-7 md:justify-center md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
+      <div className="relative z-10 order-2 flex flex-1 flex-col justify-start gap-2.5 px-5 pt-3 pb-5 sm:gap-3 sm:px-6 sm:py-7 md:justify-center md:order-1 md:w-[50%] md:gap-4 md:px-10 md:py-12">
         <p className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-[0.16em] uppercase">
           {txList(project.category, locale).slice(0, 2).map((c) => (
             <span key={c} className="rounded-full px-2.5 py-1" style={{ background: `color-mix(in srgb, ${project.visual.accent} 16%, transparent)`, color: "inherit" }}>
@@ -110,13 +110,9 @@ function ProjectSlide({ project, loadImage, active, onActivate }: { project: Pro
 const ProjectsCarousel = () => {
   const { t } = useLanguage();
   const all = useSiteProjects();
-  const audience = useAudience();
-  // No site de vendas, só o que está no ar (o cliente quer ver sites funcionando); no portfólio, tudo
-  const projects = useMemo(() => {
-    if (audience === "recruiter") return all;
-    const live = all.filter((p) => p.visibility !== "private" && p.link);
-    return live.length >= 3 ? live : all;
-  }, [all, audience]);
+  // Todos os projetos visíveis no painel, nos dois modos. Sistemas internos (sem link público)
+  // aparecem com o selo "Sistema interno". Para tirar um do site, use "ocultar" no painel.
+  const projects = all;
   const n = projects.length;
   /** [2 clones do fim] + reais + [2 clones do início]: loop sem salto e com vizinhos à vista */
   const track = useMemo(() => {
@@ -201,6 +197,45 @@ const ProjectsCarousel = () => {
     return () => window.clearTimeout(id);
   }, [pos, playing, next]);
 
+  // Trackpad (dois dedos para o lado) e Shift + rodinha: um projeto por gesto, ignorando a inércia
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef({ next, prev });
+  useEffect(() => {
+    navRef.current = { next, prev };
+  }, [next, prev]);
+  const empty = n === 0;
+  useEffect(() => {
+    const el = viewportRef.current;
+    if (!el) return;
+    let acc = 0;
+    let cooling = false;
+    let quiet = 0;
+    const onWheel = (e: WheelEvent) => {
+      const dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (Math.abs(dx) <= Math.abs(e.shiftKey ? 0 : e.deltaY)) return; // gesto vertical: deixa a página rolar
+      e.preventDefault();
+      window.clearTimeout(quiet);
+      // o gesto "acaba" depois de um respiro sem eventos (a inércia do trackpad não conta como novo gesto)
+      quiet = window.setTimeout(() => {
+        cooling = false;
+        acc = 0;
+      }, 180);
+      if (cooling) return;
+      acc += dx;
+      if (Math.abs(acc) > 36) {
+        if (acc > 0) navRef.current.next();
+        else navRef.current.prev();
+        cooling = true;
+        acc = 0;
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      window.clearTimeout(quiet);
+    };
+  }, [empty]);
+
   // Arrastar (mouse e toque): o cartão segue o dedo
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -249,13 +284,14 @@ const ProjectsCarousel = () => {
       aria-label={t.projects.title}
       tabIndex={0}
       onKeyDown={onKey}
-      onMouseEnter={() => window.matchMedia("(hover: hover)").matches && setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      // O tempo continua com o mouse em cima (antes parava e parecia travado); só pausa quando
+      // alguém navega pelo teclado (foco visível), para dar tempo de ler.
+      onFocus={(e) => (e.target as Element).matches(":focus-visible") && setPaused(true)}
       onBlur={() => setPaused(false)}
       style={{ "--pc-accent": current.visual.accent } as CSSProperties}
     >
       <div
+        ref={viewportRef}
         className={`pc-viewport -mx-4 overflow-hidden px-0 py-4 touch-pan-y select-none sm:-mx-6 md:-mx-8 ${dragX ? "cursor-grabbing" : "cursor-grab"}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
