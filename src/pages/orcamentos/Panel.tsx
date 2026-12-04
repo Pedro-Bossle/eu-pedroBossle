@@ -1367,7 +1367,7 @@ function Panel({
 
       <div className={`${shellClass} grid grid-cols-1 md:grid-cols-[210px_1fr] xl:grid-cols-[230px_1fr]`}>
         <aside className="hidden py-6 pr-3 md:sticky md:top-[65px] md:flex md:h-[calc(100dvh-65px)] md:flex-col md:pl-4 xl:pr-5 xl:pl-5">
-          <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto" aria-label="Menu principal">
+          <nav className="adm-scroll -mr-2 flex flex-1 flex-col gap-0.5 overflow-y-auto pr-2" aria-label="Menu principal">
             {nav.map((item, idx) => {
               const active = tab === item.id && !editing;
               const header = idx === 0 || nav[idx - 1]!.group !== item.group ? item.group : "";
