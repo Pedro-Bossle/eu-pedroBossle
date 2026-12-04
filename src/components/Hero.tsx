@@ -10,6 +10,7 @@ import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
 import { scrollToSection } from "../lib/scrollToSection";
+import { MOUNT_ALL } from "./DeferredMount";
 import { COPY } from "./sales/copy";
 import AudienceToggle from "./recruiter/AudienceToggle";
 import { WaIcon, btnLine, btnWa } from "./sales/ui";
@@ -121,6 +122,8 @@ const Hero = () => {
       return;
     }
 
+    // monta as seções de baixo já, enquanto a animação toca (a rolagem começa depois)
+    window.dispatchEvent(new Event(MOUNT_ALL));
     setTraveling(target);
     setActive(target);
 
