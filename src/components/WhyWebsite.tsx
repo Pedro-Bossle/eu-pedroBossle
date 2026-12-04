@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLenis } from "lenis/react";
 import { useLanguage } from "../i18n/LanguageContext";
 
 /**
  * "Guia para continuar invisível": a seção fica presa na tela e a rolagem só
  * avança os passos, um por vez. No fim, todos são riscados e aparece a virada.
+ *
+ * Só prende UMA vez por carregamento: depois que a pessoa passa da seção, ela
+ * encolhe para o tamanho normal (já concluída) e a posição da página é compensada.
+ * Assim, voltar ao topo ou rolar para cima não fica "travando" aqui de novo.
  */
 function WhyWebsite() {
   const { t } = useLanguage();
@@ -12,6 +16,10 @@ function WhyWebsite() {
   const sectionRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState(0);
   const [done, setDone] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const collapsedRef = useRef(false);
+  const passedRef = useRef(false); // já passou da seção inteira (vai encolher quando a rolagem parar)
+  const heightBefore = useRef(0);
   const steps = t.why.steps;
   const stepCount = steps.length;
 
@@ -20,9 +28,10 @@ function WhyWebsite() {
     const update = () => {
       raf = 0;
       const el = sectionRef.current;
-      if (!el) return;
+      if (!el || collapsedRef.current) return;
       const r = el.getBoundingClientRect();
       const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 0;
+      if (r.bottom <= header) passedRef.current = true;
       const track = Math.max(1, r.height - (window.innerHeight - header));
       const progress = Math.min(1, Math.max(0, (header - r.top) / track));
       const next = Math.min(stepCount - 1, Math.floor(progress * (stepCount + 1)));
@@ -45,6 +54,33 @@ function WhyWebsite() {
     };
   }, [lenis, stepCount]);
 
+  // Encolhe só com a página parada (não atrapalha uma rolagem em andamento, como um clique no menu)
+  useEffect(() => {
+    if (collapsed) return;
+    const id = window.setInterval(() => {
+      const el = sectionRef.current;
+      if (!el || !passedRef.current || lenis?.isScrolling) return;
+      heightBefore.current = el.offsetHeight;
+      collapsedRef.current = true;
+      setActive(stepCount - 1);
+      setDone(true);
+      setCollapsed(true);
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [collapsed, lenis, stepCount]);
+
+  // Compensa a altura que sumiu acima da tela, no mesmo quadro, para a página não pular
+  useLayoutEffect(() => {
+    const el = sectionRef.current;
+    if (!collapsed || !el || !heightBefore.current) return;
+    const diff = heightBefore.current - el.offsetHeight;
+    heightBefore.current = 0;
+    if (diff <= 0) return;
+    const y = window.scrollY - diff;
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo(0, y);
+  }, [collapsed, lenis]);
+
   const goHire = () => {
     lenis?.scrollTo("#contratar", { duration: 1.1 });
   };
@@ -54,9 +90,9 @@ function WhyWebsite() {
       ref={sectionRef}
       id="por-que"
       className="relative w-full scroll-mt-(--header-h)"
-      style={{ height: `calc(100svh + ${stepCount + 1} * 26svh)` }}
+      style={collapsed ? undefined : { height: `calc(100svh + ${stepCount + 1} * 26svh)` }}
     >
-      <div className="sticky top-(--header-h) flex h-[calc(100svh-var(--header-h))] items-center">
+      <div className={collapsed ? "flex items-center py-16 sm:py-24" : "sticky top-(--header-h) flex h-[calc(100svh-var(--header-h))] items-center"}>
         <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 md:px-8">
           <p className="eyebrow text-sm font-medium tracking-widest uppercase opacity-60 [@media(max-height:680px)]:hidden">{t.why.eyebrow}</p>
           <h2 className="season-over mt-2 max-w-2xl text-xl font-semibold tracking-tight sm:text-3xl md:text-4xl">{t.why.title}</h2>
