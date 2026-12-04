@@ -286,7 +286,7 @@ const Hero = () => {
             decoSlot="balloon-0"
             title={t.hero.balloonProjects}
             description={t.hero.balloonProjectsDesc}
-            icon={<BlocksIcon className="h-7 w-7" />}
+            icon={<BlocksIcon className="h-7 w-8" mini />}
             onHover={() => showIcon("blocks")}
             onLeave={hideIcon}
             onActivate={() => travelTo("blocks", "#projetos")}
@@ -336,7 +336,7 @@ const Hero = () => {
             decoSlot="balloon-2"
             title={t.hero.balloonContact}
             description={t.hero.balloonContactDesc}
-            icon={<PlaneIcon className="h-7 w-7" />}
+            icon={<PlaneIcon className="h-7 w-8" mini />}
             onHover={() => showIcon("contact")}
             onLeave={hideIcon}
             onActivate={() => travelTo("contact", "#contratar")}
