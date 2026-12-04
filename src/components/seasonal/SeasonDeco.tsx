@@ -8,7 +8,7 @@ import { useSeason } from "../../lib/seasonal/useSeason";
 import type { SeasonSlug } from "../../lib/seasonal/schedule";
 import { Abobora, Azevinho, Confete, Estrela, Etiqueta, Gorro, Morcego, MorcegoPendurado, Orelhas, Ovo, Pinheiro, Teia } from "./art";
 
-export type DecoSlot = "balloon-0" | "balloon-1" | "balloon-2" | "logo" | "cookie" | "cookie-card" | "fab" | "models-cta" | "title" | "name-dot" | "profile-card" | "profile-card-2";
+export type DecoSlot = "balloon-0" | "balloon-1" | "balloon-2" | "balloon-3" | "logo" | "cookie" | "cookie-card" | "fab" | "models-cta" | "title" | "name-dot" | "profile-card" | "profile-card-2";
 
 type Art = ComponentType<SVGProps<SVGSVGElement>>;
 /** [desenho, classes de posição/tamanho, atrás do elemento?] */

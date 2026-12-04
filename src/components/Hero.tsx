@@ -5,6 +5,7 @@ import HeroBalloon from "./HeroBalloon";
 import type { HeroIcon } from "./HeroBalloon";
 import BlocksIcon from "./icons/BlocksIcon";
 import PlaneIcon from "./icons/PlaneIcon";
+import FaqIcon from "./icons/FaqIcon";
 import { useLanguage } from "../i18n/LanguageContext";
 import { WA_DEFAULT, tr, waLink } from "../data/business";
 import { track } from "../lib/track";
@@ -25,12 +26,13 @@ const CHAT_MESSAGES = {
 function HeroChat({ messages }: { messages: readonly string[] }) {
   const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [i, setI] = useState(0);
-  const [phase, setPhase] = useState<"off" | "dots" | "msg">(reduce ? "msg" : "off");
+  // off: escondido embaixo (sem transição) · dots/msg: visível · out: sobe e esmaece devagar
+  const [phase, setPhase] = useState<"off" | "dots" | "msg" | "out">(reduce ? "msg" : "off");
   const [seen, setSeen] = useState(reduce); // já mostrou alguma mensagem?
 
   useEffect(() => {
     if (reduce) return;
-    const wait = phase === "off" ? (seen ? 1600 : 1800) : phase === "dots" ? 1700 : 4200;
+    const wait = phase === "off" ? (seen ? 900 : 1800) : phase === "dots" ? 1700 : phase === "msg" ? 4200 : 700;
     const timer = window.setTimeout(() => {
       if (phase === "off") {
         // A próxima mensagem só entra depois que o balão sumiu por completo
@@ -39,7 +41,8 @@ function HeroChat({ messages }: { messages: readonly string[] }) {
       } else if (phase === "dots") {
         setSeen(true);
         setPhase("msg");
-      } else setPhase("off");
+      } else if (phase === "msg") setPhase("out");
+      else setPhase("off");
     }, wait);
     return () => window.clearTimeout(timer);
   }, [phase, seen, reduce, messages.length]);
@@ -47,8 +50,12 @@ function HeroChat({ messages }: { messages: readonly string[] }) {
   return (
     <span
       aria-hidden
-      className={`absolute top-2 left-[calc(100%+1.6rem)] hidden origin-bottom-left items-center rounded-2xl rounded-bl-sm bg-[#25d366] px-3.5 py-2 text-sm leading-none font-semibold tracking-normal whitespace-nowrap text-[#06301a] shadow-[0_6px_14px_-6px_rgb(18_140_74/0.7)] transition-[opacity,transform] duration-700 ease-out sm:flex ${
-        phase === "off" ? "scale-50 opacity-0" : "scale-100 opacity-100"
+      className={`absolute top-2 left-[calc(100%+1.6rem)] hidden origin-bottom-left items-center rounded-2xl rounded-bl-sm bg-[#25d366] px-3.5 py-2 text-sm leading-none font-semibold tracking-normal whitespace-nowrap text-[#06301a] shadow-[0_6px_14px_-6px_rgb(18_140_74/0.7)] sm:flex ${
+        phase === "off"
+          ? "translate-y-2 scale-95 opacity-0 transition-none"
+          : phase === "out"
+            ? "-translate-y-2 opacity-0 blur-[2px] transition-[opacity,translate,filter] duration-700 ease-in-out"
+            : "translate-y-0 scale-100 opacity-100 blur-0 transition-[opacity,translate,scale,filter] duration-500 ease-out"
       }`}
     >
       {phase === "dots" || (phase === "off" && !seen) ? (
@@ -85,7 +92,15 @@ const Hero = () => {
   const [traveling, setTraveling] = useState<"blocks" | "contact" | null>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
   const clearTimeoutRef = useRef<number | null>(null);
-  const lenis = useLenis();
+  const travelingRef = useRef(false);
+  const lenis = useLenis((l) => {
+    // Rolando a página (inclusive pelos links do menu), a arte do balão some e não liga sozinha
+    // quando um balão passa por baixo do mouse parado.
+    if (!travelingRef.current && l.isScrolling) setActive(null);
+  });
+  useEffect(() => {
+    travelingRef.current = traveling !== null;
+  }, [traveling]);
 
   useEffect(() => {
     return () => {
@@ -97,6 +112,14 @@ const Hero = () => {
   const travelTo = (target: "blocks" | "contact", hash: string) => {
     if (scrollTimeoutRef.current) window.clearTimeout(scrollTimeoutRef.current);
     if (clearTimeoutRef.current) window.clearTimeout(clearTimeoutRef.current);
+
+    // Celular/tablet (toque): a arte voando por cima do texto durante a rolagem ficava estranha. Só rola.
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      setTraveling(null);
+      setActive(null);
+      scrollToSection(hash, lenis, 1.2);
+      return;
+    }
 
     setTraveling(target);
     setActive(target);
@@ -116,7 +139,7 @@ const Hero = () => {
   };
 
   const showIcon = (icon: HeroIcon) => {
-    if (traveling) return;
+    if (traveling || lenis?.isScrolling) return;
     setActive(icon);
   };
 
@@ -217,7 +240,7 @@ const Hero = () => {
               href="#contratar"
               onClick={(event) => {
                 event.preventDefault();
-                travelTo("contact", "#contratar");
+                scrollToSection("#contratar", lenis, 1.35);
               }}
               className={btnLine}
             >
@@ -227,7 +250,7 @@ const Hero = () => {
               href="#modelos"
               onClick={(event) => {
                 event.preventDefault();
-                travelTo("blocks", "#modelos");
+                scrollToSection("#modelos", lenis, 1.35);
               }}
               className={`${btnLine} hidden sm:inline-flex`}
             >
@@ -245,11 +268,13 @@ const Hero = () => {
             season-over
             relative
             z-20
-            flex
-            min-h-70
-            flex-col
-            justify-center
+            grid
+            grid-cols-2
             gap-3
+            md:flex
+            md:min-h-70
+            md:flex-col
+            md:justify-center
           "
         >
           {/* =================================================
@@ -285,6 +310,27 @@ const Hero = () => {
             onHover={() => showIcon("check")}
             onLeave={hideIcon}
             onActivate={() => scrollToSection("#diagnostico", lenis, 1.2)}
+          />
+
+          {/* =================================================
+              DÚVIDAS
+              ================================================= */}
+
+          <HeroBalloon
+            href="#duvidas"
+            decoSlot="balloon-3"
+            title={locale === "pt" ? "Dúvidas" : "FAQ"}
+            description={locale === "pt" ? "Prazo, preço, domínio e mais" : "Timeline, price, domain and more"}
+            icon={
+              <svg viewBox="0 0 24 24" className="h-6 w-6 text-[#16a34a]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+                <path d="M10 9.5a2.2 2.2 0 1 1 3 2c-.6.3-1 .8-1 1.5" />
+                <circle cx="12" cy="16" r=".9" fill="currentColor" />
+              </svg>
+            }
+            onHover={() => showIcon("faq")}
+            onLeave={hideIcon}
+            onActivate={() => scrollToSection("#duvidas", lenis, 1.3)}
           />
 
           {/* =================================================
@@ -338,6 +384,19 @@ const Hero = () => {
             <span className="text-xs opacity-60">/ 100</span>
           </span>
         </div>
+      </div>
+
+      {/* =====================================================
+          DÚVIDAS — PERGUNTA E RESPOSTA DESCEM DO TOPO
+          ===================================================== */}
+
+      <div
+        aria-hidden
+        className={`pointer-events-none fixed top-0 left-1/2 z-50 transition-[translate,rotate,opacity] duration-1000 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          active === "faq" ? "-translate-x-1/2 translate-y-24 rotate-[-3deg] opacity-100" : "-translate-x-1/2 -translate-y-full rotate-6 opacity-0"
+        }`}
+      >
+        <FaqIcon className="h-40 w-48 drop-shadow-xl sm:h-52 sm:w-64" />
       </div>
 
       {/* =====================================================
@@ -437,15 +496,17 @@ const Hero = () => {
           ===================================================== */}
 
       <a
-        href="#projetos"
+        href="#por-que"
         onClick={(event) => {
           event.preventDefault();
-          travelTo("blocks", "#projetos");
+          scrollToSection("#por-que", lenis, 1.1);
         }}
         className="
           absolute
           bottom-6
           left-1/2
+          hidden
+          md:block
 
           animate-[scroll-cue_1.8s_ease-in-out_infinite]
           motion-reduce:animate-none

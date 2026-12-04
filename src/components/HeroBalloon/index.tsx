@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import SeasonDeco, { type DecoSlot } from "../seasonal/SeasonDeco";
 
-export type HeroIcon = "github" | "contact" | "blocks" | "check";
+export type HeroIcon = "github" | "contact" | "blocks" | "check" | "faq";
 
 interface HeroBalloonProps {
   href: string;
@@ -30,8 +30,9 @@ const HeroBalloon = ({
     <div className="group/balloon relative isolate transition-[translate] duration-300 ease-out hover:-translate-x-1">
     <a
       href={href}
-      onMouseEnter={onHover}
-      onMouseLeave={onLeave}
+      // Só com mouse de verdade: no toque (celular) o "hover" ficava preso com a arte na tela
+      onPointerEnter={(e) => e.pointerType === "mouse" && onHover()}
+      onPointerLeave={(e) => e.pointerType === "mouse" && onLeave()}
       onClick={(event) => {
         if (!onActivate) return;
         event.preventDefault();
@@ -49,8 +50,12 @@ const HeroBalloon = ({
         border
         border-black/10
         bg-white
-        px-5
-        py-4
+        h-full
+        gap-2
+        px-3.5
+        py-3
+        sm:px-5
+        sm:py-4
 
         transition-[translate,box-shadow]
         duration-300
@@ -69,7 +74,10 @@ const HeroBalloon = ({
       <div className="relative z-10">
         <h2
           className="
+            text-[15px]
+            leading-tight
             font-semibold
+            sm:text-base
             transition-[translate]
             duration-300
             group-hover:-translate-x-1
@@ -81,7 +89,9 @@ const HeroBalloon = ({
         <p
           className="
             mt-1
+            hidden
             text-xs
+            sm:block
             opacity-70
             transition-opacity
             duration-300
@@ -101,9 +111,11 @@ const HeroBalloon = ({
           relative
           z-10
           flex
-          h-10
-          w-10
+          h-9
+          w-9
           shrink-0
+          sm:h-10
+          sm:w-10
           items-center
           justify-center
           rounded-full
