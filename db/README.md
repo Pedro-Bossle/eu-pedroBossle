@@ -104,7 +104,7 @@ Calendário de posts, agendamento (foto, carrossel, Reels, Story), biblioteca co
 3. Gere o token e cole em **Instagram → Conta**, ou configure `META_APP_ID`/`META_APP_SECRET` + a URL de redirecionamento no app da Meta e use o botão.
 4. O token é renovado automaticamente (cron diário) antes dos 60 dias.
 
-**Agendamento.** A API do Instagram não agenda sozinha: o painel guarda o post e publica na hora. A Vercel Hobby só permite cron diário (`vercel.json`), então o workflow `.github/workflows/instagram-scheduler.yml` chama `/api/orcamentos/cron?tasks=publish` a cada 10 min. Configure no GitHub (Settings → Secrets → Actions) `APP_URL` e `CRON_SECRET`. No plano Pro dá para trocar o cron do `vercel.json` para `*/5 * * * *`.
+**Agendamento.** A API do Instagram não agenda sozinha: o painel guarda o post e publica na hora. A Vercel Hobby só permite cron diário (`vercel.json`), e o `schedule` do GitHub atrasa horas, então o workflow `.github/workflows/instagram-scheduler.yml` fica ligado: chama `/api/orcamentos/cron?tasks=publish` a cada 5 min e, perto do limite de 6 h do job, dispara a si mesmo de novo (o `schedule` de 6 em 6 h só religa a corrente se ela parar). Configure no GitHub (Settings → Secrets → Actions) `APP_URL` e `CRON_SECRET`. No plano Pro dá para trocar o cron do `vercel.json` para `*/5 * * * *`.
 
 Mídias precisam ser URLs públicas: imagem **JPEG** (o upload do painel converte PNG/WebP), vídeo MP4/MOV. Reels levam alguns minutos para processar; o post fica “Publicando” e sai no próximo ciclo.
 
