@@ -1,12 +1,12 @@
 # Pendências do seu lado — CRM Dev Bossle
 
-Tudo que foi feito está na branch `claude/peaceful-sagan-d3j20b`. Esta lista é o que **só você** consegue fazer (contas, chaves, aprovações). Faça na ordem: os primeiros itens destravam os outros.
+Tudo que foi feito está na branch `peaceful-sagan-d3j20b`. Esta lista é o que **só você** consegue fazer (contas, chaves, aprovações). Faça na ordem: os primeiros itens destravam os outros.
 
 ---
 
 ## 1. Colocar no ar (15 min)
 
-- [ ] **Merge da branch na `main`** (GitHub → Pull requests → nova PR de `claude/peaceful-sagan-d3j20b` para `main`, ou me peça para abrir a PR).
+- [ ] **Merge da branch na `main`** (GitHub → Pull requests → nova PR de `peaceful-sagan-d3j20b` para `main`, ou me peça para abrir a PR).
 - [ ] **Migrations no banco de produção.** As tabelas novas (011 a 018) já existem na branch de preview do Neon, mas não na `main`.
   - Opção A: me mande a connection string da branch `main` do Neon que eu rodo.
   - Opção B: no seu computador, com a URL da `main`: `DATABASE_URL="postgresql://…" npm run db:migrate` (pode rodar mais de uma vez, só cria o que falta).
