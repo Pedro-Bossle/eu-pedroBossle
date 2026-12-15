@@ -22,11 +22,13 @@ function analyticsTag(mode: string): Plugin {
       let head = `<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}var c=null;try{c=localStorage.getItem("devbossle-consent")}catch(e){}gtag("consent","default",{ad_storage:"denied",ad_user_data:"denied",ad_personalization:"denied",analytics_storage:c==="granted"?"granted":"denied",wait_for_update:500});gtag("set","ads_data_redaction",true);</script>`;
       let body = "";
       if (/^GTM-[A-Z0-9]+$/.test(gtm)) {
-        head += `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');</script>`;
+        // Fora do painel (orcamentos.* ou /orcamentos): quem publica no contêiner do GTM
+        // não pode rodar script na sessão do admin (dados bancários, clientes)
+        head += `<script>(function(w,d,s,l,i){var h=location.hostname,p=location.pathname;if(h.indexOf('orcamentos.')===0||p==='/orcamentos'||p.indexOf('/orcamentos/')===0)return;w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${gtm}');</script>`;
         body += `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
       }
       if (/^G-[A-Z0-9]+$/.test(ga)) {
-        head += `<script async src="https://www.googletagmanager.com/gtag/js?id=${ga}"></script><script>gtag("js",new Date());gtag("config","${ga}");</script>`;
+        head += `<script>(function(){var h=location.hostname,p=location.pathname;if(h.indexOf('orcamentos.')===0||p==='/orcamentos'||p.indexOf('/orcamentos/')===0)return;var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtag/js?id=${ga}';document.head.appendChild(s);gtag("js",new Date());gtag("config","${ga}");})();</script>`;
       }
       // Depois do <meta charset> e viewport (charset precisa ficar no começo do arquivo)
       const anchor = /<meta name="viewport"[^>]*>/;
