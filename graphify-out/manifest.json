@@ -1,8 +1,8 @@
 {
   ".github/workflows/deploy.yml": {
-    "mtime": 1786542197.6729782,
-    "seen": 1793365414.2356663,
-    "ast_hash": "b255899e3b4b59a361fda0c46522544a",
+    "mtime": 1797368150.9208543,
+    "seen": 1797368206.1013203,
+    "ast_hash": "fea5f78548e258c7d0bebe4ab337434c",
     "semantic_hash": ""
   },
   "api/_handlers/auth/forgot-password.ts": {
@@ -684,15 +684,15 @@
     "semantic_hash": ""
   },
   "vercel.json": {
-    "mtime": 1796147251.558129,
-    "seen": 1797367546.1235437,
-    "ast_hash": "0f360487a717b25163fdeb880eefd3a9",
+    "mtime": 1797368126.1072357,
+    "seen": 1797368206.1241882,
+    "ast_hash": "dcd0edf00840061e86f7bca89b97126b",
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1796235809.2416906,
-    "seen": 1797367546.123546,
-    "ast_hash": "66009e89e5ee236ed6e6852dfab983e6",
+    "mtime": 1797368137.7189915,
+    "seen": 1797368206.1241899,
+    "ast_hash": "3f99062aee81cc3e011f2799036fd189",
     "semantic_hash": ""
   },
   ".agents/skills/neon-postgres/SKILL.md": {
@@ -2409,6 +2409,12 @@
     "mtime": 1796299849.1141827,
     "seen": 1797367546.1369557,
     "ast_hash": "82753a3ffddb5104f8f0cf1f1c5687a8",
+    "semantic_hash": ""
+  },
+  "public/.well-known/security.txt": {
+    "mtime": 1797368151.1561377,
+    "seen": 1797368206.1259358,
+    "ast_hash": "00014a1254418862a1ae3dc9f1603e61",
     "semantic_hash": ""
   },
   "package-lock.json": {
