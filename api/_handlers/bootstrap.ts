@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import bcrypt from "bcryptjs";
 import { withDb } from "../_lib/db.js";
@@ -14,7 +15,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   const secret = process.env.ORCAMENTOS_BOOTSTRAP_SECRET;
   const provided = String(req.headers["x-bootstrap-secret"] ?? "");
-  if (!secret || provided !== secret) {
+  const ok =
+    !!secret &&
+    secret.length >= 16 &&
+    provided.length === secret.length &&
+    timingSafeEqual(Buffer.from(provided), Buffer.from(secret));
+  if (!ok) {
     return json(res, 403, { error: "Bootstrap não autorizado" });
   }
 

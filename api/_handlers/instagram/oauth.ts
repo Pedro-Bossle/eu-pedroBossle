@@ -119,7 +119,8 @@ export async function callback(req: VercelRequest, res: VercelResponse) {
     return back("ig=ok");
   } catch (e) {
     console.error("instagram oauth:", e);
-    return back("ig=erro&msg=" + encodeURIComponent(e instanceof Error ? e.message : "Falha no login"));
+    // O detalhe fica só no log: a mensagem crua (banco, Graph API) iria parar na URL e no histórico
+    return back("ig=erro&msg=" + encodeURIComponent("Falha ao conectar o Instagram. Veja os logs do servidor."));
   }
 }
 

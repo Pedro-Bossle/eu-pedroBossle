@@ -56,18 +56,15 @@ export async function readSession(
     const sv = Number(payload.sv);
     if (!Number.isFinite(sv) || !Number.isInteger(sv)) return null;
 
-    let current = sv;
-    try {
-      current = await withDb(async (db) => {
-        const { rows } = await db.query(
-          "SELECT get_session_version($1::uuid) AS sv",
-          [payload.sub],
-        );
-        return Number(rows[0]?.sv ?? -1);
-      });
-    } catch {
-      current = sv;
-    }
+    // Se o banco falhar, a sessão não vale: aceitar o sv do próprio JWT deixaria um
+    // token antigo (de antes de redefinir a senha) entrar enquanto o banco estiver fora.
+    const current = await withDb(async (db) => {
+      const { rows } = await db.query(
+        "SELECT get_session_version($1::uuid) AS sv",
+        [payload.sub],
+      );
+      return Number(rows[0]?.sv ?? -1);
+    });
 
     if (current !== sv) return null;
 
