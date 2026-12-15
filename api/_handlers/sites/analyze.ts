@@ -45,7 +45,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const started = Date.now();
   if (!(await requireSession(req, res))) return;
   if (req.method !== "POST") return json(res, 405, { error: "Method not allowed" });
-  const limit = rateLimit(`kit-analyze:${clientIp(req)}`, 20, 10 * 60_000);
+  const limit = await rateLimit(`kit-analyze:${clientIp(req)}`, 20, 10 * 60_000);
   if (!limit.ok) return json(res, 429, { error: "Muitas análises seguidas; espere alguns minutos" });
 
   const body = readBody<{ url?: string; image?: string }>(req);

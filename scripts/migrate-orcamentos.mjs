@@ -84,6 +84,7 @@ const sqlFiles = [
   resolve("db/023_brand_kits.sql"),
   resolve("db/024_site_projects.sql"),
   resolve("db/025_site_themes.sql"),
+  resolve("db/026_rate_limits.sql"),
 ];
 const pool = new Pool({ connectionString: url });
 const client = await pool.connect();

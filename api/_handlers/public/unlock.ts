@@ -24,10 +24,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const ip = clientIp(req);
-  const limited = rateLimit(`unlock:${ip}:${token}`, 10, 15 * 60 * 1000);
-  if (!limited.ok) {
+  const limited = await rateLimit(`unlock:${ip}:${token}`, 10, 15 * 60 * 1000);
+  // Também por link, somando todos os IPs: trocar de IP não dá mais chutes na mesma senha
+  const perToken = limited.ok
+    ? await rateLimit(`unlock:token:${token}`, 30, 15 * 60 * 1000)
+    : limited;
+  if (!limited.ok || !perToken.ok) {
+    const wait = Math.max(limited.retryAfterSec, perToken.retryAfterSec);
     return json(res, 429, {
-      error: `Muitas tentativas. Tente novamente em ${limited.retryAfterSec}s`,
+      error: `Muitas tentativas. Tente novamente em ${wait}s`,
     });
   }
 

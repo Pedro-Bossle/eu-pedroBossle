@@ -15,7 +15,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const ip = clientIp(req);
-  const limited = rateLimit(`reset:${ip}`, 10, 60 * 60 * 1000);
+  const limited = await rateLimit(`reset:${ip}`, 10, 60 * 60 * 1000);
   if (!limited.ok) {
     return json(res, 429, {
       error: `Muitas tentativas. Tente novamente em ${limited.retryAfterSec}s`,

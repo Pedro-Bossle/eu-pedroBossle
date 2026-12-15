@@ -36,9 +36,9 @@ async function fetchUser(username: string): Promise<AuthRow | undefined> {
   }
 }
 
-function tooManyAttempts(req: VercelRequest, res: VercelResponse) {
+async function tooManyAttempts(req: VercelRequest, res: VercelResponse) {
   const ip = clientIp(req);
-  const limited = rateLimit(`login-fail:${ip}`, 10, 15 * 60 * 1000);
+  const limited = await rateLimit(`login:${ip}`, 10, 15 * 60 * 1000);
   if (!limited.ok) {
     json(res, 429, {
       error: `Muitas tentativas. Tente novamente em ${limited.retryAfterSec}s`,
@@ -64,16 +64,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return json(res, 400, { error: "Informe usuário e senha" });
   }
 
+  // Conta toda tentativa ANTES de conferir a senha: se contasse só as erradas,
+  // um IP já bloqueado ainda receberia 200 ao acertar e poderia seguir chutando.
+  if (await tooManyAttempts(req, res)) return;
+
   try {
     const user = await fetchUser(username);
     if (!user) {
-      if (tooManyAttempts(req, res)) return;
       return json(res, 401, { error: "Usuário ou senha inválidos" });
     }
 
     const ok = await bcrypt.compare(password, user.password_hash);
     if (!ok) {
-      if (tooManyAttempts(req, res)) return;
       return json(res, 401, { error: "Usuário ou senha inválidos" });
     }
 

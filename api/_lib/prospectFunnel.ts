@@ -298,7 +298,7 @@ export async function requireBot(
   res: VercelResponse,
   scopes: readonly BotScope[],
 ): Promise<BotIdentity | null> {
-  const limit = rateLimit(`bot:${clientIp(req)}`, 120, 60_000);
+  const limit = await rateLimit(`bot:${clientIp(req)}`, 120, 60_000);
   if (!limit.ok) {
     res.setHeader("Retry-After", String(limit.retryAfterSec));
     json(res, 429, { error: "Muitas requisições" });

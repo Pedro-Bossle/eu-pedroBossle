@@ -49,13 +49,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const ip = clientIp(req);
-  const byIp = rateLimit(`contact:ip:${ip}`, 3, 60 * 60 * 1000);
+  const byIp = await rateLimit(`contact:ip:${ip}`, 3, 60 * 60 * 1000);
   if (!byIp.ok) {
     return json(res, 429, {
       error: `Muitas tentativas. Tente novamente em ${byIp.retryAfterSec}s`,
     });
   }
-  const byEmail = rateLimit(`contact:email:${email}`, 2, 60 * 60 * 1000);
+  const byEmail = await rateLimit(`contact:email:${email}`, 2, 60 * 60 * 1000);
   if (!byEmail.ok) {
     return json(res, 429, {
       error: `Muitas tentativas. Tente novamente em ${byEmail.retryAfterSec}s`,

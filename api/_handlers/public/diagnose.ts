@@ -60,7 +60,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!url) return json(res, 400, { error: "Endereço inválido" });
 
   const ip = clientIp(req);
-  const lim = rateLimit(`diagnose:ip:${ip}`, 12, 60 * 60 * 1000);
+  const lim = await rateLimit(`diagnose:ip:${ip}`, 12, 60 * 60 * 1000);
   if (!lim.ok) return json(res, 429, { error: `Muitas análises seguidas. Tente de novo em ${Math.ceil(lim.retryAfterSec / 60)} min.` });
 
   // Só Instagram (ou link na bio): o diagnóstico é que falta um site
