@@ -36,6 +36,37 @@
         {
           "key": "Referrer-Policy",
           "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "orcamentos.devbossle.com.br"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.pluggy.ai; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.pluggy.ai https://*.vercel-storage.com https://vercel.com; frame-src 'self' https://*.pluggy.ai https://www.youtube-nocookie.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
         }
       ]
     }
@@ -43,7 +74,7 @@
   "redirects": [
     {
       "source": "/pedro",
-      "destination": "https://raw.githubusercontent.com/Pedro-Bossle/pedro-cli/main/install.ps1",
+      "destination": "https://raw.githubusercontent.com/Pedro-Bossle/pedro-cli/c36ef7705646fcba4a2deb987869505ed98d4a77/install.ps1",
       "permanent": false
     }
   ],
