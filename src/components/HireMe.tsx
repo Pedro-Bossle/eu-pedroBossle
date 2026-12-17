@@ -29,18 +29,26 @@ type HireMeProps = {
   /** Tag do título principal (a página de contato usa h1). */
   heading?: "h1" | "h2";
   initialModel?: string;
+  /** Texto que já chega na ideia (ex.: a caixa "pra que tipo de negócio" dos modelos). */
+  initialIdea?: string;
   /** Conteúdo extra, exibido abaixo do formulário e já dentro do estilo ativo. */
   children?: ReactNode;
 };
 
-function HireMe({ id = "contratar", heading = "h2", initialModel = "", children }: HireMeProps) {
+function HireMe({
+  id = "contratar",
+  heading = "h2",
+  initialModel = "",
+  initialIdea = "",
+  children,
+}: HireMeProps) {
   const Heading = heading;
   const { t, locale } = useLanguage();
   const { styleId, style, select: setStyleId } = useHireStyle();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [idea, setIdea] = useState("");
+  const [idea, setIdea] = useState(initialIdea.slice(0, 600));
   const [model, setModel] = useState(isModelId(initialModel) ? initialModel : "");
   const [honeypot, setHoneypot] = useState("");
   const [status, setStatus] = useState<

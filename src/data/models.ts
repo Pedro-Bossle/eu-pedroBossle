@@ -24,6 +24,8 @@ import provedor from "../assets/modelos/provedor.webp";
 import provedorEn from "../assets/modelos/provedor.en.webp";
 import cartomante from "../assets/modelos/cartomante.webp";
 import cartomanteEn from "../assets/modelos/cartomante.en.webp";
+import servicos from "../assets/modelos/servicos.webp";
+import servicosEn from "../assets/modelos/servicos.en.webp";
 
 /** Modelos (whitelabel) do catálogo. O HTML de cada um fica em public/modelos-demo/<id>.html. Textos por idioma ficam em `t.models.items[id]`; a miniatura também tem versão em inglês (`imageEn`). */
 export const MODELS = [
@@ -104,6 +106,12 @@ export const MODELS = [
     domain: "suacartomante.com.br",
     image: cartomante,
     imageEn: cartomanteEn,
+  },
+  {
+    id: "servicos",
+    domain: "suaempresa.com.br",
+    image: servicos,
+    imageEn: servicosEn,
   },
 ] as const;
 

@@ -253,6 +253,12 @@ const en: TranslationKeys = {
         pitch: "A crystal ball that answers on the spot and a real tarot draw: it shuffles, fans out and flips the cards with the reading.",
         features: ["Interactive crystal ball", "3-card draw", "WhatsApp booking"],
       },
+      servicos: {
+        name: "Service Business",
+        niche: "Services in general",
+        pitch: "A wildcard template for any service business: tabbed services, team profiles, filterable FAQ and a quote request that opens pre-filled on WhatsApp.",
+        features: ["WhatsApp quote", "Tabbed services", "Team and FAQ"],
+      },
     },
   },
   form: {

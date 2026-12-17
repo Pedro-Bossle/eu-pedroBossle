@@ -36,6 +36,7 @@ function Contato() {
   const { t, locale } = useLanguage();
   const [params] = useSearchParams();
   const fromUrl = params.get("modelo");
+  const ideaFromUrl = params.get("mensagem") ?? "";
   const c = t.contactPage;
 
   const direct = [
@@ -45,7 +46,9 @@ function Contato() {
   ];
 
   return (
-    <HireMe id="formulario" heading="h1" initialModel={isModelId(fromUrl) ? fromUrl : ""}>
+    <HireMe id="formulario" heading="h1" initialModel={isModelId(fromUrl) ? fromUrl : ""}
+      initialIdea={ideaFromUrl}
+    >
       <div className="grid items-start gap-8 lg:grid-cols-2">
         <section aria-labelledby="why-title" className="hire-card box-border" style={panelStyle}>
           <h2

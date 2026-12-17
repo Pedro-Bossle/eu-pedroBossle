@@ -450,6 +450,12 @@ const pt: TranslationKeys = {
         pitch: "Bola de cristal que responde a pergunta na hora e uma tiragem de tarot de verdade: embaralha, abre em leque e vira as cartas com a leitura.",
         features: ["Bola de cristal interativa", "Tiragem de 3 cartas", "Agenda no WhatsApp"],
       },
+      servicos: {
+        name: "Empresa de Serviços",
+        niche: "Serviços em geral",
+        pitch: "Modelo coringa para qualquer negócio de serviço: serviços em abas, equipe com ficha, perguntas com filtro e pedido de orçamento que abre já preenchido no WhatsApp.",
+        features: ["Orçamento no WhatsApp", "Serviços em abas", "Equipe e perguntas"],
+      },
     },
   },
   form: {
