@@ -4,6 +4,7 @@ import { withAuth } from "../../_lib/db.js";
 import { fillEnglish, mapTheme, mergeWithDefaults, translateBar, upsertTheme } from "../../_lib/siteThemes.js";
 import { geminiConfigured } from "../../_lib/gemini.js";
 import { DEFAULT_SEASONS, sanitizeSeason, todayInBrazil } from "../../../src/lib/seasonal/schedule.js";
+import { cacheDelete, CACHE_KEYS } from "../../_lib/runtimeCache.js";
 
 /**
  * Temas sazonais do site (painel).
@@ -12,7 +13,7 @@ import { DEFAULT_SEASONS, sanitizeSeason, todayInBrazil } from "../../../src/lib
  * POST ?action=translate { text, cta } → { text, cta } (em inglês)
  * DELETE ?slug= → { theme } (volta para a agenda padrão)
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+async function handle(req: VercelRequest, res: VercelResponse) {
   if (!(await requireSession(req, res))) return;
   try {
     if (req.method === "GET") {
@@ -62,4 +63,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const msg = error instanceof Error && /site_themes/.test(error.message) ? "Rode a migration 025_site_themes.sql (npm run db:migrate)" : "Falha ao salvar o tema";
     return json(res, 500, { error: msg });
   }
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  await handle(req, res);
+  // Mudou algo no painel: o site público lê de novo do banco na próxima visita
+  if (req.method !== "GET") await cacheDelete(CACHE_KEYS.publicThemes);
 }
