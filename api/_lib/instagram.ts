@@ -1,5 +1,6 @@
 import type { PoolClient } from "@neondatabase/serverless";
 import { open, seal } from "./secretBox.js";
+import { cacheDelete, cacheGet, cacheSet, CACHE_KEYS } from "./runtimeCache.js";
 
 /**
  * Dois jeitos de falar com a API do Instagram, escolhidos pelo token:
@@ -733,3 +734,39 @@ export async function publishDue(
   }
   return summary;
 }
+
+// ---------- Dica de "próximo post" (evita acordar o Neon à toa) ----------
+
+/** Por quanto tempo confiar na dica sem conferir o banco (s). */
+const NEXT_DUE_TTL = 6 * 60 * 60;
+
+/**
+ * Quando vence o próximo post: o agendado mais cedo ou, se algum ficou
+ * "publicando" (contêiner ainda processando), 2 min depois do último toque.
+ */
+export async function rememberNextDue(db: PoolClient): Promise<number | null> {
+  const { rows } = await db.query(
+    `SELECT MIN(CASE WHEN status = 'agendado' THEN scheduled_at
+                     ELSE updated_at + interval '2 minutes' END) AS next
+       FROM ig_posts
+      WHERE status IN ('agendado', 'publicando')`,
+  );
+  const v = (rows[0] as { next: Date | string | null } | undefined)?.next;
+  const next = v ? new Date(v).getTime() : null;
+  await cacheSet(CACHE_KEYS.igNextDue, { next }, NEXT_DUE_TTL);
+  return next;
+}
+
+/**
+ * true quando a dica garante que não há nada para publicar agora.
+ * Sem dica (expirou, foi apagada ou o cache falhou) → false: confere no banco.
+ */
+export async function nothingDueYet(now = Date.now()): Promise<{ skip: boolean; next?: number | null }> {
+  const hint = await cacheGet<{ next: number | null }>(CACHE_KEYS.igNextDue);
+  if (!hint || typeof hint !== "object" || !("next" in hint)) return { skip: false };
+  if (hint.next === null || hint.next > now) return { skip: true, next: hint.next };
+  return { skip: false };
+}
+
+/** Algum post mudou: esquece a dica para o próximo ciclo conferir no banco. */
+export const forgetNextDue = () => cacheDelete(CACHE_KEYS.igNextDue);

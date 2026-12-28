@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { json, readBody, requireSession } from "../../_lib/auth.js";
 import { withAuth } from "../../_lib/db.js";
 import { mapProject, sanitizeProject } from "../../_lib/siteProject.js";
+import { cacheDelete, CACHE_KEYS } from "../../_lib/runtimeCache.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,7 +14,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * PUT { ids: [...] } → { ok } (nova ordem)
  * DELETE ?id= → { ok }
  */
-export default async function handler(req: VercelRequest, res: VercelResponse) {
+async function handle(req: VercelRequest, res: VercelResponse) {
   if (!(await requireSession(req, res))) return;
   const list = (db: Parameters<Parameters<typeof withAuth>[0]>[0]) =>
     db.query(`SELECT * FROM site_projects ORDER BY position, created_at`).then((r) => r.rows.map((x) => mapProject(x as Record<string, unknown>)));
@@ -86,4 +87,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const msg = error instanceof Error && /site_projects/.test(error.message) ? "Rode a migration 024_site_projects.sql" : "Falha ao salvar o projeto";
     return json(res, 500, { error: msg });
   }
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  await handle(req, res);
+  // Mudou algo no painel: o site público lê de novo do banco na próxima visita
+  if (req.method !== "GET") await cacheDelete(CACHE_KEYS.publicProjects);
 }

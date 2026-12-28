@@ -1,4 +1,5 @@
 import { Pool, type PoolClient } from "@neondatabase/serverless";
+import { attachDatabasePool } from "@vercel/functions";
 
 let pool: Pool | null = null;
 
@@ -8,7 +9,15 @@ function getPool() {
     throw new Error("DATABASE_URL não configurada");
   }
   if (!pool) {
-    pool = new Pool({ connectionString: url });
+    // Conexões ociosas fecham rápido: uma conexão aberta numa função "congelada"
+    // deixaria o Neon acordado (e gastando CU-hours) sem ninguém usar.
+    pool = new Pool({ connectionString: url, max: 3, idleTimeoutMillis: 5_000 });
+    try {
+      // Na Vercel, fecha as ociosas antes da função ser suspensa
+      attachDatabasePool(pool);
+    } catch {
+      // fora da Vercel (dev local): segue sem
+    }
   }
   return pool;
 }

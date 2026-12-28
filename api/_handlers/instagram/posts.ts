@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { json, readBody, requireSession } from "../../_lib/auth.js";
 import { withAuth } from "../../_lib/db.js";
 import { POST_COLS, cleanTags, mapPost } from "../../_lib/igMappers.js";
-import { publishDue } from "../../_lib/instagram.js";
+import { forgetNextDue, publishDue } from "../../_lib/instagram.js";
 import { hasBotToken, requireBot } from "../../_lib/prospectFunnel.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,6 +46,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!(await requireBot(req, res, ["instagram"]))) return;
     if (req.method !== "POST") return json(res, 405, { error: "Bots só criam posts (POST)" });
   } else if (!(await requireSession(req, res))) return;
+
+  // Qualquer mudança nos posts: o agendador confere o banco no próximo ciclo
+  if (req.method !== "GET") await forgetNextDue();
 
   try {
     if (req.method === "POST") {
@@ -151,5 +154,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (error) {
     console.error("instagram posts:", error);
     return json(res, 500, { error: error instanceof Error ? error.message : "Falha nos posts" });
+  } finally {
+    // De novo depois de gravar: se um ciclo do agendador rodou no meio, a dica dele já está velha
+    if (req.method !== "GET") await forgetNextDue();
   }
 }

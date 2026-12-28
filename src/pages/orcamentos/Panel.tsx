@@ -1024,7 +1024,7 @@ function Panel({
     });
   }, []);
 
-  // Contadores: ao abrir, a cada 5 min e quando tarefas mudam. Na tela Hoje quem avisa é ela mesma.
+  // Contadores: ao abrir, a cada 5 min (só com a aba visível) e quando tarefas mudam. Na tela Hoje quem avisa é ela mesma.
   const tabRef = useRef(tab);
   useEffect(() => {
     tabRef.current = tab;
@@ -1033,6 +1033,8 @@ function Panel({
     let cancelled = false;
     const tick = () => {
       if (tabRef.current === "today") return;
+      // Aba em segundo plano não consulta: deixa o banco (Neon) dormir
+      if (document.hidden) return;
       orcamentosApi
         .crmCounts()
         .then(({ counts }) => !cancelled && setBadges(remember("counts", (counts ?? {}) as Partial<Record<Tab, number>>)))
@@ -1040,9 +1042,15 @@ function Panel({
     };
     tick();
     const id = window.setInterval(tick, 5 * 60_000);
+    // Voltou para a aba: atualiza na hora
+    const onVisible = () => {
+      if (!document.hidden) tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
       window.clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [taskVersion]);
 
